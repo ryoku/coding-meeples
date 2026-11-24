@@ -2,7 +2,7 @@ import shutil
 
 import pytest
 
-from tests.helpers import finding, run_pm
+from tests.helpers import cs, fc, finding, rules, run_pm
 from triage.engine import assess
 from triage.validators.pre_merge import pre_merge_validators
 from triage.validators.secrets import run_gitleaks
@@ -40,3 +40,14 @@ def test_real_gitleaks_finds_aws_key(git_repo):
     git_repo.write("conf.py", 'AWS_KEY = "AKIAIOSFODNN7EXAMPLE1"\n')
     head = git_repo.commit("h")
     assert run_gitleaks(git_repo.root, base, head)
+
+
+def test_inline_allow_marker_is_flagged(pre_ctx):
+    ch = cs(fc("apps/storefront/a.ts", lines=("const k = 'x' // gitleaks:allow",)))
+    f = finding(run_pm(pre_ctx(ch)), "V6.scanner_tamper")
+    assert f.always_block and f.tier == 2
+
+
+@pytest.mark.parametrize("path", [".gitleaks.toml", "apps/storefront/.gitleaksignore"])
+def test_scanner_config_changes_are_flagged(pre_ctx, path):
+    assert "V6.scanner_tamper" in rules(run_pm(pre_ctx(cs(fc(path)))))

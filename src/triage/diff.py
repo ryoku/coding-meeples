@@ -17,7 +17,7 @@ class FileChange:
     path: str
     old_path: str | None
     status: str  # A, M, D, R, C, T
-    added: int | None  # None per i file binari
+    added: int | None
     deleted: int | None
     added_lines: tuple[str, ...]
 
@@ -67,48 +67,57 @@ def _parse_name_status(raw: str) -> dict[str, tuple[str, str | None]]:
     return out
 
 
-def _parse_numstat(raw: str) -> dict[str, tuple[int | None, int | None]]:
-    tok = raw.split("\0")
-    out: dict[str, tuple[int | None, int | None]] = {}
-    i = 0
-    while i < len(tok) and tok[i]:
-        added, deleted, path = tok[i].split("\t", 2)
-        counts = (None, None) if added == "-" else (int(added), int(deleted))
-        if path == "":  # rename/copy: seguono origine e destinazione
-            out[tok[i + 2]] = counts
-            i += 3
-        else:
-            out[path] = counts
-            i += 1
-    return out
+def _parse_patch(raw: str) -> dict[str, tuple[int, int, list[str]]]:
+    """path → (righe aggiunte, righe rimosse, testo delle righe aggiunte).
 
-
-def _parse_added_lines(raw: str) -> dict[str, list[str]]:
-    out: dict[str, list[str]] = {}
+    I conteggi vengono dal patch (con --text) e non da --numstat: numstat segnala
+    "binario" un file marcato `-diff` in .gitattributes e nasconderebbe le righe.
+    """
+    out: dict[str, tuple[int, int, list[str]]] = {}
     current: str | None = None
+    old_name: str | None = None
     in_header = False
     for line in raw.splitlines():
         if line.startswith("diff --git "):
-            in_header, current = True, None
+            in_header, current, old_name = True, None, None
+        elif in_header and line.startswith("--- "):
+            t = line[4:].rstrip("\t")
+            old_name = t[2:] if t.startswith("a/") else None
         elif in_header and line.startswith("+++ "):
-            target = line[4:].rstrip("\t")
-            current = target[2:] if target.startswith("b/") else None
+            t = line[4:].rstrip("\t")
+            current = t[2:] if t.startswith("b/") else old_name  # file eliminato: /dev/null
             if current is not None:
-                out.setdefault(current, [])
+                out.setdefault(current, (0, 0, []))
         elif line.startswith("@@"):
             in_header = False
-        elif not in_header and current is not None and line.startswith("+"):
-            out[current].append(line[1:])
+        elif not in_header and current is not None and line[:1] in "+-":
+            a, d, text = out[current]
+            if line[0] == "+":
+                text.append(line[1:])
+                out[current] = (a + 1, d, text)
+            else:
+                out[current] = (a, d + 1, text)
     return out
 
 
+def resolve_ref(repo_dir: Path, ref: str) -> str:
+    """SHA del commit a cui punta `ref`. Rifiuta valori che git leggerebbe come opzioni."""
+    if ref.startswith("-"):
+        raise GitError(f"riferimento non valido: {ref!r}")
+    return _git(repo_dir, "rev-parse", "--verify", "--end-of-options", f"{ref}^{{commit}}").strip()
+
+
+# Opzioni che rendono l'output indipendente dalla configurazione e dai .gitattributes
+# del repository (un `-diff` o `diff.noprefix` non devono nascondere le righe aggiunte).
+_STABLE = ["--text", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/"]
+
+
 def read_changeset(repo_dir: Path, base: str, head: str) -> ChangeSet:
-    rng = f"{base}...{head}"
+    rng = f"{resolve_ref(repo_dir, base)}...{resolve_ref(repo_dir, head)}"
     names = _parse_name_status(_git(repo_dir, "diff", "-z", "-M", "--name-status", rng))
-    nums = _parse_numstat(_git(repo_dir, "diff", "-z", "-M", "--numstat", rng))
-    lines = _parse_added_lines(_git(repo_dir, "diff", "-M", "-U0", "--no-color", rng))
+    patch = _parse_patch(_git(repo_dir, "diff", "-M", "-U0", "--no-color", *_STABLE, rng))
     files = []
     for path, (status, old) in names.items():
-        added, deleted = nums.get(path, (None, None))
-        files.append(FileChange(path, old, status, added, deleted, tuple(lines.get(path, []))))
+        added, deleted, lines = patch.get(path, (0, 0, []))
+        files.append(FileChange(path, old, status, added, deleted, tuple(lines)))
     return ChangeSet(tuple(files))

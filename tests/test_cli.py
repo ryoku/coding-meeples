@@ -96,3 +96,15 @@ def test_pre_merge_unreadable_intake_is_fail_closed(capsys, git_repo, catalog_pa
     main(_pre_merge_args(git_repo, base, head, catalog_path, policy_path, bad))
     out = json.loads(capsys.readouterr().out)
     assert out["tier"] == 2 and any(e.startswith("intake:") for e in out["errors"])
+
+
+def test_pre_merge_option_like_base_is_fail_closed(capsys, git_repo, catalog_path, policy_path, monkeypatch):
+    monkeypatch.setattr("triage.validators.secrets.run_gitleaks", lambda *_: [])
+    git_repo.write("a", "a\n")
+    git_repo.commit("b")
+    args = _pre_merge_args(git_repo, "X", "HEAD", catalog_path, policy_path)
+    args[args.index("X") - 1:args.index("X") + 1] = ["--base=--output=pwned"]
+    main(args)
+    out = json.loads(capsys.readouterr().out)
+    assert out["tier"] == 2 and any(e.startswith("diff: GitError") for e in out["errors"])
+    assert not any(p.name.startswith("pwned") for p in git_repo.root.iterdir())

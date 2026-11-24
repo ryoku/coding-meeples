@@ -43,3 +43,12 @@ def test_high_criticality_sets_floor(ctx_for):
     a = run_intake(ctx_for(good_request(component="checkout-api")))
     assert a.eligible and a.tier == 1 and a.tier_floor == 1
     assert "V2b.criticality" in rules(a)
+
+
+import pytest
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), -1])
+def test_non_finite_or_negative_estimate_is_invalid(ctx_for, bad):
+    a = run_intake(ctx_for(good_request(estimate=bad)))
+    assert a.status == "needs_info" and "V1.estimate.invalid" in rules(a)

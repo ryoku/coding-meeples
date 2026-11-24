@@ -10,7 +10,7 @@ from pathlib import Path
 from pydantic import TypeAdapter
 
 from triage.config import ConfigError, load_catalog, load_policy
-from triage.diff import ChangeSet, GitError, read_changeset
+from triage.diff import ChangeSet, GitError, read_changeset, resolve_ref
 from triage.engine import Context, assess
 from triage.models import Assessment, Request, SizeStats
 from triage.validators.intake import intake_validators, tier_floor_for
@@ -69,8 +69,10 @@ def _run_pre_merge(a: argparse.Namespace, catalog, policy) -> Assessment:
             intake = Assessment.model_validate_json(a.intake.read_text(encoding="utf-8"))
         except (OSError, ValueError) as e:
             errors.append(f"intake: {type(e).__name__}: {e}")
+    base, head = None, None  # senza SHA verificati V6 non può scansionare: errore, fail-closed
     try:
-        change = read_changeset(a.repo_dir, a.base, a.head)
+        base, head = resolve_ref(a.repo_dir, a.base), resolve_ref(a.repo_dir, a.head)
+        change = read_changeset(a.repo_dir, base, head)
     except GitError as e:
         errors.append(f"diff: GitError: {e}")
         change = ChangeSet(())
@@ -81,7 +83,7 @@ def _run_pre_merge(a: argparse.Namespace, catalog, policy) -> Assessment:
     ctx = Context(
         checkpoint="pre_merge", catalog=catalog, policy=policy, story_key=a.story_key,
         tier_floor=intake.tier_floor if intake else 0, change=change, repo=a.repo,
-        repo_dir=a.repo_dir, base=a.base, head=a.head, pr=a.pr, intake=intake,
+        repo_dir=a.repo_dir, base=base, head=head, pr=a.pr, intake=intake,
         story_history=history,
     )
     return assess(ctx, pre_merge_validators(), errors=errors,

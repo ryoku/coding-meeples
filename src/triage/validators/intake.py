@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 from triage.config import Catalog, Policy
 from triage.engine import Context, Validator
 from triage.models import Finding, Request
@@ -52,6 +54,8 @@ class CompletenessValidator:
 
         if r.estimate is None:
             miss("V1.estimate.missing", "stima non indicata")
+        elif not math.isfinite(r.estimate) or r.estimate < 0:
+            miss("V1.estimate.invalid", f"stima non valida: {r.estimate}")
         elif r.estimate > pol.max_story_points:
             miss("V1.estimate.too_high", f"{r.estimate:g} > {pol.max_story_points:g}")
 
