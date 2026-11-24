@@ -29,3 +29,27 @@ def rules(a) -> set[str]:
 
 def finding(a, rule):
     return next(f for f in a.findings if f.rule == rule)
+
+
+def fc(path, old_path=None, status="M", added=1, deleted=0, lines=()):
+    from triage.diff import FileChange
+
+    return FileChange(path, old_path, status, added, deleted, tuple(lines))
+
+
+def cs(*files):
+    from triage.diff import ChangeSet
+
+    return ChangeSet(tuple(files))
+
+
+def run_pm(ctx):
+    from triage.engine import assess
+    from triage.validators.pre_merge import pre_merge_validators
+
+    return assess(
+        ctx,
+        pre_merge_validators(gitleaks_runner=lambda *a: []),
+        policy_version="p",
+        catalog_version="c",
+    )

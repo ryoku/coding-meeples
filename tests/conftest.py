@@ -92,3 +92,30 @@ class GitRepo:
 @pytest.fixture
 def git_repo(tmp_path):
     return GitRepo(tmp_path)
+
+
+@pytest.fixture
+def pre_ctx(catalog, policy):
+    from tests.helpers import NOW
+    from triage.engine import Context
+    from triage.models import Assessment, Controls, new_assessment_id
+
+    def build(change, *, repo="acme/shop-web", component="storefront-ui",
+              intake_eligible=True, story_history=()):
+        intake = Assessment(
+            assessment_id=new_assessment_id(), story_key="123", checkpoint="intake",
+            mode="shadow", policy_version="p", catalog_version="c", created_at=NOW,
+            eligible=intake_eligible, tier=0 if intake_eligible else 2, tier_floor=0,
+            status="eligible" if intake_eligible else "needs_info",
+            component=component, repo=catalog.components[component].repo,
+            findings=[], errors=[],
+            controls=Controls(min_approvals=1, code_owner_required=False,
+                              blocked=False, override_allowed=False),
+        )
+        return Context(
+            checkpoint="pre_merge", catalog=catalog, policy=policy, story_key="123",
+            tier_floor=intake.tier_floor, change=change, repo=repo, intake=intake,
+            story_history=list(story_history),
+        )
+
+    return build
