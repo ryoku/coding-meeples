@@ -26,3 +26,10 @@ def catalog(catalog_path):
 @pytest.fixture
 def policy(policy_path):
     return load_policy(policy_path)
+
+
+@pytest.fixture
+def ctx_intake(catalog, policy):
+    from triage.engine import Context
+
+    return Context(checkpoint="intake", catalog=catalog, policy=policy, story_key="123")
