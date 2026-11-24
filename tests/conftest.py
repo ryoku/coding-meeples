@@ -33,3 +33,21 @@ def ctx_intake(catalog, policy):
     from triage.engine import Context
 
     return Context(checkpoint="intake", catalog=catalog, policy=policy, story_key="123")
+
+
+@pytest.fixture
+def ctx_for(catalog, policy):
+    from triage.engine import Context
+    from triage.validators.intake import tier_floor_for
+
+    def build(request):
+        return Context(
+            checkpoint="intake",
+            catalog=catalog,
+            policy=policy,
+            story_key=request.key,
+            request=request,
+            tier_floor=tier_floor_for(request, catalog, policy),
+        )
+
+    return build
