@@ -1,0 +1,26 @@
+version: 0.1
+mode: shadow
+
+intake:
+  required_sections: [context, expected_behavior, acceptance_criteria]
+  max_story_points: 3
+  excluded_types: [security]
+  excluded_labels: [security, compliance]
+  criticality_floor: { low: 0, medium: 0, high: 1 }
+
+pre_merge:
+  paths:
+    stop: ["**/auth/**", "**/billing/**", "infra/**", "**/*.tf", ".github/workflows/**"]
+    tier_1: ["**/migrations/**", "**/openapi*.yaml", "**/package.json", "**/pyproject.toml"]
+  size:
+    ignore: ["**/*lock*", "**/package-lock.json", "**/pnpm-lock.yaml", "**/yarn.lock",
+             "**/__snapshots__/**", "**/*.generated.*", "**/build/**", "**/target/**",
+             "**/dist/**", "**/generated/**"]
+    tier_1: { lines: 300, files: 10, top_dirs: 2 }
+    tier_2: { lines: 800, files: 25, top_dirs: 4 }
+  tests:
+    globs: ["**/test/**", "**/tests/**", "**/*_test.*", "**/*.spec.*", "**/*.test.*"]
+    disable_patterns: ['\.skip\(', '@Disabled', '@Ignore', 'pytest\.mark\.skip', '\bxit\(', '\bxdescribe\(']
+  secrets:
+    on_finding: stop
+  repo_mismatch_tier: 2

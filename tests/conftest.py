@@ -1,0 +1,28 @@
+from pathlib import Path
+
+import pytest
+
+from triage.config import load_catalog, load_policy
+
+ROOT = Path(__file__).resolve().parent.parent
+CONFIG = ROOT / "config"
+
+
+@pytest.fixture
+def catalog_path() -> Path:
+    return CONFIG / "catalog.example.yaml"
+
+
+@pytest.fixture
+def policy_path() -> Path:
+    return CONFIG / "policy.example.yaml"
+
+
+@pytest.fixture
+def catalog(catalog_path):
+    return load_catalog(catalog_path)
+
+
+@pytest.fixture
+def policy(policy_path):
+    return load_policy(policy_path)
