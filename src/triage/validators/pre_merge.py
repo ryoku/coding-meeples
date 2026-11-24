@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 
 import pathspec
@@ -130,6 +131,39 @@ class SizeValidator:
         return out
 
 
+class TestTamperingValidator:
+    """V5: test eliminati o disattivati per far passare la CI."""
+
+    __test__ = False  # non è una classe di test per pytest
+    id = "V5"
+    checkpoints = {"pre_merge"}
+
+    def run(self, ctx: Context) -> list[Finding]:
+        pol = ctx.policy.pre_merge.tests
+        is_test = _spec(pol.globs).match_file
+        patterns = [re.compile(p) for p in pol.disable_patterns]
+        deleted: list[str] = []
+        disabled: list[str] = []
+        for f in ctx.change.files:
+            path = normalize_path(f.path)
+            if f.status == "D" and is_test(path):
+                deleted.append(path)
+            elif f.status == "R" and f.old_path:
+                old = normalize_path(f.old_path)
+                if is_test(old) and not is_test(path):
+                    deleted.append(old)
+            if is_test(path):
+                disabled += [f"{path}: {line.strip()}" for line in f.added_lines
+                             if any(p.search(line) for p in patterns)]
+        out: list[Finding] = []
+        if deleted:
+            out.append(Finding(rule="V5.deleted", tier=2, evidence=deleted))
+        if disabled:
+            out.append(Finding(rule="V5.disabled", tier=2, evidence=disabled))
+        return out
+
+
 def pre_merge_validators(gitleaks_runner: Callable | None = None) -> list[Validator]:
     return [IntakeLinkValidator(), RepoMatchValidator(), ComponentPathValidator(),
-            SensitivePathsValidator(), SizeValidator()]
+            SensitivePathsValidator(), SizeValidator(),
+            TestTamperingValidator()]
