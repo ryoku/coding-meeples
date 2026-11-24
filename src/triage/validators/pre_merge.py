@@ -12,6 +12,7 @@ from triage.engine import Context, Validator
 from triage.config import SizePolicy
 from triage.diff import ChangeSet
 from triage.models import Finding, SizeStats
+from triage.validators.secrets import SecretsValidator
 
 
 def _spec(patterns: list[str]) -> pathspec.PathSpec:
@@ -166,4 +167,4 @@ class TestTamperingValidator:
 def pre_merge_validators(gitleaks_runner: Callable | None = None) -> list[Validator]:
     return [IntakeLinkValidator(), RepoMatchValidator(), ComponentPathValidator(),
             SensitivePathsValidator(), SizeValidator(),
-            TestTamperingValidator()]
+            TestTamperingValidator(), SecretsValidator(gitleaks_runner)]

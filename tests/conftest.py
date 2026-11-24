@@ -115,7 +115,14 @@ def pre_ctx(catalog, policy):
         return Context(
             checkpoint="pre_merge", catalog=catalog, policy=policy, story_key="123",
             tier_floor=intake.tier_floor, change=change, repo=repo, intake=intake,
-            story_history=list(story_history),
+            story_history=list(story_history), repo_dir=Path("."), base="b", head="h",
         )
 
     return build
+
+
+@pytest.fixture
+def pre_ctx_git(pre_ctx):
+    from tests.helpers import cs, fc
+
+    return pre_ctx(cs(fc("apps/storefront/a.ts")))
