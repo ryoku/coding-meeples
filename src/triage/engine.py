@@ -79,9 +79,11 @@ def assess(
     policy_version: str,
     catalog_version: str,
     now: datetime | None = None,
+    errors: list[str] | None = None,
 ) -> Assessment:
+    """`errors`: errori già avvenuti prima della valutazione (es. diff illeggibile)."""
     findings: list[Finding] = []
-    errors: list[str] = []
+    errors = list(errors or [])
     for v in validators:
         if ctx.checkpoint not in v.checkpoints:
             continue

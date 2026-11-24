@@ -1,0 +1,98 @@
+import json
+from pathlib import Path
+
+from triage.cli import main
+
+FIX = Path(__file__).parent / "fixtures"
+
+
+def intake_args(request, catalog_path, policy_path):
+    return ["intake", "--request", str(request), "--catalog", str(catalog_path),
+            "--policy", str(policy_path), "--config-version", "abc"]
+
+
+def test_intake_ok(capsys, catalog_path, policy_path):
+    rc = main(intake_args(FIX / "request_ok.json", catalog_path, policy_path))
+    out = json.loads(capsys.readouterr().out)
+    assert rc == 0 and out["status"] == "eligible"
+    assert out["policy_version"] == "abc" and out["checkpoint"] == "intake"
+
+
+def test_intake_incomplete(capsys, catalog_path, policy_path):
+    main(intake_args(FIX / "request_incomplete.json", catalog_path, policy_path))
+    assert json.loads(capsys.readouterr().out)["status"] == "needs_info"
+
+
+def test_bad_policy_exit_2(capsys, tmp_path, catalog_path):
+    bad = tmp_path / "p.yaml"
+    bad.write_text("mode: [")
+    rc = main(intake_args(FIX / "request_ok.json", catalog_path, bad))
+    captured = capsys.readouterr()
+    assert rc == 2 and captured.out == "" and "p.yaml" in captured.err
+
+
+def test_intake_out_file(capsys, tmp_path, catalog_path, policy_path):
+    out = tmp_path / "scheda.json"
+    main(intake_args(FIX / "request_ok.json", catalog_path, policy_path) + ["--out", str(out)])
+    assert json.loads(out.read_text())["status"] == "eligible"
+
+
+def _intake_json(catalog_path, policy_path, capsys, tmp_path, request="request_ok.json"):
+    main(intake_args(FIX / request, catalog_path, policy_path))
+    p = tmp_path / "i.json"
+    p.write_text(capsys.readouterr().out)
+    return p
+
+
+def _pre_merge_args(git_repo, base, head, catalog_path, policy_path, intake=None):
+    args = ["pre-merge", "--repo-dir", str(git_repo.root), "--base", base, "--head", head,
+            "--repo", "acme/shop-web", "--story-key", "123", "--catalog", str(catalog_path),
+            "--policy", str(policy_path), "--config-version", "abc"]
+    return args + (["--intake", str(intake)] if intake else [])
+
+
+def test_pre_merge_end_to_end(capsys, git_repo, catalog_path, policy_path, tmp_path, monkeypatch):
+    monkeypatch.setattr("triage.validators.secrets.run_gitleaks", lambda *_: [])
+    intake = _intake_json(catalog_path, policy_path, capsys, tmp_path)
+    git_repo.write("apps/storefront/a.ts", "a\n")
+    base = git_repo.commit("b")
+    git_repo.write("apps/storefront/a.ts", "a\nb\n")
+    head = git_repo.commit("h")
+    rc = main(_pre_merge_args(git_repo, base, head, catalog_path, policy_path, intake))
+    out = json.loads(capsys.readouterr().out)
+    assert rc == 0 and out["tier"] == 0 and out["size"]["lines"] == 1
+    assert out["intake_assessment_id"] and out["checkpoint"] == "pre_merge"
+
+
+def test_pre_merge_bad_ref_is_fail_closed(capsys, git_repo, catalog_path, policy_path, monkeypatch):
+    monkeypatch.setattr("triage.validators.secrets.run_gitleaks", lambda *_: [])
+    git_repo.write("a", "a\n")
+    git_repo.commit("b")
+    rc = main(_pre_merge_args(git_repo, "nope", "HEAD", catalog_path, policy_path))
+    out = json.loads(capsys.readouterr().out)
+    assert rc == 0 and out["tier"] == 2 and any(e.startswith("diff: GitError") for e in out["errors"])
+
+
+def test_pre_merge_secret_exits_1(capsys, git_repo, catalog_path, policy_path, tmp_path, monkeypatch):
+    leak = [{"File": "a.ts", "StartLine": 1, "RuleID": "k", "Secret": "x"}]
+    monkeypatch.setattr("triage.validators.secrets.run_gitleaks", lambda *_: leak)
+    intake = _intake_json(catalog_path, policy_path, capsys, tmp_path)
+    git_repo.write("apps/storefront/a.ts", "a\n")
+    base = git_repo.commit("b")
+    git_repo.write("apps/storefront/a.ts", "a\nb\n")
+    head = git_repo.commit("h")
+    rc = main(_pre_merge_args(git_repo, base, head, catalog_path, policy_path, intake))
+    assert rc == 1 and json.loads(capsys.readouterr().out)["controls"]["blocked"] is True
+
+
+def test_pre_merge_unreadable_intake_is_fail_closed(capsys, git_repo, catalog_path, policy_path, tmp_path, monkeypatch):
+    monkeypatch.setattr("triage.validators.secrets.run_gitleaks", lambda *_: [])
+    bad = tmp_path / "i.json"
+    bad.write_text("{non json")
+    git_repo.write("a", "a\n")
+    base = git_repo.commit("b")
+    git_repo.write("a", "a\nb\n")
+    head = git_repo.commit("h")
+    main(_pre_merge_args(git_repo, base, head, catalog_path, policy_path, bad))
+    out = json.loads(capsys.readouterr().out)
+    assert out["tier"] == 2 and any(e.startswith("intake:") for e in out["errors"])

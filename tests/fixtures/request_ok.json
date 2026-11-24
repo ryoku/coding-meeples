@@ -1,0 +1,11 @@
+{
+  "key": "123",
+  "title": "Mostrare la data di consegna stimata",
+  "component": "storefront-ui",
+  "estimate": 2,
+  "type": "feature",
+  "context": "I clienti chiedono quando arriverà l'ordine.",
+  "expected_behavior": "Sotto il prezzo compare la data di consegna stimata.",
+  "acceptance_criteria": ["Dato un prodotto disponibile, quando apro la pagina, allora vedo la data."],
+  "source": {"tracker": "wrike", "task_id": "IEA1", "url": "https://www.wrike.com/open.htm?id=123", "fetched_at": "2026-11-24T10:00:00Z"}
+}
