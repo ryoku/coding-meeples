@@ -51,3 +51,44 @@ def ctx_for(catalog, policy):
         )
 
     return build
+
+
+class GitRepo:
+    def __init__(self, root: Path):
+        import subprocess
+
+        self.root = root
+        self._run = lambda *a: subprocess.run(
+            ["git", *a], cwd=root, check=True, capture_output=True, text=True
+        ).stdout.strip()
+        self._run("init", "-q", "-b", "main")
+        self._run("config", "user.name", "Test")
+        self._run("config", "user.email", "test@example.com")
+        self._run("config", "commit.gpgsign", "false")
+
+    def write(self, path: str, text: str) -> None:
+        p = self.root / path
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text, encoding="utf-8")
+
+    def write_bytes(self, path: str, data: bytes) -> None:
+        p = self.root / path
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(data)
+
+    def rm(self, path: str) -> None:
+        (self.root / path).unlink()
+
+    def mv(self, a: str, b: str) -> None:
+        (self.root / b).parent.mkdir(parents=True, exist_ok=True)
+        (self.root / a).rename(self.root / b)
+
+    def commit(self, msg: str) -> str:
+        self._run("add", "-A")
+        self._run("commit", "-q", "-m", msg)
+        return self._run("rev-parse", "HEAD")
+
+
+@pytest.fixture
+def git_repo(tmp_path):
+    return GitRepo(tmp_path)
