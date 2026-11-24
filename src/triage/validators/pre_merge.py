@@ -8,7 +8,9 @@ import pathspec
 
 from triage.diff import normalize_path
 from triage.engine import Context, Validator
-from triage.models import Finding
+from triage.config import SizePolicy
+from triage.diff import ChangeSet
+from triage.models import Finding, SizeStats
 
 
 def _spec(patterns: list[str]) -> pathspec.PathSpec:
@@ -83,6 +85,51 @@ class SensitivePathsValidator:
         return out
 
 
+def size_stats(change: ChangeSet, ignore: list[str]) -> SizeStats:
+    skip = _spec(ignore)
+    kept = [f for f in change.files if not skip.match_file(normalize_path(f.path))]
+    lines = sum((f.added or 0) + (f.deleted or 0) for f in kept)
+    dirs = {normalize_path(f.path).split("/")[0] if "/" in normalize_path(f.path) else "."
+            for f in kept}
+    return SizeStats(lines=lines, files=len(kept), top_dirs=sorted(dirs))
+
+
+def size_tier(stats: SizeStats, policy: SizePolicy) -> int:
+    def over(t) -> bool:
+        return stats.lines > t.lines or stats.files > t.files or len(stats.top_dirs) > t.top_dirs
+
+    if over(policy.tier_2):
+        return 2
+    return 1 if over(policy.tier_1) else 0
+
+
+def _describe(stats: SizeStats) -> str:
+    n = len(stats.top_dirs)
+    return f"{stats.lines} righe, {stats.files} file, {n} {'cartella' if n == 1 else 'cartelle'}"
+
+
+class SizeValidator:
+    id = "V4"
+    checkpoints = {"pre_merge"}
+
+    def run(self, ctx: Context) -> list[Finding]:
+        pol = ctx.policy.pre_merge.size
+        stats = size_stats(ctx.change, pol.ignore)
+        ctx.size = stats
+        out = [Finding(rule="V4.size", tier=size_tier(stats, pol), evidence=[_describe(stats)])]
+        if ctx.story_history:
+            total = SizeStats(
+                lines=stats.lines + sum(h.lines for h in ctx.story_history),
+                files=stats.files + sum(h.files for h in ctx.story_history),
+                top_dirs=sorted(set(stats.top_dirs).union(*(h.top_dirs for h in ctx.story_history))),
+            )
+            out.append(Finding(
+                rule="V4.story_size", tier=size_tier(total, pol),
+                evidence=[f"storia: {_describe(total)} su {len(ctx.story_history) + 1} PR"],
+            ))
+        return out
+
+
 def pre_merge_validators(gitleaks_runner: Callable | None = None) -> list[Validator]:
     return [IntakeLinkValidator(), RepoMatchValidator(), ComponentPathValidator(),
-            SensitivePathsValidator()]
+            SensitivePathsValidator(), SizeValidator()]
