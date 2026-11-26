@@ -1,0 +1,19 @@
+version: 0.1
+components:
+  checkout-api:
+    repo: acme/shop-backend
+    path: services/checkout
+    owners: [team-pay]
+    criticality: high
+    excluded: false
+  storefront-ui:
+    repo: acme/shop-web
+    path: apps/storefront
+    owners: [team-web]
+    criticality: low
+  legacy-auth:
+    repo: acme/shop-backend
+    path: services/auth
+    owners: [team-pay]
+    criticality: high
+    excluded: true
