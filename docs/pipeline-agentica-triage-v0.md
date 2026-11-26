@@ -1,5 +1,7 @@
 # Pipeline agentica: dalla user story alla produzione
 
+> **Superato.** La visione complessiva è ora in [sviluppo-agentico.md](sviluppo-agentico.md). Questo documento resta come riferimento storico per la bozza v0 del triage, citata dal design e dal piano.
+
 **Iniziativa, target di lungo periodo e v0 del triage del rischio**
 
 | | |

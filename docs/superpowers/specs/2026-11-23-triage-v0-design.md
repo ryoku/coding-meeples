@@ -4,9 +4,10 @@
 |---|---|
 | Stato | Design da approvare |
 | Data | 23 novembre 2026 |
-| Documento di riferimento | [pipeline-agentica-triage-v0.md](../../pipeline-agentica-triage-v0.md) (visione e bozza v0) |
+| Documento di riferimento | [sviluppo-agentico.md](../../sviluppo-agentico.md) (sintesi: processo completo e roadmap); [pipeline-agentica-triage-v0.md](../../pipeline-agentica-triage-v0.md) (bozza v0, storica) |
+| Revisione | 26 novembre 2026: recepisce le ricadute del §14 della sintesi (versione della request in C1, qualificazione nel catalogo, tipo di intervento in `outcomes`, collocazione nel processo) |
 
-Questo documento precisa e in parte modifica la §5 del documento di riferimento. Dove i due divergono, vale questo.
+Questo documento precisa e in parte modifica la §5 della bozza v0. Dove i due divergono, vale questo. La collocazione del triage nel processo complessivo è descritta nel documento di sintesi (§5.12).
 
 ---
 
@@ -288,6 +289,21 @@ components:
 
 Il catalogo sostituisce `intake.excluded_components` della bozza (ora `excluded: true` sul componente).
 
+**Qualificazione (facoltativa, non vincolante nella v0).** Ogni componente può avere un blocco `qualification`, come da §5 del documento di sintesi:
+
+```yaml
+  storefront-ui:
+    # … campi sopra …
+    qualification:
+      status: qualified               # qualified | not_qualified | under_review
+      profile_path: .agentic/qualification.yaml
+      profile_ref: 3f9c2e1            # commit del profilo approvato
+      approved_by: tech-lead-web
+      approved_at: "2026-11-30"
+```
+
+Nella v0 il blocco viene solo validato (struttura e valori di `status`) e non influisce su idoneità né tier: la qualificazione del pilota è implicita nel fatto che il componente sia nel catalogo. Il controllo di validità (drift del profilo, degrado dei segnali, scadenza) arriva con l'MVP. Il catalogo oggi rifiuta i campi sconosciuti, quindi il modello `Component` del nucleo va esteso con il blocco opzionale (piano 2).
+
 `owners` contiene **slug di team GitHub**. Serve per chiedere in automatico la review per i tier ≥ 1. La verifica che "un code owner abbia approvato" si basa invece sul `CODEOWNERS` del repo (meccanismo nativo di GitHub): se i due divergono, vale `CODEOWNERS`. *(Mia scelta.)* Chiedere la review a un team richiede un token con lettura dell'organizzazione (GitHub App o token dedicato), non basta il `GITHUB_TOKEN` dell'Action.
 
 I valori del campo Componente in Wrike sono le chiavi del catalogo e vanno allineati a mano nella v0 (§5.2b).
@@ -312,7 +328,11 @@ pre_merge:
              "**/__snapshots__/**", "**/*.generated.*", "**/build/**", "**/target/**",
              "**/dist/**", "**/generated/**"]
   repo_mismatch_tier: 2
+  paths:
+    tier_1: [ …valori della bozza…, ".agentic/qualification.yaml" ]
 ```
+
+Il profilo di qualificazione è un path `tier_1`: chi lo modifica ottiene sempre la review del code owner. *(Mia scelta: non `stop`, perché il file è già protetto da `CODEOWNERS` e dal drift su `profile_ref`; uno `stop` costringerebbe a un override anche le modifiche legittime del responsabile tecnico.)*
 
 I valori di `pre_merge.paths`, `size`, `tests`, `secrets` sono quelli della bozza (§5.6 del documento di riferimento); i valori iniziali per il pilota vanno concordati con il cliente (§7.1).
 
@@ -374,12 +394,12 @@ La PR è collegata a una storia se il **corpo della PR** contiene il link o l'ID
 
 **Passi:**
 1. Estrazione della storia collegata (§5.6); se assente, termina.
-2. Dal servizio: versione corrente di catalogo e policy e **ultima scheda P1** della storia.
+2. Dal servizio: versione corrente di catalogo e policy, **ultima scheda P1** della storia e **versione attuale della request** (il servizio rilegge la task dal tracker, ricostruisce la request canonica e ne calcola l'hash come in §5.8).
 3. Controlli di contesto:
 
 | # | Controllo | Esito se scatta |
 |---|---|---|
-| C1 | Nessuna scheda P1, oppure ultima scheda P1 non idonea | tier 2 |
+| C1 | Nessuna scheda P1, oppure ultima scheda P1 non idonea, oppure **request modificata dopo la scheda P1** (hash attuale ≠ `artifact_versions.request` della scheda) | tier 2; nel terzo caso l'evidenza chiede di rieseguire P1 |
 | C2 | Il repo della PR non coincide con il `repo` del componente | tier `repo_mismatch_tier` (2) |
 | C3 | File modificati fuori dal `path` del componente (se definito) | tier 1 *(mia scelta)* |
 
@@ -426,9 +446,17 @@ Formato della bozza (§5.7 del documento di riferimento) con questi campi in pi�
   "repo": "acme/shop-backend",
   "tier_floor": 1,
   "catalog_version": "config@a1b2c3",
-  "intake_assessment_id": "ra_01JD7W…"      // solo in P2: la scheda P1 da cui parte
+  "intake_assessment_id": "ra_01JD7W…",     // solo in P2: la scheda P1 da cui parte
+  "artifact_versions": {
+    "request": "sha256:9b1e…",               // P1: request valutata · P2: request attuale
+    "commit": "4d2a7c0…"                     // solo in P2: head della PR valutata
+  }
 }
 ```
+
+`schema_version` passa a `"0.2"`: i campi aggiunti sono facoltativi, quindi i consumatori della 0.1 restano compatibili.
+
+**Hash della request.** SHA-256 della request canonica serializzata in JSON con chiavi ordinate, **escluso** il blocco `source` (contiene `fetched_at`, che cambia a ogni lettura). Lo calcola il nucleo, così servizio e CLI producono lo stesso valore. Cambiano l'hash le modifiche a qualunque campo che il nucleo valuta, inclusi titolo, testi, criteri, componente, stima, tipo ed etichette. *(Mia scelta: qualunque modifica invalida P1, anche cosmetica; il PO rimette la task in "Pronto per l'agente" e P1 riparte in pochi secondi. È il comportamento prudente richiesto da §7.5 della sintesi.)*
 
 `policy_version` e `catalog_version` sono lo SHA del commit del repository di configurazione.
 
@@ -440,9 +468,9 @@ Tabelle Postgres nel servizio:
 |---|---|
 | `requests` | istantanea della request canonica per ogni esecuzione di P1 |
 | `assessments` | scheda di rischio di ogni esecuzione (P1 e P2) |
-| `outcomes` | per PR: review con "changes requested", label `triage-too-high` / `triage-too-low`, override (`triage-override`: autore, data, motivo), merge, revert e hotfix entro 14 giorni |
+| `outcomes` | per PR: review con "changes requested", label `triage-too-high` / `triage-too-low`, override (`triage-override`: autore, data, motivo), merge, revert e hotfix entro 14 giorni, **tipo di intervento umano** (`support` / `operational` / `takeover`, nullo se non applicabile) |
 
-Nella v0 si raccolgono review e label al momento degli eventi PR. Il rilevamento di revert e hotfix può essere un job periodico aggiunto dopo, purché lo schema li preveda da subito. *(Mia scelta.)*
+Il tipo di intervento serve alle metriche di autonomia della sintesi (§11). Nella v0 le PR sono scritte da persone, quindi la colonna resta di norma vuota: va prevista nello schema perché le PR agentiche della fase B usino le stesse tabelle. Nella v0 si raccolgono review e label al momento degli eventi PR. Il rilevamento di revert e hotfix può essere un job periodico aggiunto dopo, purché lo schema li preveda da subito. *(Mia scelta.)*
 
 ### 5.10 Sicurezza
 
@@ -456,6 +484,19 @@ Nella v0 si raccolgono review e label al momento degli eventi PR. Il rilevamento
 
 - Le storie dei repo pilota passano per il template e P1. Va misurata la quota di "Serve info" alla prima valutazione, e deve scendere nel tempo.
 - I criteri della bozza §5.11 per passare a `enforce`: almeno 50 PR collegate valutate, disaccordo dei reviewer sotto il 20%, nessun revert o hotfix sul tier 0 non analizzato, falsi positivi di V5 e V6 gestiti con allowlist.
+
+### 5.12 Collocazione nel processo complessivo
+
+Il documento di sintesi descrive il processo completo, con cinque gate (G1–G5) e una policy che decide per gate `ALLOW` / `REQUIRE_HUMAN` / `DENY` partendo dalla scheda di rischio. La v0 ne implementa due pezzi, con i nomi della sintesi:
+
+| v0 | Nel processo complessivo |
+|---|---|
+| P1 — Intake | checkpoint `intake` e **decisione di ammissibilità** (deterministica, non un gate umano) |
+| P2 — Pre-merge | checkpoint `pre_merge` (assessment post-implementazione) |
+| Controlli sulla PR per tier (§5.7) | antenato di **G3 — Autorizzazione al merge**, sempre umano nell'MVP |
+| `triage-override` | override di un `DENY` derogabile |
+
+Commenti su tracker e PR e la documentazione del pilota usano già questi termini. Il passaggio dai controlli per tier alle decisioni per gate è il passo v0.4 della roadmap del triage (§13.3 della sintesi) e non cambia la v0.
 
 ---
 
