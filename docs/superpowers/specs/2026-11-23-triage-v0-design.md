@@ -297,12 +297,12 @@ Il catalogo sostituisce `intake.excluded_components` della bozza (ora `excluded:
     qualification:
       status: qualified               # qualified | not_qualified | under_review
       profile_path: .agentic/qualification.yaml
-      profile_ref: 3f9c2e1            # commit del profilo approvato
+      profile_sha256: "4a6055c702f582ef5250504ed9a64d69a8bb20cc0cccba506d7b4f40d84d2a86"  # hash del contenuto del profilo approvato
       approved_by: tech-lead-web
       approved_at: "2026-11-30"
 ```
 
-Nella v0 il blocco viene solo validato (struttura e valori di `status`) e non influisce su idoneità né tier: la qualificazione del pilota è implicita nel fatto che il componente sia nel catalogo. Il controllo di validità (drift del profilo, degrado dei segnali, scadenza) arriva con l'MVP. Il catalogo oggi rifiuta i campi sconosciuti, quindi il modello `Component` del nucleo va esteso con il blocco opzionale (piano 2).
+Nella v0 il blocco viene solo validato (struttura, valori di `status`, `profile_sha256` di 64 caratteri esadecimali minuscoli) e non influisce su idoneità né tier: la qualificazione del pilota è implicita nel fatto che il componente sia nel catalogo. Il controllo di validità (drift del profilo, degrado dei segnali, scadenza) arriva con l'MVP. Il catalogo oggi rifiuta i campi sconosciuti, quindi il modello `Component` del nucleo va esteso con il blocco opzionale (piano 2).
 
 `owners` contiene **slug di team GitHub**. Serve per chiedere in automatico la review per i tier ≥ 1. La verifica che "un code owner abbia approvato" si basa invece sul `CODEOWNERS` del repo (meccanismo nativo di GitHub): se i due divergono, vale `CODEOWNERS`. *(Mia scelta.)* Chiedere la review a un team richiede un token con lettura dell'organizzazione (GitHub App o token dedicato), non basta il `GITHUB_TOKEN` dell'Action.
 
@@ -332,7 +332,7 @@ pre_merge:
     tier_1: [ …valori della bozza…, ".agentic/qualification.yaml" ]
 ```
 
-Il profilo di qualificazione è un path `tier_1`: chi lo modifica ottiene sempre la review del code owner. *(Mia scelta: non `stop`, perché il file è già protetto da `CODEOWNERS` e dal drift su `profile_ref`; uno `stop` costringerebbe a un override anche le modifiche legittime del responsabile tecnico.)*
+Il profilo di qualificazione è un path `tier_1`: chi lo modifica ottiene sempre la review del code owner. *(Mia scelta: non `stop`, perché il file è già protetto da `CODEOWNERS` e dal drift su `profile_sha256`; uno `stop` costringerebbe a un override anche le modifiche legittime del responsabile tecnico.)*
 
 I valori di `pre_merge.paths`, `size`, `tests`, `secrets` sono quelli della bozza (§5.6 del documento di riferimento); i valori iniziali per il pilota vanno concordati con il cliente (§7.1).
 

@@ -121,14 +121,14 @@ components:
     qualification:                    # nuovo
       status: qualified               # qualified | not_qualified | under_review
       profile_path: .agentic/qualification.yaml
-      profile_ref: 3f9c2e1            # commit del profilo approvato
+      profile_sha256: "4e7a9c0d…"     # hash del contenuto del profilo approvato
       approved_by: tech-lead-web
       approved_at: "2026-11-30"
 ```
 
 **Rivalutazione automatica.** "Rivalutare quando cambiano le condizioni" è un meccanismo, non un'intenzione affidata alla memoria di qualcuno. Il triage, prima di ammettere una storia al percorso agentico, verifica che la qualificazione sia ancora valida; se non lo è, tratta il componente come `under_review` finché un umano non riapprova. I motivi di decadenza sono due:
 
-- **drift del profilo**: il file nel repo non coincide più con la versione registrata in `profile_ref`;
+- **drift del profilo**: l'hash SHA-256 del contenuto attuale del file sul branch principale differisce da `profile_sha256`. Si confronta solo il contenuto, non il commit: i commit che non toccano il profilo non fanno scattare nulla, e nemmeno rebase o spostamenti di storia;
 - **degrado dei segnali misurati**: le dimensioni verificabili in automatico (presenza ed esecuzione dei test, build verde, pipeline configurata, test eliminati o disattivati come in V5) peggiorano rispetto al momento dell'approvazione. Questo copre anche le modifiche umane che degradano il prodotto senza toccare il profilo.
 
 A questi si aggiunge una scadenza periodica, per cogliere cambiamenti che nessun segnale rileva.
@@ -554,7 +554,7 @@ flowchart TD
 | v0.2 | a P1, controllo LLM della chiarezza della storia | IA | B |
 | v0.3 | checkpoint "specifica": aree previste vs esclusioni; in P2 scope drift rispetto alla specifica | deterministico | C |
 | v0.4 | decisioni per gate (`ALLOW` / `REQUIRE_HUMAN` / `DENY`) al posto dei soli controlli per tier | deterministico | C |
-| v0.4b | validità della qualificazione: drift del profilo rispetto a `profile_ref`, degrado dei segnali misurati, scadenza; se non valida, componente `under_review` | deterministico | C |
+| v0.4b | validità della qualificazione: drift del profilo (hash del contenuto diverso da `profile_sha256`), degrado dei segnali misurati, scadenza; se non valida, componente `under_review` | deterministico | C |
 | v0.5 | raggio d'impatto dal catalogo | deterministico | C–E |
 | v0.6 | revisione semantica del diff con evidenze verificate | IA | E |
 | v0.7 | checkpoint post-QA: copertura delle righe cambiate, delta di performance, contratti | deterministico | E |
@@ -571,7 +571,7 @@ Nessuna modifica al codice del piano 1 (nucleo e CLI). Da recepire nei piani 2 e
 
 1. **Versioni degli artefatti (v0.1).** La scheda P1 registra un hash dell'istantanea della request. In P2, C1 confronta quella versione con la request attuale (letta tramite il servizio) e, se diverge, tratta la scheda P1 come assente (tier 2, "rieseguire P1").
 2. **Interventi umani in `outcomes`.** Oltre a review, label e override, registrare il tipo di intervento (supporto, operativo, presa in carico) quando applicabile, così le metriche di autonomia sono confrontabili fin dall'inizio.
-3. **Qualificazione.** Aggiungere al catalogo il blocco `qualification` come facoltativo, con `profile_path` e `profile_ref`; nella v0 non è vincolante. Includere `.agentic/qualification.yaml` fra i path sensibili di V3, così il profilo è già protetto quando diventerà vincolante.
+3. **Qualificazione.** Aggiungere al catalogo il blocco `qualification` come facoltativo, con `profile_path` e `profile_sha256`; nella v0 non è vincolante. Includere `.agentic/qualification.yaml` fra i path sensibili di V3, così il profilo è già protetto quando diventerà vincolante.
 4. **Terminologia.** P1 corrisponde alla decisione di ammissibilità; i controlli sulla PR in base al tier sono l'antenato di G3. Commenti e documentazione del pilota usano già questi nomi.
 
 ---

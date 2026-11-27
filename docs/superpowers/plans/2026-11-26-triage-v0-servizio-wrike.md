@@ -215,9 +215,9 @@ git commit -m "feat(triage): C1 verifica che P1 sia sulla versione attuale della
 
 **Interfaces:**
 - Produces:
-  - `Qualification(_Strict)`: `status: Literal["qualified", "not_qualified", "under_review"]`, `profile_path: str`, `profile_ref: str`, `approved_by: str`, `approved_at: date`.
+  - `Qualification(_Strict)`: `status: Literal["qualified", "not_qualified", "under_review"]`, `profile_path: str`, `profile_sha256: str` (pattern `^[0-9a-f]{64}$`), `approved_by: str`, `approved_at: date`.
   - `Component.qualification: Qualification | None = None`.
-  - `catalog.example.yaml`: `storefront-ui` con il blocco d'esempio della spec §5.3 (`status: qualified`, `profile_path: .agentic/qualification.yaml`, `profile_ref: 3f9c2e1`, `approved_by: tech-lead-web`, `approved_at: "2026-11-30"`).
+  - `catalog.example.yaml`: `storefront-ui` con il blocco d'esempio della spec §5.3 (`status: qualified`, `profile_path: .agentic/qualification.yaml`, `profile_sha256: "4a6055c702f582ef5250504ed9a64d69a8bb20cc0cccba506d7b4f40d84d2a86"`, `approved_by: tech-lead-web`, `approved_at: "2026-11-30"`).
   - `policy.example.yaml`: `".agentic/qualification.yaml"` in coda a `pre_merge.paths.tier_1`.
 
 - [ ] **Step 1: Scrivi i test che falliscono**
@@ -229,7 +229,8 @@ def test_catalog_qualification_loads(catalog):
     assert q.status == "qualified" and q.approved_at == date(2026, 11, 30)
     assert catalog.components["checkout-api"].qualification is None
 
-@pytest.mark.parametrize("bad", [{"status": "ok"}, {"extra": 1}])
+@pytest.mark.parametrize("bad", [{"status": "ok"}, {"extra": 1},
+                                 {"profile_sha256": "3f9c2e1"}, {"profile_sha256": "A" * 64}])
 def test_catalog_qualification_rejects_invalid(tmp_path, bad):
     # scrive un catalogo con qualification = blocco valido aggiornato con `bad`
     with pytest.raises(ConfigError):
