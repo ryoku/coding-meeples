@@ -19,6 +19,9 @@ triage = "triage.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+triage_service = ["store/migrations/*.sql"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = [

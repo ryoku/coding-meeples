@@ -16,3 +16,43 @@ def config_dir(git_repo) -> GitRepo:
         repo.write(f"{name}.yaml", (CONFIG / f"{name}.example.yaml").read_text(encoding="utf-8"))
     repo.commit("configurazione iniziale")
     return repo
+
+
+def _pg_store():
+    import os
+
+    url = os.environ.get("TRIAGE_TEST_DATABASE_URL")
+    if not url:
+        pytest.skip("TRIAGE_TEST_DATABASE_URL non definita")
+    from triage_service.store.postgres import PostgresStore
+
+    class TestPostgresStore(PostgresStore):
+        def execute(self, sql: str) -> None:
+            with self._connect() as conn:
+                conn.execute(sql)
+
+    s = TestPostgresStore(url)
+    s.apply_migrations()
+    s.execute("truncate requests, assessments, outcomes, webhook_events restart identity")
+    return s
+
+
+@pytest.fixture(params=["memory", pytest.param("postgres", marks=pytest.mark.postgres)])
+def store(request):
+    if request.param == "memory":
+        from triage_service.store.memory import MemoryStore
+
+        return MemoryStore()
+    return _pg_store()
+
+
+@pytest.fixture
+def memory_store():
+    from triage_service.store.memory import MemoryStore
+
+    return MemoryStore()
+
+
+@pytest.fixture
+def pg_store():
+    return _pg_store()
