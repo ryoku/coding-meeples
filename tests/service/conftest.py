@@ -99,7 +99,9 @@ class FakeTracker:
         self.results: list = []      # MappingResult o eccezioni da sollevare
         self.published: list = []
         self.fetched: list = []
-        self.webhook_result = None
+        self.webhook_events: list = []
+        self.webhook_headers: dict = {}
+        self.webhook_raises: Exception | None = None
 
     def fetch(self, task_id, *, now=None):
         self.fetched.append(task_id)
@@ -112,11 +114,12 @@ class FakeTracker:
         self.published.append((task_id, assessment))
 
     def handle_webhook(self, headers, body):
-        from triage_service.tracker import InvalidWebhook
+        from triage_service.tracker import WebhookResult
 
-        if self.webhook_result is None:
-            raise InvalidWebhook("firma non valida")
-        return self.webhook_result
+        if self.webhook_raises is not None:
+            raise self.webhook_raises
+        return WebhookResult(events=list(self.webhook_events),
+                             response_headers=dict(self.webhook_headers))
 
 
 @pytest.fixture
