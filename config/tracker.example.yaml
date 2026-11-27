@@ -1,0 +1,18 @@
+tracker: wrike
+fields:
+  component: "Componente"
+  estimate: "Stima"
+  type: "Tipo"
+  labels: "Etichette"
+  tier: "Tier triage"
+statuses:
+  trigger: "Pronto per l'agente"
+  eligible: "Idonea"
+  needs_info: "Serve info"
+  excluded: "Esclusa"
+sections:
+  context: "Contesto"
+  expected_behavior: "Comportamento atteso"
+  acceptance_criteria: "Criteri di accettazione"
+  out_of_scope: "Fuori scope"
+  references: "Riferimenti"
