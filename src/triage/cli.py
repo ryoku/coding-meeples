@@ -40,6 +40,7 @@ def _parser() -> argparse.ArgumentParser:
     m.add_argument("--intake", type=Path)
     m.add_argument("--story-history", type=Path)
     m.add_argument("--pr")
+    m.add_argument("--current-request-hash")
     common(m)
     return p
 
@@ -84,7 +85,7 @@ def _run_pre_merge(a: argparse.Namespace, catalog, policy) -> Assessment:
         checkpoint="pre_merge", catalog=catalog, policy=policy, story_key=a.story_key,
         tier_floor=intake.tier_floor if intake else 0, change=change, repo=a.repo,
         repo_dir=a.repo_dir, base=base, head=head, pr=a.pr, intake=intake,
-        story_history=history,
+        story_history=history, current_request_hash=a.current_request_hash,
     )
     return assess(ctx, pre_merge_validators(), errors=errors,
                   policy_version=a.config_version, catalog_version=a.config_version)

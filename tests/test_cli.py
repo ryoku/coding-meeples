@@ -44,11 +44,14 @@ def _intake_json(catalog_path, policy_path, capsys, tmp_path, request="request_o
     return p
 
 
-def _pre_merge_args(git_repo, base, head, catalog_path, policy_path, intake=None):
+def _pre_merge_args(git_repo, base, head, catalog_path, policy_path, intake=None,
+                    current_request_hash=None):
     args = ["pre-merge", "--repo-dir", str(git_repo.root), "--base", base, "--head", head,
             "--repo", "acme/shop-web", "--story-key", "123", "--catalog", str(catalog_path),
             "--policy", str(policy_path), "--config-version", "abc"]
-    return args + (["--intake", str(intake)] if intake else [])
+    args += ["--intake", str(intake)] if intake else []
+    args += ["--current-request-hash", current_request_hash] if current_request_hash else []
+    return args
 
 
 def test_pre_merge_end_to_end(capsys, git_repo, catalog_path, policy_path, tmp_path, monkeypatch):
@@ -58,10 +61,23 @@ def test_pre_merge_end_to_end(capsys, git_repo, catalog_path, policy_path, tmp_p
     base = git_repo.commit("b")
     git_repo.write("apps/storefront/a.ts", "a\nb\n")
     head = git_repo.commit("h")
-    rc = main(_pre_merge_args(git_repo, base, head, catalog_path, policy_path, intake))
+    current = json.loads(intake.read_text())["artifact_versions"]["request"]
+    rc = main(_pre_merge_args(git_repo, base, head, catalog_path, policy_path, intake, current))
     out = json.loads(capsys.readouterr().out)
     assert rc == 0 and out["tier"] == 0 and out["size"]["lines"] == 1
     assert out["intake_assessment_id"] and out["checkpoint"] == "pre_merge"
+
+
+def test_pre_merge_without_request_hash_is_tier_2(capsys, git_repo, catalog_path, policy_path, tmp_path, monkeypatch):
+    monkeypatch.setattr("triage.validators.secrets.run_gitleaks", lambda *_: [])
+    intake = _intake_json(catalog_path, policy_path, capsys, tmp_path)
+    git_repo.write("apps/storefront/a.ts", "a\n")
+    base = git_repo.commit("b")
+    git_repo.write("apps/storefront/a.ts", "a\nb\n")
+    head = git_repo.commit("h")
+    main(_pre_merge_args(git_repo, base, head, catalog_path, policy_path, intake))
+    out = json.loads(capsys.readouterr().out)
+    assert out["tier"] == 2 and "C1.request_version" in {f["rule"] for f in out["findings"]}
 
 
 def test_pre_merge_bad_ref_is_fail_closed(capsys, git_repo, catalog_path, policy_path, monkeypatch):
