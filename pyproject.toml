@@ -15,6 +15,7 @@ dev = ["pytest>=8", "triage[service]"]
 
 [project.scripts]
 triage = "triage.cli:main"
+triage-service = "triage_service.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

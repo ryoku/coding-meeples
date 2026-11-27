@@ -14,5 +14,22 @@ services:
       interval: 2s
       retries: 15
 
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - path: .env          # non versionato: token Wrike, segreto del webhook, URL del database
+        required: false
+    environment:
+      TRIAGE_CONFIG_DIR: /config
+      TRIAGE_API_TOKENS_FILE: /run/triage/api-tokens.yaml
+    volumes:
+      - ${TRIAGE_CONFIG_HOST_DIR:-./config-repo}:/config:ro
+      - ${TRIAGE_SECRETS_HOST_DIR:-./secrets}:/run/triage:ro
+    ports:
+      - "8080:8080"
+
 volumes:
   db-data:
