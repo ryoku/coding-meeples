@@ -1,0 +1,55 @@
+from pathlib import Path
+
+import yaml
+
+from triage_service.wrike.description import parse_description
+
+T = yaml.safe_load((Path(__file__).resolve().parents[2] / "config" / "tracker.example.yaml")
+                   .read_text(encoding="utf-8"))["sections"]
+
+
+def test_headings_and_paragraphs():
+    p = parse_description("<h2>Contesto</h2><p>Perché serve</p><h2>Criteri di accettazione</h2><ul><li>A</li><li>B</li></ul>", T)
+    assert p.sections["context"].text() == "Perché serve"
+    assert p.sections["acceptance_criteria"].items() == ["A", "B"]
+
+
+def test_bold_lines_with_br_colon_and_case():
+    p = parse_description("<b>Contesto:</b><br>Perché serve<br><strong>CRITERI DI ACCETTAZIONE</strong><ol><li>X</li></ol>", T)
+    assert p.sections["context"].text() == "Perché serve"
+    assert p.sections["acceptance_criteria"].items() == ["X"]
+
+
+def test_nbsp_in_title():
+    p = parse_description("<p><strong>Comportamento&nbsp;atteso :</strong></p><p>Compare</p>", T)
+    assert p.sections["expected_behavior"].text() == "Compare"
+
+
+def test_free_paragraph_is_not_a_criterion():
+    p = parse_description("<p><b>Criteri di accettazione</b></p><p>testo libero</p><ul><li>X</li></ul>", T)
+    assert p.sections["acceptance_criteria"].items() == ["X"]
+
+
+def test_bold_inside_sentence_is_not_a_title():
+    p = parse_description("<b>Contesto</b><br>Questo è <b>Fuori scope</b> davvero", T)
+    assert p.sections["context"].text() == "Questo è Fuori scope davvero" and "out_of_scope" not in p.sections
+
+
+def test_unknown_title_ends_section():
+    p = parse_description("<b>Contesto</b><br>a<br><b>Note</b><br>b", T)
+    assert p.sections["context"].text() == "a"
+
+
+def test_duplicate_section():
+    p = parse_description("<b>Contesto</b><br>a<br><b>Contesto</b><br>b", T)
+    assert p.duplicates == ["context"] and p.sections["context"].text() == "a"
+
+
+def test_links_in_references():
+    p = parse_description('<b>Riferimenti</b><br><a href="https://c/x">Delivery API</a><br><a href="https://c/y">https://c/y</a>', T)
+    assert p.sections["references"].text().splitlines() == ["Delivery API (https://c/x)", "https://c/y"]
+
+
+def test_colon_outside_bold_is_still_a_title():
+    p = parse_description("<p><b>Contesto</b>:</p><p>Perché serve</p><p><b>Nota</b>: testo</p>", T)
+    assert p.sections["context"].text() == "Perché serve\nNota: testo"
