@@ -57,3 +57,8 @@ def test_c1_current_hash_missing(pre_ctx):
 def test_c1_intake_without_version(pre_ctx):
     a = run_pm(pre_ctx(cs(fc("apps/storefront/a.ts")), request_hash=None))
     assert "C1.request_version" in rules(a)
+
+
+def test_v3_qualification_profile_is_tier_1(pre_ctx):
+    a = run_pm(pre_ctx(cs(fc(".agentic/qualification.yaml"))))
+    assert ".agentic/qualification.yaml" in finding(a, "V3.tier_1").evidence

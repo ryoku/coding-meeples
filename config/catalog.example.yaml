@@ -11,6 +11,12 @@ components:
     path: apps/storefront
     owners: [team-web]
     criticality: low
+    qualification:
+      status: qualified
+      profile_path: .agentic/qualification.yaml
+      profile_sha256: "4a6055c702f582ef5250504ed9a64d69a8bb20cc0cccba506d7b4f40d84d2a86"
+      approved_by: tech-lead-web
+      approved_at: "2026-11-30"
   legacy-auth:
     repo: acme/shop-backend
     path: services/auth

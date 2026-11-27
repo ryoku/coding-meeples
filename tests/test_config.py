@@ -1,4 +1,7 @@
+from datetime import date
+
 import pytest
+import yaml
 
 from triage.config import ConfigError, load_catalog, load_policy
 
@@ -36,3 +39,20 @@ def test_component_requires_criticality(tmp_path):
     p.write_text("version: 0.1\ncomponents:\n  x:\n    repo: a/b\n")
     with pytest.raises(ConfigError):
         load_catalog(p)
+
+
+def test_catalog_qualification_loads(catalog):
+    q = catalog.components["storefront-ui"].qualification
+    assert q.status == "qualified" and q.approved_at == date(2026, 11, 30)
+    assert catalog.components["checkout-api"].qualification is None
+
+
+@pytest.mark.parametrize("bad", [{"status": "ok"}, {"extra": 1},
+                                 {"profile_sha256": "3f9c2e1"}, {"profile_sha256": "A" * 64}])
+def test_catalog_qualification_rejects_invalid(tmp_path, catalog_path, bad):
+    data = yaml.safe_load(catalog_path.read_text())
+    data["components"]["storefront-ui"]["qualification"].update(bad)
+    path = tmp_path / "catalog.yaml"
+    path.write_text(yaml.safe_dump(data))
+    with pytest.raises(ConfigError):
+        load_catalog(path)

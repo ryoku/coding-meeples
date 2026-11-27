@@ -52,3 +52,9 @@ import pytest
 def test_non_finite_or_negative_estimate_is_invalid(ctx_for, bad):
     a = run_intake(ctx_for(good_request(estimate=bad)))
     assert a.status == "needs_info" and "V1.estimate.invalid" in rules(a)
+
+
+def test_qualification_not_binding_in_v0(ctx_for, catalog):
+    catalog.components["storefront-ui"].qualification.status = "not_qualified"
+    a = assess(ctx_for(good_request()), intake_validators(), policy_version="p", catalog_version="c")
+    assert a.eligible and a.status == "eligible"
