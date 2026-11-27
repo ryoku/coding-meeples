@@ -84,3 +84,41 @@ def meta():
         status_ids={"trigger": "ST-TRIGGER", "eligible": "ST-OK", "needs_info": "ST-INFO",
                     "excluded": "ST-EXCL"},
     )
+
+
+class FakeTracker:
+    """Tracker finto: `fetch` restituisce dalla coda `results` (poi il default), `publish` registra."""
+
+    name = "fake"
+
+    def __init__(self):
+        from tests.helpers import good_request
+        from triage_service.tracker import MappingResult
+
+        self.default = lambda: MappingResult(request=good_request(key="123"))
+        self.results: list = []      # MappingResult o eccezioni da sollevare
+        self.published: list = []
+        self.fetched: list = []
+        self.webhook_result = None
+
+    def fetch(self, task_id, *, now=None):
+        self.fetched.append(task_id)
+        item = self.results.pop(0) if self.results else self.default()
+        if isinstance(item, Exception):
+            raise item
+        return item
+
+    def publish(self, task_id, assessment):
+        self.published.append((task_id, assessment))
+
+    def handle_webhook(self, headers, body):
+        from triage_service.tracker import InvalidWebhook
+
+        if self.webhook_result is None:
+            raise InvalidWebhook("firma non valida")
+        return self.webhook_result
+
+
+@pytest.fixture
+def fake_tracker():
+    return FakeTracker()
