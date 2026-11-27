@@ -15,6 +15,7 @@ from triage.models import (
     Request,
     SizeStats,
     new_assessment_id,
+    request_hash,
 )
 
 if TYPE_CHECKING:
@@ -40,6 +41,7 @@ class Context:
     intake: Assessment | None = None
     story_history: list[SizeStats] = field(default_factory=list)
     size: SizeStats | None = None
+    current_request_hash: str | None = None
 
 
 class Validator(Protocol):
@@ -80,9 +82,12 @@ def assess(
     catalog_version: str,
     now: datetime | None = None,
     errors: list[str] | None = None,
+    findings: list[Finding] | None = None,
 ) -> Assessment:
-    """`errors`: errori già avvenuti prima della valutazione (es. diff illeggibile)."""
-    findings: list[Finding] = []
+    """`errors`: errori già avvenuti prima della valutazione (es. diff illeggibile).
+    `findings`: finding già noti prima dei validator (es. dal parsing della descrizione);
+    contano per idoneità, tier e stato come quelli dei validator."""
+    findings = list(findings or [])
     errors = list(errors or [])
     for v in validators:
         if ctx.checkpoint not in v.checkpoints:
@@ -108,6 +113,16 @@ def assess(
     else:
         repo = ctx.repo
 
+    versions: dict[str, str] = {}
+    if ctx.checkpoint == "intake":
+        if ctx.request is not None:
+            versions["request"] = request_hash(ctx.request)
+    else:
+        if ctx.current_request_hash:
+            versions["request"] = ctx.current_request_hash
+        if ctx.head:
+            versions["commit"] = ctx.head
+
     return Assessment(
         assessment_id=new_assessment_id(),
         story_key=ctx.story_key,
@@ -128,4 +143,5 @@ def assess(
         findings=findings,
         errors=errors,
         controls=controls_for(tier, ctx.policy.mode, findings),
+        artifact_versions=versions,
     )

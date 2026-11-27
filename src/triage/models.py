@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import uuid
 from datetime import datetime
 from typing import Annotated, Literal
@@ -39,6 +41,17 @@ class Request(BaseModel):
     source: SourceRef
 
 
+def request_hash(request: Request) -> str:
+    """Versione della request: hash dei campi della storia, escluso `source` (quando e da dove è stata letta)."""
+    payload = json.dumps(
+        request.model_dump(mode="json", exclude={"source"}),
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+    )
+    return "sha256:" + hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
 class Finding(BaseModel):
     rule: str
     tier: Tier = 0
@@ -61,7 +74,7 @@ class Controls(BaseModel):
 
 
 class Assessment(BaseModel):
-    schema_version: str = "0.1"
+    schema_version: str = "0.2"
     assessment_id: str
     story_key: str
     pr: str | None = None
@@ -81,3 +94,4 @@ class Assessment(BaseModel):
     findings: list[Finding]
     errors: list[str]
     controls: Controls
+    artifact_versions: dict[str, str] = Field(default_factory=dict)

@@ -1,5 +1,7 @@
+from tests.helpers import cs, fc, good_request, rules, run_pm
 from triage.engine import assess, controls_for, intake_status
-from triage.models import Controls, Finding
+from triage.models import Controls, Finding, request_hash
+from triage.validators.intake import intake_validators
 
 
 class Stub:
@@ -60,3 +62,24 @@ def test_controls_enforce_tiers():
     )
     assert controls_for(1, "enforce", []).min_approvals == 2
     assert controls_for(2, "enforce", []).blocked is True
+
+
+def test_intake_records_request_version(ctx_for):
+    r = good_request()
+    a = assess(ctx_for(r), intake_validators(), policy_version="p", catalog_version="c")
+    assert a.artifact_versions == {"request": request_hash(r)}
+    assert a.schema_version == "0.2"
+
+
+def test_preexisting_findings_count(ctx_for):
+    dup = Finding(rule="V1.section.duplicate", eligible=False, evidence=["sezione duplicata: Contesto"])
+    a = assess(ctx_for(good_request()), intake_validators(), findings=[dup],
+               policy_version="p", catalog_version="c")
+    assert a.status == "needs_info" and not a.eligible and a.tier == 2
+    assert "V1.section.duplicate" in rules(a)
+
+
+def test_pre_merge_records_request_and_commit(pre_ctx):
+    ctx = pre_ctx(cs(fc("apps/storefront/a.ts")))
+    ctx.current_request_hash, ctx.head = "sha256:" + "0" * 64, "abc"
+    assert run_pm(ctx).artifact_versions == {"request": "sha256:" + "0" * 64, "commit": "abc"}
