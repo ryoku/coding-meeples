@@ -101,8 +101,12 @@ class WrikeAdapter:
                 continue
             if ev.get("customStatusId") != trigger or not ev.get("taskId"):
                 continue
+            # senza lastUpdatedDate la chiave usa l'hash dell'evento: mai una chiave fissa per task,
+            # che deduplicherebbe per sempre i trigger successivi
+            when = ev.get("lastUpdatedDate") or "sha256-" + hashlib.sha256(
+                json.dumps(ev, sort_keys=True).encode("utf-8")).hexdigest()
             out.append(TriggerEvent(
-                key=f"wrike:{ev['taskId']}:{ev['customStatusId']}:{ev.get('lastUpdatedDate', '')}",
+                key=f"wrike:{ev['taskId']}:{ev['customStatusId']}:{when}",
                 task_id=str(ev["taskId"]),
             ))
         return WebhookResult(events=out)

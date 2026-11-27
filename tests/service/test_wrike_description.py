@@ -53,3 +53,18 @@ def test_links_in_references():
 def test_colon_outside_bold_is_still_a_title():
     p = parse_description("<p><b>Contesto</b>:</p><p>Perché serve</p><p><b>Nota</b>: testo</p>", T)
     assert p.sections["context"].text() == "Perché serve\nNota: testo"
+
+
+def test_list_items_wrapped_in_paragraphs():
+    p = parse_description("<b>Criteri di accettazione</b><ul><li><p>uno</p></li><li><div>due</div></li></ul>", T)
+    assert p.sections["acceptance_criteria"].items() == ["uno", "due"]
+
+
+def test_list_item_with_br_is_one_item():
+    p = parse_description("<b>Criteri di accettazione</b><ul><li>uno<br>segue</li><li>due</li></ul>", T)
+    assert p.sections["acceptance_criteria"].items() == ["uno segue", "due"]
+
+
+def test_nested_list_items():
+    p = parse_description("<b>Criteri di accettazione</b><ul><li>uno<ul><li>sotto</li></ul></li><li>due</li></ul>", T)
+    assert p.sections["acceptance_criteria"].items() == ["uno", "sotto", "due"]

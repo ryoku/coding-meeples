@@ -38,3 +38,11 @@ def test_settings_reports_missing_vars():
     with pytest.raises(ConfigError) as e:
         Settings.from_env({"WRIKE_TOKEN": "segreto"})
     assert "TRIAGE_DATABASE_URL" in str(e.value) and "segreto" not in str(e.value)
+
+
+def test_config_source_reads_committed_content_not_worktree(config_dir):
+    # file modificato su disco ma nascosto a `git status` (skip-worktree, come un pull a metà)
+    config_dir._run("update-index", "--skip-worktree", "policy.yaml")
+    text = (config_dir.root / "policy.yaml").read_text()
+    config_dir.write("policy.yaml", text.replace("max_story_points: 3", "max_story_points: 9"))
+    assert ConfigSource(config_dir.root).current().policy.intake.max_story_points == 3

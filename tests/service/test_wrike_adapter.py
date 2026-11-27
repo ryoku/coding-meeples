@@ -135,3 +135,14 @@ def test_meta_resolved_once(adapter, client):
     adapter.fetch("IEA1")
     adapter.fetch("IEA1")
     assert client.calls.count("custom_fields") == 1
+
+
+def test_event_without_last_updated_gets_distinct_keys(adapter):
+    def body(author):
+        ev = json.loads(event_body("ST_TRIGGER"))[0]
+        del ev["lastUpdatedDate"]
+        ev["eventAuthorId"] = author
+        return json.dumps([ev]).encode()
+    k1 = adapter.handle_webhook(signed(body("U1")), body("U1")).events[0].key
+    k2 = adapter.handle_webhook(signed(body("U2")), body("U2")).events[0].key
+    assert k1 != k2 and not k1.endswith(":")

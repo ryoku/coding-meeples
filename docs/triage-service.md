@@ -91,9 +91,22 @@ triage-service register-webhook --folder-id <ID API della cartella> --url https:
 
 Stampa l'id del webhook. Durante la registrazione Wrike invia un handshake firmato col segreto, a cui il servizio risponde da solo: deve quindi essere già in esecuzione e raggiungibile. Ogni notifica successiva è firmata (`X-Hook-Signature`). Una notifica con firma non valida riceve 401 e non produce effetti.
 
-Gli eventi duplicati (stessa task, stesso stato, stesso istante) vengono valutati una volta sola. Un evento fallito, per esempio con Wrike irraggiungibile, risponde 500 e viene rivalutato quando Wrike lo riconsegna.
+Gli eventi duplicati (stessa task, stesso stato, stesso istante) vengono valutati una volta sola. Un evento fallito, per esempio con Wrike irraggiungibile, risponde 500 e resta in stato `failed`: se Wrike lo riconsegna viene rivalutato.
 
-## 8. Verifica
+**Che Wrike riconsegni dopo un 500, e se sospenda il webhook dopo errori ripetuti, non è ancora verificato.** Finché non lo è, controllare gli eventi falliti:
+
+```sql
+select key, task_id, attempts, error, updated_at from webhook_events
+where status = 'failed' order by updated_at desc;
+```
+
+Per rivalutare una storia a mano basta spostare la task fuori da **Pronto per l'agente** e poi riportarla lì: nasce un evento nuovo. Se non arriva più nessun evento, verificare in Wrike che il webhook sia ancora attivo (`GET /webhooks`) e, se serve, registrarlo di nuovo.
+
+## 8. Cambi di `tracker.yaml`
+
+Il servizio rilegge la task con la mappatura corrente anche quando l'Action chiede la scheda P1. Se cambiano nomi di sezioni o campi mentre ci sono storie già valutate e non ancora unite, quelle storie risultano modificate (`C1.request_changed`, tier 2) e P1 va rieseguito. Conviene cambiare la mappatura quando non ci sono PR aperte del pilota.
+
+## 9. Verifica
 
 ```bash
 curl -s https://triage.example.com/healthz

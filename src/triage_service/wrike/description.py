@@ -73,29 +73,37 @@ class _Splitter(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.blocks: list[_RawBlock] = []
         self._segments: list[tuple[str, bool]] = []
-        self._kind: Literal["line", "item"] = "line"
+        self._li = 0  # profondità degli elementi di lista aperti
         self._bold = 0
         self._heading = 0
         self._skip = 0
         self._links: list[tuple[str | None, int]] = []  # (href, indice del primo segmento)
 
     def _flush(self) -> None:
-        block = _RawBlock(self._kind, self._segments)
+        block = _RawBlock("item" if self._li else "line", self._segments)
         if block.text:
             self.blocks.append(block)
         self._segments = []
-        self._kind = "line"
+
+    def _break(self) -> None:
+        """Fine riga: dentro un elemento di lista `<p>`, `<div>` e `<br>` non lo spezzano."""
+        if self._li:
+            self._segments.append((" ", self._styled))
+        else:
+            self._flush()
 
     def handle_starttag(self, tag, attrs):
         if tag in _SKIP:
             self._skip += 1
-        elif tag == "br" or tag in _BLOCK_TAGS:
+        elif tag in ("ul", "ol"):
             self._flush()
+        elif tag == "br" or tag in _BLOCK_TAGS:
+            self._break()
             if tag in _HEADINGS:
                 self._heading += 1
         elif tag == "li":
             self._flush()
-            self._kind = "item"
+            self._li += 1
         elif tag in _BOLD:
             self._bold += 1
         elif tag == "a":
@@ -103,17 +111,20 @@ class _Splitter(HTMLParser):
 
     def handle_startendtag(self, tag, attrs):
         if tag == "br":
-            self._flush()
+            self._break()
 
     def handle_endtag(self, tag):
         if tag in _SKIP:
             self._skip = max(0, self._skip - 1)
-        elif tag in _BLOCK_TAGS:
+        elif tag in ("ul", "ol"):
             self._flush()
+        elif tag in _BLOCK_TAGS:
+            self._break()
             if tag in _HEADINGS:
                 self._heading = max(0, self._heading - 1)
         elif tag == "li":
             self._flush()
+            self._li = max(0, self._li - 1)
         elif tag in _BOLD:
             self._bold = max(0, self._bold - 1)
         elif tag == "a" and self._links:
