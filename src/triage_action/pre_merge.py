@@ -27,6 +27,19 @@ def _warn(message: str) -> None:
     print(f"triage: {message}", file=sys.stderr)
 
 
+def _payload_problem(config, intake, history) -> str | None:
+    """Descrizione della prima risposta 2xx del servizio con una forma inattesa, o None."""
+    if not isinstance(config, dict) or not {"catalog", "policy", "version"} <= config.keys():
+        return "GET /api/v1/config: risposta senza catalog, policy o version"
+    if not isinstance(config["version"], str):
+        return "GET /api/v1/config: version non è una stringa"
+    if not isinstance(intake, dict):
+        return "GET intake: risposta non è un oggetto"
+    if not isinstance(history, list):
+        return "GET size-history: risposta non è una lista"
+    return None
+
+
 class _PreMergeJob:
     def __init__(self, *, repo: str, repo_dir: Path, service: ServiceClient | None,
                  github: GitHubClient, summary_path: str | None, out_path: Path):
@@ -58,6 +71,9 @@ class _PreMergeJob:
             history = self.service.size_history(stories[0], pr.url)
         except ServiceUnavailable as e:
             return self.secrets_only(pr, "servizio non disponibile", detail=str(e))
+        problem = _payload_problem(config, intake, history)
+        if problem:
+            return self.secrets_only(pr, "risposta del servizio non valida", detail=problem)
         return self.assess(pr, stories, config, intake, history)
 
     def assess(self, pr: PullRequestInfo, stories: list[str], config: dict, intake: dict,
@@ -68,8 +84,11 @@ class _PreMergeJob:
         if code not in (0, 1):  # la CLI non ha valutato (config del servizio non valida): nessuna scansione
             return self.secrets_only(pr, "configurazione del servizio non valida",
                                      detail=f"triage pre-merge terminato con codice {code}")
-        self.scan_code = code
+        self.scan_code = code  # scansione conclusa; affinato sotto quando la scheda è letta
         assessment = json.loads(self.out_path.read_text(encoding="utf-8"))
+        # solo i finding always_block (segreti) fanno fallire il job, qualunque sia policy.mode:
+        # il blocco per tier in enforce non spetta a questo piano
+        self.scan_code = 1 if any(f.get("always_block") for f in assessment["findings"]) else 0
         saved = True
         try:
             self.service.post_assessment(assessment)
@@ -79,7 +98,7 @@ class _PreMergeJob:
         body = render_assessment(assessment, stories[0], saved)
         self.comment(pr, body)
         self.summary(body)
-        return code
+        return self.scan_code
 
     def _pre_merge_argv(self, tmp: Path, pr: PullRequestInfo, stories: list[str], config: dict,
                         intake: dict, history: list) -> list[str]:

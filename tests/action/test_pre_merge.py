@@ -204,10 +204,64 @@ def test_pre_merge_invalid_service_config_falls_back_to_secrets(job):
     assert job.scheda() == {"findings": [], "blocked": False}
 
 
-def test_pre_merge_unexpected_error_before_scan_is_1(job):
-    job.service._config = {"catalog": {}, "policy": {}}  # manca "version"
+@pytest.mark.parametrize("part, value", [
+    ("config", []),
+    ("config", {"catalog": {}, "policy": {}}),  # manca "version"
+    ("config", {"version": "config@a1b2c3d4e5f6", "policy": {}}),  # manca "catalog"
+    ("config", {"version": "config@a1b2c3d4e5f6", "catalog": {}}),  # manca "policy"
+    ("config", {"version": 3, "catalog": {}, "policy": {}}),
+    ("intake", ["non", "un", "dict"]),
+    ("history", {"lines": 1}),
+])
+def test_pre_merge_malformed_service_payload_falls_back_to_secrets(job, part, value):
+    setattr(job.service, f"_{part}", value)
+    assert job.run() == 0
+    comment = job.github.comments[0]
+    assert "Triage non disponibile (risposta del servizio non valida)" in comment
+    assert "Nessun segreto trovato." in comment and job.service.posted == []
+    assert job.scheda() == {"findings": [], "blocked": False}
+
+
+def test_pre_merge_malformed_service_payload_with_secret_blocks(job, gitleaks):
+    gitleaks(LEAK)
+    job.service._config = []
     assert job.run() == 1
-    assert "KeyError" in job.summary_text()
+    assert "V6.secret" in job.github.comments[0]
+
+
+def test_pre_merge_unexpected_error_before_scan_is_1(job, monkeypatch):
+    def boom(*_):
+        raise RuntimeError("collegamento rotto")
+    monkeypatch.setattr("triage_action.pre_merge.linked_stories", boom)
+    assert job.run() == 1
+    assert "RuntimeError: collegamento rotto" in job.summary_text()
+
+
+def _enforce(job):
+    job.service._config = {**_config(), "policy": {**_config()["policy"], "mode": "enforce"}}
+    job.service._intake = {"assessment": None, "current_request_hash": None}  # C1 → tier 2
+
+
+def test_pre_merge_enforce_tier_2_does_not_fail_job(job):
+    _enforce(job)
+    assert job.run() == 0
+    scheda = job.scheda()
+    assert scheda["mode"] == "enforce" and scheda["tier"] == 2 and scheda["controls"]["blocked"]
+    comment = job.github.comments[0]
+    assert "Triage pre-merge (enforce): tier 2" in comment and "In shadow" not in comment
+
+
+def test_pre_merge_enforce_secret_fails_job(job, gitleaks):
+    _enforce(job)
+    gitleaks(LEAK)
+    assert job.run() == 1
+
+
+def test_pre_merge_enforce_unexpected_error_after_scan_stays_green(job, monkeypatch):
+    _enforce(job)
+    monkeypatch.setattr("triage_action.pre_merge.render_assessment",
+                        lambda *_: (_ for _ in ()).throw(RuntimeError("rendering rotto")))
+    assert job.run() == 0
 
 
 def test_pre_merge_unexpected_error_after_scan_keeps_code(job, monkeypatch):

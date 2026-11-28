@@ -28,6 +28,8 @@ def test_pre_merge_action_shape():
     assert upload["with"]["name"] == "triage-assessment"
     assert upload["with"]["path"] == "${{ runner.temp }}/triage-assessment.json"
     assert upload["with"]["if-no-files-found"] == "ignore"
+    # dopo una scansione pulita il caricamento dell'artefatto non può rendere rosso il job
+    assert upload["continue-on-error"] is True and upload["with"]["overwrite"] is True
 
 
 def test_pre_merge_gitleaks_pinned_and_verified():

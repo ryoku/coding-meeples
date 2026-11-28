@@ -29,7 +29,8 @@ def _reasons(findings: list[dict]) -> list[str]:
 
 
 def render_assessment(assessment: dict, story_key: str, saved: bool) -> str:
-    head = (f"Triage pre-merge (shadow): tier {assessment['tier']} · storia {story_key}"
+    mode = assessment["mode"]
+    head = (f"Triage pre-merge ({mode}): tier {assessment['tier']} · storia {story_key}"
             f" · {assessment['policy_version']}")
     reasons = _reasons(assessment.get("findings") or [])
     lines = [MARKER, head, ""]
@@ -37,7 +38,9 @@ def render_assessment(assessment: dict, story_key: str, saved: bool) -> str:
     errors = assessment.get("errors") or []
     if errors:
         lines += ["", "Errori:", *(f"- {inert(e)}" for e in errors)]
-    lines += ["", LABEL_HINT, SHADOW_NOTE]
+    lines += ["", LABEL_HINT]
+    if mode == "shadow":
+        lines += [SHADOW_NOTE]
     if not saved:
         lines += [NOT_SAVED]
     return "\n".join(lines) + "\n"

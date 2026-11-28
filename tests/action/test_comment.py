@@ -2,8 +2,8 @@ from triage_action.comment import render_assessment, render_secrets_only
 from triage_action.github import MARKER
 
 
-def _assessment(findings=(), errors=(), tier=1):
-    return {"tier": tier, "policy_version": "config@a1b2c3d4e5f6",
+def _assessment(findings=(), errors=(), tier=1, mode="shadow"):
+    return {"tier": tier, "mode": mode, "policy_version": "config@a1b2c3d4e5f6",
             "findings": list(findings), "errors": list(errors)}
 
 
@@ -26,6 +26,14 @@ def test_render_assessment_lists_reasons_and_label_hint():
     assert "Siete in disaccordo? Mettete la label `triage-too-high` o `triage-too-low`." in lines
     assert "In shadow il triage non blocca la PR, tranne in caso di segreti." in lines
     assert "Errori" not in body and "non è stata registrata" not in body
+
+
+def test_render_assessment_enforce_shows_mode_without_shadow_note():
+    body = render_assessment(_assessment(tier=2, mode="enforce"), "123456", saved=True)
+    lines = body.splitlines()
+    assert lines[1] == "Triage pre-merge (enforce): tier 2 · storia 123456 · config@a1b2c3d4e5f6"
+    assert "In shadow" not in body
+    assert "Siete in disaccordo? Mettete la label `triage-too-high` o `triage-too-low`." in lines
 
 
 def test_render_assessment_without_reasons_and_with_errors():
