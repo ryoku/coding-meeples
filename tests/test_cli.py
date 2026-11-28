@@ -163,3 +163,17 @@ def test_cli_secrets_bad_ref_exit_1(capsys, git_repo, monkeypatch):
     rc = main(_secrets_args(git_repo, base, "nope"))
     out = json.loads(capsys.readouterr().out)
     assert rc == 1 and out["blocked"] is True and out["findings"][0]["rule"] == "V6.scan_failed"
+
+
+def test_cli_secrets_nonexistent_repo_dir_is_fail_closed(capsys, tmp_path):
+    rc = main(["secrets", "--repo-dir", str(tmp_path / "missing"), "--base", "a", "--head", "b"])
+    out = json.loads(capsys.readouterr().out)
+    assert rc == 1 and out["blocked"] is True and out["findings"][0]["rule"] == "V6.scan_failed"
+
+
+def test_cli_secrets_out_write_failure_exits_1(capsys, git_repo, tmp_path, monkeypatch):
+    monkeypatch.setattr("triage.validators.secrets.run_gitleaks", lambda *_: [])
+    base, head = _two_commits(git_repo)
+    rc = main(_secrets_args(git_repo, base, head, "--out", str(tmp_path / "no" / "dir" / "s.json")))
+    captured = capsys.readouterr()
+    assert rc == 1 and json.loads(captured.out)["blocked"] is False and "scrittura" in captured.err

@@ -103,14 +103,19 @@ def _run_secrets(a: argparse.Namespace) -> int:
         base, head = resolve_ref(a.repo_dir, a.base), resolve_ref(a.repo_dir, a.head)
         change = read_changeset(a.repo_dir, base, head)
         findings = secrets.scan_secrets(a.repo_dir, base, head, change)
-    except GitError as e:  # senza SHA verificati e diff leggibile la scansione non è eseguibile
-        findings = [secrets.scan_failed_finding(f"GitError: {e}")]
+    except Exception as e:  # noqa: BLE001 - fail-closed: senza scansione eseguita si blocca sempre
+        findings = [secrets.scan_failed_finding(f"{type(e).__name__}: {e}")]
     blocked = any(f.always_block for f in findings)
     text = json.dumps({"findings": [f.model_dump(mode="json") for f in findings], "blocked": blocked},
                       indent=2, ensure_ascii=False)
     print(text)
     if a.out:
-        a.out.write_text(text + "\n", encoding="utf-8")
+        try:
+            a.out.write_text(text + "\n", encoding="utf-8")
+        except OSError as e:
+            # il contratto sull'artefatto è rotto: esce 1 anche se la scansione è pulita
+            print(f"errore: scrittura di {a.out} non riuscita: {e}", file=sys.stderr)
+            return 1
     return 1 if blocked else 0
 
 
