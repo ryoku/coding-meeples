@@ -12,6 +12,7 @@ from triage.models import Assessment
 from triage_service.auth import caller_repo
 from triage_service.config_source import ConfigSource
 from triage_service.intake import current_intake, handle_trigger
+from triage_service.outcomes import Outcome
 from triage_service.store import Store
 from triage_service.tracker import InvalidWebhook, TrackerAdapter, TrackerError
 
@@ -20,6 +21,9 @@ log = logging.getLogger("triage_service")
 
 def _error(status: int, message: str) -> JSONResponse:
     return JSONResponse(status_code=status, content={"error": message})
+
+
+REPO_FORBIDDEN = "repository non consentito per questo token"
 
 
 class _Unauthorized(Exception):
@@ -40,6 +44,11 @@ def create_app(*, config: ConfigSource, store: Store, tracker: TrackerAdapter,
         if repo is None:
             raise _Unauthorized()
         return repo
+
+    def _repo_allowed(target: str, caller: str) -> bool:
+        """Il token autorizza solo il proprio repository, purché presente nel catalogo."""
+        known = {c.repo for c in config.current().catalog.components.values()}
+        return target == caller and target in known
 
     @app.post("/webhooks/tracker")
     async def webhook(request: Request):
@@ -102,11 +111,22 @@ def create_app(*, config: ConfigSource, store: Store, tracker: TrackerAdapter,
     def post_assessment(assessment: Assessment, repo: str = Depends(repo_of_caller)):
         if assessment.checkpoint != "pre_merge":
             return _error(422, "attesa una scheda pre_merge")
-        known = {c.repo for c in config.current().catalog.components.values()}
-        if assessment.repo != repo or assessment.repo not in known:
-            return _error(403, "repository non consentito per questo token")
+        if not _repo_allowed(assessment.repo, repo):
+            return _error(403, REPO_FORBIDDEN)
         store.save_pre_merge(assessment)
         return {"assessment_id": assessment.assessment_id}
+
+    @app.post("/api/v1/outcomes")
+    def post_outcome(outcome: Outcome, repo: str = Depends(repo_of_caller)):
+        if not _repo_allowed(outcome.repo, repo):
+            return _error(403, REPO_FORBIDDEN)
+        latest = store.latest_pre_merge(outcome.repo, outcome.pr)
+        if latest is not None:
+            outcome.details = {**outcome.details, "latest_tier": latest.tier,
+                               "latest_assessment_id": latest.assessment_id}
+        if store.save_outcome(outcome):
+            return JSONResponse(status_code=201, content={"recorded": True})
+        return {"recorded": False}
 
     return app
 

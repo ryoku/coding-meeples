@@ -5,6 +5,9 @@ import psycopg
 import pytest
 
 from tests.helpers import NOW, good_request, intake_assessment, pm_assessment
+from triage_service.outcomes import Outcome
+
+PR = "https://github.com/acme/shop-web/pull/7"
 
 
 def test_latest_intake_returns_most_recent(store):
@@ -50,3 +53,36 @@ def test_claim_event_concurrent(store):
 def test_outcomes_intervention_constraint(pg_store):
     with pytest.raises(psycopg.errors.CheckViolation):
         pg_store.execute("insert into outcomes (repo, pr, kind, intervention, occurred_at) values ('r','p','merged','altro', now())")
+
+
+def _outcome(**over):
+    data = dict(repo="acme/shop-web", pr=PR, story_key="123", kind="label_too_high",
+                actor="ana", occurred_at=NOW)
+    data.update(over)
+    return Outcome(**data)
+
+
+def test_save_outcome_idempotent(store):
+    o = _outcome()
+    assert store.save_outcome(o) is True and store.save_outcome(o) is False
+
+
+def test_save_outcome_null_actor_dedup(store):
+    o = _outcome(actor=None)
+    assert store.save_outcome(o) is True and store.save_outcome(o) is False
+
+
+def test_save_outcome_distinct_kind_or_time_recorded(store):
+    assert store.save_outcome(_outcome()) is True
+    assert store.save_outcome(_outcome(kind="merged")) is True
+    assert store.save_outcome(_outcome(occurred_at=NOW + timedelta(seconds=1))) is True
+
+
+def test_latest_pre_merge(store):
+    other = "https://github.com/acme/shop-web/pull/8"
+    store.save_pre_merge(pm_assessment(pr=PR, lines=10, created_at=NOW))
+    newer = pm_assessment(pr=PR, lines=20, created_at=NOW + timedelta(minutes=1))
+    store.save_pre_merge(newer)
+    assert store.latest_pre_merge("acme/shop-web", PR).assessment_id == newer.assessment_id
+    assert store.latest_pre_merge("acme/shop-web", other) is None
+    assert store.latest_pre_merge("acme/altro", PR) is None
