@@ -103,7 +103,7 @@ def pre_ctx(catalog, policy):
     def build(change, *, repo="acme/shop-web", component="storefront-ui",
               intake_eligible=True, story_history=(),
               request_hash="sha256:" + "a" * 64,
-              current_request_hash="sha256:" + "a" * 64):
+              current_request_hash="sha256:" + "a" * 64, linked_stories=()):
         intake = Assessment(
             assessment_id=new_assessment_id(), story_key="123", checkpoint="intake",
             mode="shadow", policy_version="p", catalog_version="c", created_at=NOW,
@@ -120,6 +120,7 @@ def pre_ctx(catalog, policy):
             tier_floor=intake.tier_floor, change=change, repo=repo, intake=intake,
             story_history=list(story_history), repo_dir=Path("."), base="b", head="h",
             current_request_hash=current_request_hash,
+            linked_stories=list(linked_stories),
         )
 
     return build

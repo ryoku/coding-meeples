@@ -29,6 +29,18 @@ def _component(ctx: Context):
     return ctx.catalog.components.get(ctx.intake.component)
 
 
+class LinkedStoriesValidator:
+    id = "C0"
+    checkpoints = {"pre_merge"}
+
+    def run(self, ctx: Context) -> list[Finding]:
+        keys = list(dict.fromkeys(ctx.linked_stories))
+        if len(keys) < 2:
+            return []
+        return [Finding(rule="C0.multiple_stories", tier=2,
+                        evidence=["PR collegata a più storie: " + ", ".join(keys)])]
+
+
 class IntakeLinkValidator:
     id = "C1"
     checkpoints = {"pre_merge"}
@@ -173,6 +185,6 @@ class TestTamperingValidator:
 
 
 def pre_merge_validators(gitleaks_runner: Callable | None = None) -> list[Validator]:
-    return [IntakeLinkValidator(), RepoMatchValidator(), ComponentPathValidator(),
+    return [LinkedStoriesValidator(), IntakeLinkValidator(), RepoMatchValidator(), ComponentPathValidator(),
             SensitivePathsValidator(), SizeValidator(),
             TestTamperingValidator(), SecretsValidator(gitleaks_runner)]

@@ -38,6 +38,8 @@ def _parser() -> argparse.ArgumentParser:
     m.add_argument("--head", required=True)
     m.add_argument("--repo", required=True)
     m.add_argument("--story-key", required=True)
+    m.add_argument("--linked-story", action="append", dest="linked_stories",
+                   help="chiave di una storia collegata alla PR (ripetibile)")
     m.add_argument("--intake", type=Path)
     m.add_argument("--story-history", type=Path)
     m.add_argument("--pr")
@@ -90,6 +92,7 @@ def _run_pre_merge(a: argparse.Namespace, catalog, policy) -> Assessment:
             a.story_history.read_text(encoding="utf-8"))
     ctx = Context(
         checkpoint="pre_merge", catalog=catalog, policy=policy, story_key=a.story_key,
+        linked_stories=list(dict.fromkeys(a.linked_stories or [a.story_key])),
         tier_floor=intake.tier_floor if intake else 0, change=change, repo=a.repo,
         repo_dir=a.repo_dir, base=base, head=head, pr=a.pr, intake=intake,
         story_history=history, current_request_hash=a.current_request_hash,

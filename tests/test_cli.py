@@ -177,3 +177,29 @@ def test_cli_secrets_out_write_failure_exits_1(capsys, git_repo, tmp_path, monke
     rc = main(_secrets_args(git_repo, base, head, "--out", str(tmp_path / "no" / "dir" / "s.json")))
     captured = capsys.readouterr()
     assert rc == 1 and json.loads(captured.out)["blocked"] is False and "scrittura" in captured.err
+
+
+def test_cli_linked_story_repeated(capsys, git_repo, catalog_path, policy_path, tmp_path, monkeypatch):
+    monkeypatch.setattr("triage.validators.secrets.run_gitleaks", lambda *_: [])
+    intake = _intake_json(catalog_path, policy_path, capsys, tmp_path)
+    git_repo.write("apps/storefront/a.ts", "a\n")
+    base = git_repo.commit("b")
+    git_repo.write("apps/storefront/a.ts", "a\nb\n")
+    head = git_repo.commit("h")
+    args = _pre_merge_args(git_repo, base, head, catalog_path, policy_path, intake)
+    main(args + ["--linked-story", "123", "--linked-story", "456"])
+    out = json.loads(capsys.readouterr().out)
+    c0 = next(f for f in out["findings"] if f["rule"] == "C0.multiple_stories")
+    assert c0["tier"] == 2 and c0["evidence"] == ["PR collegata a più storie: 123, 456"]
+
+
+def test_cli_without_linked_story_has_no_c0(capsys, git_repo, catalog_path, policy_path, tmp_path, monkeypatch):
+    monkeypatch.setattr("triage.validators.secrets.run_gitleaks", lambda *_: [])
+    intake = _intake_json(catalog_path, policy_path, capsys, tmp_path)
+    git_repo.write("apps/storefront/a.ts", "a\n")
+    base = git_repo.commit("b")
+    git_repo.write("apps/storefront/a.ts", "a\nb\n")
+    head = git_repo.commit("h")
+    main(_pre_merge_args(git_repo, base, head, catalog_path, policy_path, intake))
+    out = json.loads(capsys.readouterr().out)
+    assert all(f["rule"] != "C0.multiple_stories" for f in out["findings"])
