@@ -57,7 +57,10 @@ def test_scan_failure_keeps_tamper_findings():
 def test_real_gitleaks_finds_aws_key(git_repo):
     git_repo.write("a.txt", "a\n")
     base = git_repo.commit("b")
-    git_repo.write("conf.py", 'AWS_KEY = "AKIAIOSFODNN7EXAMPLE1"\n')
+    # Chiave inventata, composta a runtime: gitleaks ignora i valori che finiscono in
+    # "EXAMPLE" (come la chiave d'esempio della documentazione AWS).
+    fake_key = "AKIA" + "Z7KQ3XLMWB4RTN6P"
+    git_repo.write("conf.py", f'AWS_KEY = "{fake_key}"\n')
     head = git_repo.commit("h")
     assert run_gitleaks(git_repo.root, base, head)
 
