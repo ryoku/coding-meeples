@@ -5,7 +5,7 @@ import pytest
 from tests.helpers import cs, fc, finding, rules, run_pm
 from triage.engine import assess
 from triage.validators.pre_merge import pre_merge_validators
-from triage.validators.secrets import run_gitleaks
+from triage.validators.secrets import run_gitleaks, scan_secrets
 
 LEAK = {"File": "apps/storefront/config.txt", "StartLine": 3, "RuleID": "generic-api-key", "Secret": "REDACTED"}
 KW = dict(policy_version="p", catalog_version="c")
@@ -23,13 +23,33 @@ def test_runner_failure_is_fail_closed(pre_ctx_git):
         raise RuntimeError("gitleaks non trovato")
 
     a = assess(pre_ctx_git, pre_merge_validators(gitleaks_runner=boom), **KW)
-    assert a.tier == 2 and any(e.startswith("V6: RuntimeError") for e in a.errors)
+    assert a.tier == 2 and "V6.scan_failed" in rules(a) and not a.errors
+    assert a.controls.blocked and not a.controls.override_allowed
 
 
-def test_missing_refs_is_error(pre_ctx_git):
+def test_missing_refs_blocks(pre_ctx_git):
     pre_ctx_git.repo_dir = None
     a = run_pm(pre_ctx_git)
-    assert any(e.startswith("V6: ValueError") for e in a.errors)
+    assert "V6.scan_failed" in rules(a) and a.controls.blocked
+
+
+def test_secrets_runner_failure_blocks(tmp_path):
+    def boom(*_):
+        raise RuntimeError("gitleaks non trovato")
+
+    f = scan_secrets(tmp_path, "base", "head", cs(), runner=boom)
+    assert [x.rule for x in f] == ["V6.scan_failed"]
+    assert f[0].always_block and "gitleaks non trovato" in f[0].evidence[0]
+
+
+def test_secrets_missing_refs_blocks():
+    f = scan_secrets(None, None, None, cs())
+    assert f[0].rule == "V6.scan_failed" and f[0].always_block
+
+
+def test_scan_failure_keeps_tamper_findings():
+    ch = cs(fc(".gitleaks.toml"))
+    assert [x.rule for x in scan_secrets(None, None, None, ch)] == ["V6.scan_failed", "V6.scanner_tamper"]
 
 
 @pytest.mark.gitleaks

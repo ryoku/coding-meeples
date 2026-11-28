@@ -1,4 +1,4 @@
-"""CLI: `triage intake` e `triage pre-merge`. Scrive la scheda di rischio JSON su stdout."""
+"""CLI: `triage intake`, `triage pre-merge` e `triage secrets`. Scrive la scheda di rischio JSON su stdout."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from triage.config import ConfigError, load_catalog, load_policy
 from triage.diff import ChangeSet, GitError, read_changeset, resolve_ref
 from triage.engine import Context, assess
 from triage.models import Assessment, Request, SizeStats
+from triage.validators import secrets
 from triage.validators.intake import intake_validators, tier_floor_for
 from triage.validators.pre_merge import pre_merge_validators
 
@@ -42,6 +43,12 @@ def _parser() -> argparse.ArgumentParser:
     m.add_argument("--pr")
     m.add_argument("--current-request-hash")
     common(m)
+
+    s = sub.add_parser("secrets", help="cerca segreti e manomissioni dello scanner (V6), fail-closed")
+    s.add_argument("--repo-dir", required=True, type=Path)
+    s.add_argument("--base", required=True)
+    s.add_argument("--head", required=True)
+    s.add_argument("--out", type=Path)
     return p
 
 
@@ -91,8 +98,26 @@ def _run_pre_merge(a: argparse.Namespace, catalog, policy) -> Assessment:
                   policy_version=a.config_version, catalog_version=a.config_version)
 
 
+def _run_secrets(a: argparse.Namespace) -> int:
+    try:
+        base, head = resolve_ref(a.repo_dir, a.base), resolve_ref(a.repo_dir, a.head)
+        change = read_changeset(a.repo_dir, base, head)
+        findings = secrets.scan_secrets(a.repo_dir, base, head, change)
+    except GitError as e:  # senza SHA verificati e diff leggibile la scansione non è eseguibile
+        findings = [secrets.scan_failed_finding(f"GitError: {e}")]
+    blocked = any(f.always_block for f in findings)
+    text = json.dumps({"findings": [f.model_dump(mode="json") for f in findings], "blocked": blocked},
+                      indent=2, ensure_ascii=False)
+    print(text)
+    if a.out:
+        a.out.write_text(text + "\n", encoding="utf-8")
+    return 1 if blocked else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
+    if args.command == "secrets":
+        return _run_secrets(args)
     try:
         catalog, policy = load_catalog(args.catalog), load_policy(args.policy)
         if args.command == "intake":
