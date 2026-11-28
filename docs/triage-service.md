@@ -16,9 +16,9 @@ Sulla cartella o sullo spazio dei progetti pilota (spec §5.2b):
 | Stati del workflow | stati custom | **Pronto per l'agente**, **Idonea**, **Serve info**, **Esclusa** |
 | Blueprint **Storia per l'agente** | blueprint di task | descrizione precompilata (spec §5.2c) |
 
-I nomi sono quelli di `tracker.yaml` e si possono cambiare lì. Se lo stesso nome di stato compare in più workflow, impostare `workflow:` in `tracker.yaml`, altrimenti il servizio rifiuta la mappatura come ambigua.
+I nomi sono quelli di `tracker.yaml` e si possono cambiare lì. Il servizio cerca gli stati nei workflow dell'account e, se non bastano, in quelli dei singoli spazi (gli spazi non leggibili dal token vengono saltati e contati nel messaggio d'errore). Se lo stesso nome di stato compare in più workflow, impostare `workflow:` in `tracker.yaml`, altrimenti il servizio rifiuta la mappatura come ambigua.
 
-Serve un **token permanente** Wrike di un utente di servizio, con accesso in lettura e scrittura alle cartelle del pilota.
+Serve un **token permanente** Wrike di un utente di servizio, con accesso in lettura e scrittura alle cartelle del pilota. Se il workflow è definito a livello di spazio, l'utente deve essere anche membro di quello spazio: `GET /spaces` elenca solo gli spazi di cui fa parte, e senza lo spazio il workflow risulta "non trovato".
 
 ## 2. Repository di configurazione
 
