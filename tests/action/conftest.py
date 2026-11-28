@@ -52,3 +52,36 @@ def closed_event():
                     merged_by={"login": "bob"} if merged else None,
                     labels=[{"name": n} for n in labels])}
     return make
+
+
+class Call:
+    def __init__(self, method, url, headers, body):
+        self.method, self.url, self.headers, self.body = method, url, headers, body
+
+
+class FakeHttp:
+    """HttpFn finto: registra le chiamate e risponde con risposte programmate."""
+
+    def __init__(self):
+        self.calls = []
+        self._replies = []
+
+    def reply(self, status, payload=None, headers=None):
+        import json
+        body = payload if isinstance(payload, bytes) else json.dumps(payload).encode()
+        self._replies.append((status, headers or {}, body))
+
+    def fail(self, exc):
+        self._replies.append(exc)
+
+    def __call__(self, method, url, headers, body):
+        self.calls.append(Call(method, url, headers, body))
+        item = self._replies.pop(0)
+        if isinstance(item, Exception):
+            raise item
+        return item
+
+
+@pytest.fixture
+def fake_http():
+    return FakeHttp()
