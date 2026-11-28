@@ -50,26 +50,27 @@ def _pre_merge(env: dict) -> int:
     if event is None:
         return 1
     repo = env["GITHUB_REPOSITORY"]
-    github = GitHubClient(env.get("GITHUB_API_URL", "https://api.github.com"),
-                          env.get("GITHUB_TOKEN", ""), repo)
-    return run_pre_merge(event=event, repo=repo, repo_dir=Path(env.get("GITHUB_WORKSPACE", ".")),
-                         needs_json=env.get("TRIAGE_NEEDS", "{}"), service=_service(env),
-                         github=github, summary_path=env.get("GITHUB_STEP_SUMMARY"),
-                         out_path=Path(env.get("TRIAGE_OUT", "triage-assessment.json")))
+    github = GitHubClient(env.get("GITHUB_API_URL") or "https://api.github.com",
+                          env.get("GITHUB_TOKEN") or "", repo)
+    return run_pre_merge(event=event, repo=repo, repo_dir=Path(env.get("GITHUB_WORKSPACE") or "."),
+                         needs_json=env.get("TRIAGE_NEEDS") or "{}", service=_service(env),
+                         github=github, summary_path=env.get("GITHUB_STEP_SUMMARY") or None,
+                         out_path=Path(env.get("TRIAGE_OUT") or "triage-assessment.json"))
 
 
 def _outcome(env: dict) -> int:
     missing = _missing(env, ("GITHUB_EVENT_NAME", "GITHUB_EVENT_PATH", "GITHUB_REPOSITORY",
                              "TRIAGE_SERVICE_URL", "TRIAGE_API_TOKEN"))
-    if missing:
-        print("triage: variabili mancanti: " + ", ".join(missing), file=sys.stderr)
-        return 2
+    if missing:  # es. PR di Dependabot, senza secret: un dato perso non rende rossa la PR
+        print("triage: attenzione, variabili mancanti, esito non registrato: " + ", ".join(missing),
+              file=sys.stderr)
+        return 0
     event = _read_event(env)
     if event is None:  # un dato perso non deve rendere rossa la PR
         return 0
     return run_outcome(event_name=env["GITHUB_EVENT_NAME"], event=event,
                        repo=env["GITHUB_REPOSITORY"], service=_service(env),
-                       summary_path=env.get("GITHUB_STEP_SUMMARY"))
+                       summary_path=env.get("GITHUB_STEP_SUMMARY") or None)
 
 
 def main(argv: list[str] | None = None) -> int:

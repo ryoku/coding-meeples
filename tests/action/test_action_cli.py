@@ -28,10 +28,11 @@ def test_cli_help_lists_subcommands(capsys):
     assert e.value.code == 0 and "pre-merge" in out and "outcome" in out
 
 
-def test_cli_outcome_missing_env_exit_2(monkeypatch, capsys):
+def test_cli_outcome_missing_env_warns_exit_0(monkeypatch, capsys):
     monkeypatch.setenv("GITHUB_REPOSITORY", "acme/shop-web")
     monkeypatch.setenv("TRIAGE_SERVICE_URL", "http://secret-host.example")
-    assert cli.main(["outcome"]) == 2
+    monkeypatch.setattr(cli, "run_outcome", lambda **_: pytest.fail("run_outcome chiamato"))
+    assert cli.main(["outcome"]) == 0
     err = capsys.readouterr().err
     assert "TRIAGE_API_TOKEN" in err and "GITHUB_EVENT_PATH" in err
     assert "secret-host" not in err and "acme/shop-web" not in err
@@ -91,6 +92,20 @@ def test_cli_pre_merge_without_service_env_scans_secrets(monkeypatch, tmp_path, 
     assert seen["service"] is None
     assert seen["needs_json"] == "{}" and str(seen["out_path"]) == "triage-assessment.json"
     assert str(seen["repo_dir"]) == "."
+
+
+def test_cli_empty_env_uses_defaults(monkeypatch, tmp_path, pr_event):
+    seen = {}
+    monkeypatch.setattr(cli, "run_pre_merge", lambda **kw: seen.update(kw) or 0)
+    monkeypatch.setenv("GITHUB_EVENT_PATH", _event_file(tmp_path, pr_event()))
+    monkeypatch.setenv("GITHUB_REPOSITORY", "acme/shop-web")
+    for name in ("GITHUB_API_URL", "GITHUB_WORKSPACE", "TRIAGE_NEEDS", "TRIAGE_OUT",
+                 "GITHUB_STEP_SUMMARY"):
+        monkeypatch.setenv(name, "")
+    assert cli.main(["pre-merge"]) == 0
+    assert seen["needs_json"] == "{}" and str(seen["out_path"]) == "triage-assessment.json"
+    assert str(seen["repo_dir"]) == "." and seen["summary_path"] is None
+    assert repr(seen["github"]) == "GitHubClient('https://api.github.com', 'acme/shop-web')"
 
 
 def test_cli_pre_merge_unreadable_event_exit_1(monkeypatch, tmp_path, capsys):

@@ -56,3 +56,20 @@ def test_run_outcome_service_down_exit_0(tmp_path, labeled_event):
     code, summary = _run(tmp_path, OutcomeService(fail=True), "pull_request", labeled_event())
     assert code == 0
     assert "status 503" in summary
+
+
+def test_run_outcome_non_dict_event_skipped(tmp_path):
+    service = OutcomeService()
+    code, summary = _run(tmp_path, service, "pull_request", ["non", "un", "dict"])
+    assert code == 0 and service.posted == []
+    assert "evento non valido" in summary
+
+
+def test_run_outcome_unexpected_error_exit_0(tmp_path, labeled_event, capsys):
+    event = labeled_event()
+    event["pull_request"]["head"] = None  # payload malformato: il glue va in errore
+    service = OutcomeService()
+    code, summary = _run(tmp_path, service, "pull_request", event)
+    assert code == 0 and service.posted == []
+    assert "errore imprevisto" in summary and "TypeError" in summary
+    assert "TypeError" in capsys.readouterr().err

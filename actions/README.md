@@ -5,6 +5,8 @@ Due composite action per i repo pilota:
 - `actions/pre-merge`: valuta la PR collegata a una storia Wrike, commenta, salva la scheda nel servizio e carica l'artefatto `triage-assessment`. Il job è rosso solo se trova segreti (o non riesce a cercarli).
 - `actions/outcomes`: registra nel servizio le reazioni dei reviewer (changes requested, label `triage-too-high` / `triage-too-low`, merge).
 
+Negli esempi `<org>` è un segnaposto: va sostituito con l'organizzazione (o l'utente) GitHub che ospita il repo `coding-meeples`.
+
 Presupposti: le PR sono aperte da branch dello stesso repo, non da fork (con un fork i secret non sono disponibili); il servizio è raggiungibile da internet in HTTPS; i repo pilota possono usare le action di `coding-meeples` (se il repo è privato, abilitare l'accesso alle action dall'organizzazione).
 
 ## 1. Secret
