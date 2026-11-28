@@ -53,3 +53,29 @@ def run_pm(ctx):
         policy_version="p",
         catalog_version="c",
     )
+
+
+def _assessment(**data):
+    from triage.models import Assessment, Controls, new_assessment_id
+
+    base = dict(
+        assessment_id=new_assessment_id(), story_key="123", mode="shadow",
+        policy_version="config@abc", catalog_version="config@abc", created_at=NOW,
+        eligible=True, tier=0, tier_floor=0, component="storefront-ui",
+        repo="acme/shop-web", findings=[], errors=[],
+        controls=Controls(min_approvals=1, code_owner_required=False,
+                          blocked=False, override_allowed=False),
+    )
+    base.update(data)
+    return Assessment(**base)
+
+
+def intake_assessment(**over):
+    return _assessment(**{"checkpoint": "intake", "status": "eligible", **over})
+
+
+def pm_assessment(*, pr: str, lines: int, created_at, **over):
+    from triage.models import SizeStats
+
+    return _assessment(**{"checkpoint": "pre_merge", "pr": pr, "created_at": created_at,
+                          "size": SizeStats(lines=lines, files=1, top_dirs=["apps"]), **over})

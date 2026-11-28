@@ -38,3 +38,27 @@ def test_tier_1_path(pre_ctx):
 def test_root_anchored_pattern(pre_ctx):
     a = run_pm(pre_ctx(cs(fc("apps/storefront/infra/readme.md"))))
     assert "V3.stop" not in rules(a)
+
+
+def test_c1_same_version_no_finding(pre_ctx):
+    assert not any(r.startswith("C1") for r in rules(run_pm(pre_ctx(cs(fc("apps/storefront/a.ts"))))))
+
+
+def test_c1_request_changed(pre_ctx):
+    a = run_pm(pre_ctx(cs(fc("apps/storefront/a.ts")), current_request_hash="sha256:" + "b" * 64))
+    assert finding(a, "C1.request_changed").tier == 2 and a.tier == 2
+
+
+def test_c1_current_hash_missing(pre_ctx):
+    a = run_pm(pre_ctx(cs(fc("apps/storefront/a.ts")), current_request_hash=None))
+    assert finding(a, "C1.request_version").tier == 2
+
+
+def test_c1_intake_without_version(pre_ctx):
+    a = run_pm(pre_ctx(cs(fc("apps/storefront/a.ts")), request_hash=None))
+    assert "C1.request_version" in rules(a)
+
+
+def test_v3_qualification_profile_is_tier_1(pre_ctx):
+    a = run_pm(pre_ctx(cs(fc(".agentic/qualification.yaml"))))
+    assert ".agentic/qualification.yaml" in finding(a, "V3.tier_1").evidence

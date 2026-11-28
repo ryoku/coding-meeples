@@ -10,14 +10,22 @@ requires-python = ">=3.12"
 dependencies = ["pydantic>=2.7", "pyyaml>=6", "pathspec>=0.12"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+service = ["fastapi>=0.115", "uvicorn>=0.30", "httpx>=0.27", "psycopg[binary]>=3.2"]
+dev = ["pytest>=8", "triage[service]"]
 
 [project.scripts]
 triage = "triage.cli:main"
+triage-service = "triage_service.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+triage_service = ["store/migrations/*.sql"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["gitleaks: richiede l'eseguibile gitleaks"]
+markers = [
+    "gitleaks: richiede l'eseguibile gitleaks",
+    "postgres: richiede TRIAGE_TEST_DATABASE_URL",
+]

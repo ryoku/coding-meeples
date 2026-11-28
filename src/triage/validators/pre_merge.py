@@ -39,6 +39,14 @@ class IntakeLinkValidator:
         if not ctx.intake.eligible:
             return [Finding(rule="C1.intake", tier=2,
                             evidence=[f"storia non idonea ({ctx.intake.status})"])]
+        assessed = ctx.intake.artifact_versions.get("request")
+        current = ctx.current_request_hash
+        if not assessed or not current:
+            return [Finding(rule="C1.request_version", tier=2,
+                            evidence=["versione della request non verificabile"])]
+        if assessed != current:
+            return [Finding(rule="C1.request_changed", tier=2,
+                            evidence=["storia modificata dopo la valutazione di intake: rieseguire P1"])]
         return []
 
 

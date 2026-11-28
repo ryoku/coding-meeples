@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+from datetime import date
 from pathlib import Path
 from typing import Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 Criticality = Literal["low", "medium", "high"]
 
@@ -28,12 +29,23 @@ class _Versioned(_Strict):
         return str(v)
 
 
+class Qualification(_Strict):
+    """Qualificazione del componente (sintesi §5). Nella v0 è solo validata, non vincolante."""
+
+    status: Literal["qualified", "not_qualified", "under_review"]
+    profile_path: str
+    profile_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    approved_by: str
+    approved_at: date
+
+
 class Component(_Strict):
     repo: str
     path: str = ""
     owners: list[str] = []
     criticality: Criticality
     excluded: bool = False
+    qualification: Qualification | None = None
 
 
 class Catalog(_Versioned):

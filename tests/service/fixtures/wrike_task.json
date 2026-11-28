@@ -1,0 +1,28 @@
+{
+  "id": "IEAAAAAQKQ",
+  "accountId": "IEAAAAAA",
+  "title": "Mostrare la data di consegna stimata nella pagina prodotto",
+  "description": "<p><b>Contesto</b></p><p>I clienti chiedono spesso al supporto quando arriverà l'ordine. Mostrare la data stimata prima dell'acquisto riduce le richieste e gli abbandoni del carrello.</p><p><b>Comportamento atteso</b></p><p>Nella pagina prodotto, sotto il prezzo, compare \"Consegna stimata: &lt;data&gt;\". La data arriva dall'API esistente <code>GET /delivery-estimate</code>.</p><p><b>Criteri di accettazione</b></p><ul><li>Dato un prodotto disponibile, quando apro la pagina prodotto, allora vedo la data di consegna stimata sotto il prezzo.</li><li>Dato che l'API di stima non risponde entro 500 ms, quando apro la pagina, allora la riga non compare e la pagina si carica comunque.</li><li>Dato un prodotto non disponibile, quando apro la pagina, allora la riga non compare.</li></ul><p><b>Fuori scope</b></p><p>Modifiche al calcolo della stima lato backend.</p><p><b>Riferimenti</b></p><p>Confluence: <a href=\"https://confluence.example.com/x/delivery\">\"Delivery estimate API\"</a></p>",
+  "status": "Active",
+  "customStatusId": "ST-TRIGGER",
+  "permalink": "https://www.wrike.com/open.htm?id=123456",
+  "updatedDate": "2026-11-26T09:00:00Z",
+  "customFields": [
+    {
+      "id": "CF-COMP",
+      "value": "storefront-ui"
+    },
+    {
+      "id": "CF-EST",
+      "value": "2"
+    },
+    {
+      "id": "CF-TYPE",
+      "value": "feature"
+    },
+    {
+      "id": "CF-LAB",
+      "value": ""
+    }
+  ]
+}

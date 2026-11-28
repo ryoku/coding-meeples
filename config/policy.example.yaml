@@ -11,7 +11,8 @@ intake:
 pre_merge:
   paths:
     stop: ["**/auth/**", "**/billing/**", "infra/**", "**/*.tf", ".github/workflows/**"]
-    tier_1: ["**/migrations/**", "**/openapi*.yaml", "**/package.json", "**/pyproject.toml"]
+    tier_1: ["**/migrations/**", "**/openapi*.yaml", "**/package.json", "**/pyproject.toml",
+             ".agentic/qualification.yaml"]
   size:
     ignore: ["**/*lock*", "**/package-lock.json", "**/pnpm-lock.yaml", "**/yarn.lock",
              "**/__snapshots__/**", "**/*.generated.*", "**/build/**", "**/target/**",
