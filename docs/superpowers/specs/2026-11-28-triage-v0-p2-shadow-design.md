@@ -40,7 +40,7 @@ Enforce e override non servono per decidere se passare a enforce. Vengono costru
 - Dati solo su piattaforme del cliente (spec §5.10): commenti, check e artefatti su GitHub sono ammessi.
 - Le PR del pilota sono aperte da branch dello stesso repo, non da fork. Con un fork i secret non sono disponibili. *(Presupposto: se non vale, l'approccio va rivisto.)*
 - I repo pilota usano runner ospitati da GitHub (`ubuntu-latest`, accesso a internet) e il servizio è esposto su internet in HTTPS: niente runner propri né mirror per Python e gitleaks. *(Deciso.)*
-- I repo pilota devono poter usare action del repository `coding-meeples`. Se è privato, va abilitato l'accesso alle action dall'organizzazione.
+- I repo pilota usano action del repository `coding-meeples`, che è pubblico: nessuna configurazione di accesso. Di conseguenza tutto ciò che è nel repo (codice, spec, piani, esempi di configurazione) è pubblico: niente nomi, URL o token del cliente.
 
 ## 4. Approcci considerati
 

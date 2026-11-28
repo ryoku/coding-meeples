@@ -5,9 +5,9 @@ Due composite action per i repo pilota:
 - `actions/pre-merge`: valuta la PR collegata a una storia Wrike, commenta, salva la scheda nel servizio e carica l'artefatto `triage-assessment`. Il job è rosso solo se trova segreti (o non riesce a cercarli).
 - `actions/outcomes`: registra nel servizio le reazioni dei reviewer (changes requested, label `triage-too-high` / `triage-too-low`, merge).
 
-Negli esempi `<org>` è un segnaposto: va sostituito con l'organizzazione (o l'utente) GitHub che ospita il repo `coding-meeples`.
+Il repo `coding-meeples` è pubblico, quindi le action sono usabili da qualsiasi repo (anche privato, anche di un'altra organizzazione) senza configurazioni di accesso. Negli esempi `<org>` è un segnaposto: va sostituito con l'organizzazione (o l'utente) GitHub che ospita `coding-meeples`.
 
-Presupposti: le PR sono aperte da branch dello stesso repo, non da fork (con un fork i secret non sono disponibili); il servizio è raggiungibile da internet in HTTPS; i repo pilota possono usare le action di `coding-meeples` (se il repo è privato, abilitare l'accesso alle action dall'organizzazione).
+Presupposti: le PR sono aperte da branch dello stesso repo, non da fork (con un fork i secret non sono disponibili); il servizio è raggiungibile da internet in HTTPS; i runner ospitati da GitHub scaricano l'action dal repo pubblico senza credenziali.
 
 ## 1. Secret
 
@@ -75,4 +75,4 @@ git tag -f v0.3 <commit>
 git push -f origin v0.3
 ```
 
-I repo pilota che usano `@v0.3` la ricevono alla prossima esecuzione. Per un cambio incompatibile si crea un tag nuovo (`v0.4`) e si aggiornano i workflow dei repo pilota. Se il servizio ha nuove migrazioni, eseguire prima `triage-service migrate` (docs/triage-service.md §5).
+I repo pilota che usano `@v0.3` la ricevono alla prossima esecuzione. Poiché il repo è pubblico, chi usa un tag mobile si fida di chi può spostarlo: i repo con requisiti di supply chain più stretti possono fissare lo SHA del commit (`@<sha>`, con il tag come commento) e aggiornarlo a ogni rilascio. Per un cambio incompatibile si crea un tag nuovo (`v0.4`) e si aggiornano i workflow dei repo pilota. Se il servizio ha nuove migrazioni, eseguire prima `triage-service migrate` (docs/triage-service.md §5).
