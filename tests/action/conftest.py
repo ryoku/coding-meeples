@@ -85,3 +85,54 @@ class FakeHttp:
 @pytest.fixture
 def fake_http():
     return FakeHttp()
+
+
+class FakeService:
+    """ServiceClient finto: risponde con dati programmati e registra le chiamate."""
+
+    def __init__(self, config, intake=None, history=(), fail_on=()):
+        from triage_action.service import ServiceUnavailable
+
+        self._unavailable = ServiceUnavailable
+        self._config = config
+        self._intake = intake or {"assessment": None, "current_request_hash": None}
+        self._history = list(history)
+        self.fail_on = set(fail_on)
+        self.calls = []
+        self.posted = []
+
+    def _call(self, name, *args):
+        self.calls.append((name, *args))
+        if name in self.fail_on:
+            raise self._unavailable(f"{name}: status 503")
+
+    def config(self):
+        self._call("config")
+        return self._config
+
+    def intake(self, story_key):
+        self._call("intake", story_key)
+        return self._intake
+
+    def size_history(self, story_key, exclude_pr):
+        self._call("size_history", story_key, exclude_pr)
+        return self._history
+
+    def post_assessment(self, assessment):
+        self._call("post_assessment")
+        self.posted.append(assessment)
+
+
+class FakeGitHub:
+    """GitHubClient finto: registra i commenti, oppure fallisce con GitHubError."""
+
+    def __init__(self, fail=False):
+        self.fail = fail
+        self.comments = []
+
+    def upsert_comment(self, pr_number, body):
+        from triage_action.github import GitHubError
+
+        if self.fail:
+            raise GitHubError(f"POST /repos/acme/shop-web/issues/{pr_number}/comments: status 500")
+        self.comments.append(body)
