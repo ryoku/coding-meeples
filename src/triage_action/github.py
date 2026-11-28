@@ -5,6 +5,7 @@ import re
 from triage_action.http import HttpError, HttpFn, urllib_http
 
 MARKER = "<!-- triage:pre-merge -->"
+BOT_LOGIN = "github-actions[bot]"  # autore dei commenti pubblicati con GITHUB_TOKEN
 _NEXT = re.compile(r'<([^>]*)>\s*;\s*rel="next"')
 
 
@@ -35,8 +36,9 @@ class GitHubClient:
         while url:
             _, headers, data = self._call("GET", url)
             for comment in data:
-                if MARKER in (comment.get("body") or "") \
-                        and (comment.get("user") or {}).get("type") == "Bot":
+                user = comment.get("user") or {}
+                if MARKER in (comment.get("body") or "") and user.get("type") == "Bot" \
+                        and user.get("login") == BOT_LOGIN:
                     return comment["id"]
             match = _NEXT.search(headers.get("link", ""))
             url = match.group(1) if match else None
@@ -44,6 +46,8 @@ class GitHubClient:
 
     def _call(self, method: str, path_or_url: str, payload: dict | None = None):
         url = path_or_url if path_or_url.startswith("http") else self._api + path_or_url
+        if not url.startswith(self._api + "/"):  # il token va solo all'API configurata
+            raise GitHubError(f"{method}: URL fuori dall'API {self._api}")
         path = re.sub(r"^https?://[^/]+", "", url).split("?")[0]
         headers = {
             "Authorization": f"Bearer {self._token}",

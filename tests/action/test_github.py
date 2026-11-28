@@ -11,8 +11,8 @@ def gh(h):
     return GitHubClient("https://api.github.com", "ghs_tok", "acme/shop-web", h)
 
 
-def c(id_, body, type_="Bot"):
-    return {"id": id_, "body": body, "user": {"type": type_}}
+def c(id_, body, type_="Bot", login="github-actions[bot]"):
+    return {"id": id_, "body": body, "user": {"type": type_, "login": login}}
 
 
 def test_upsert_comment_creates_when_missing(fake_http):
@@ -43,6 +43,25 @@ def test_upsert_comment_ignores_human_comment_with_marker(fake_http):
     fake_http.reply(201, {})
     gh(fake_http).upsert_comment(7, MARK)
     assert [x.method for x in fake_http.calls] == ["GET", "POST"]
+
+
+def test_upsert_comment_ignores_other_bot_comment_with_marker(fake_http):
+    fake_http.reply(200, [c(5, MARK, login="altro-bot[bot]")])
+    fake_http.reply(201, {})
+    gh(fake_http).upsert_comment(7, MARK)
+    assert [x.method for x in fake_http.calls] == ["GET", "POST"]
+
+
+@pytest.mark.parametrize("nxt", [
+    "https://evil.example.com/repos/acme/shop-web/issues/7/comments?page=2",
+    "http://api.github.com/repos/acme/shop-web/issues/7/comments?page=2",
+    "https://api.github.com.evil.example.com/x?page=2",
+])
+def test_pagination_to_foreign_origin_is_github_error(fake_http, nxt):
+    fake_http.reply(200, [c(1, "x")], {"link": f'<{nxt}>; rel="next"'})
+    with pytest.raises(GitHubError) as e:
+        gh(fake_http).upsert_comment(7, MARK)
+    assert len(fake_http.calls) == 1 and "ghs_tok" not in str(e.value)
 
 
 def test_upsert_comment_follows_pagination(fake_http):
