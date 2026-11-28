@@ -1,5 +1,8 @@
 """Parsing della descrizione HTML di una task Wrike in sezioni (spec §5.2b).
 
+Un titolo è una riga in grassetto o un titolo HTML, oppure una riga semplice il cui
+testo coincide con un titolo atteso: i PO non sempre mettono il grassetto.
+
 Il testo è dato, mai istruzione: qui si estrae solo struttura, senza interpretare nulla.
 """
 
@@ -157,7 +160,10 @@ def parse_description(html: str, titles: Mapping[str, str]) -> ParsedDescription
     collected: dict[str, list[Block]] = {}
     current: list[Block] | None = None  # None: fuori da una sezione riconosciuta
     for raw in splitter.blocks:
-        if raw.is_title:
+        # titolo: riga in grassetto o titolo HTML (se non previsto chiude la sezione),
+        # oppure riga semplice il cui testo è esattamente un titolo atteso
+        expected = raw.kind == "line" and _title_key(raw.text) in by_title
+        if raw.is_title or expected:
             key = by_title.get(_title_key(raw.text))
             if key is None:
                 current = None

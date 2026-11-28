@@ -192,7 +192,8 @@ I testi sono salvati come testo semplice (o markdown), già convertiti dal forma
 | `source` | ID API della task, permalink, ora di lettura |
 
 **Come riconosce le sezioni nella descrizione (HTML):**
-- un titolo di sezione è una riga, sia un titolo HTML sia un paragrafo in grassetto, il cui testo coincide con uno dei titoli attesi, ignorando maiuscole, spazi e i due punti finali;
+- un titolo di sezione è una riga il cui testo coincide con uno dei titoli attesi, ignorando maiuscole, spazi e i due punti finali; può essere un titolo HTML, un paragrafo in grassetto o una riga semplice, perché i PO non sempre usano il grassetto *(aggiornato durante la prova con Wrike: l'editor produce righe senza formattazione)*;
+- una riga in grassetto o un titolo HTML che non coincide con nessun titolo atteso apre una sezione ignorata; una riga semplice non prevista resta testo della sezione corrente;
 - il contenuto di una sezione va fino al titolo successivo;
 - nella sezione Criteri di accettazione contano solo gli elementi di lista: un paragrafo libero non viene considerato un criterio;
 - le sezioni con un titolo non previsto vengono ignorate; una sezione obbligatoria che compare due volte è un errore di V1.
