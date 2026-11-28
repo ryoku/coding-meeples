@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import json
+import logging
 from dataclasses import dataclass
 
 import httpx
 
 from triage.config import ConfigError
 from triage_service.tracker_config import TrackerConfig
+
+log = logging.getLogger(__name__)
 
 
 class WrikeError(RuntimeError):
@@ -54,7 +57,23 @@ class WrikeClient:
         return self._call("GET", "/customfields")
 
     def workflows(self) -> list[dict]:
+        """Workflow dell'account. Non comprende quelli creati a livello di spazio."""
         return self._call("GET", "/workflows")
+
+    def space_workflows(self) -> tuple[list[dict], int]:
+        """Workflow di tutti gli spazi visibili al token, più il numero di spazi
+        i cui workflow non si sono potuti leggere (saltati)."""
+        found: list[dict] = []
+        skipped = 0
+        for space in self._call("GET", "/spaces"):
+            if not (isinstance(space, dict) and space.get("id")):
+                continue
+            try:
+                found.extend(self._call("GET", f"/spaces/{space['id']}/workflows"))
+            except WrikeError as e:
+                skipped += 1
+                log.warning("workflow dello spazio %s non leggibili: %s", space["id"], e)
+        return found, skipped
 
     def add_comment(self, task_id: str, html: str) -> None:
         self._call("POST", f"/tasks/{task_id}/comments", data={"text": html})
@@ -79,6 +98,28 @@ class WrikeMeta:
     status_ids: dict[str, str]   # chiave di TrackerStatuses → id dello stato custom
 
 
+def _resolve_statuses(workflows: list[dict], cfg: TrackerConfig) -> tuple[dict[str, str], list[str]]:
+    problems: list[str] = []
+    if cfg.workflow is not None:
+        workflows = [w for w in workflows if w.get("name") == cfg.workflow]
+        if not workflows:
+            return {}, [f"workflow '{cfg.workflow}' non trovato"]
+        if len(workflows) > 1:
+            return {}, [f"workflow '{cfg.workflow}' presente {len(workflows)} volte "
+                        "(account o spazi diversi): rinominarlo per renderlo univoco"]
+    status_ids: dict[str, str] = {}
+    for key, name in cfg.statuses.model_dump().items():
+        found = [s["id"] for w in workflows for s in w.get("customStatuses", [])
+                 if s.get("name") == name]
+        if not found:
+            problems.append(f"stato '{name}' non trovato")
+        elif len(found) > 1:
+            problems.append(f"stato '{name}' ambiguo: presente in più workflow, impostare 'workflow'")
+        else:
+            status_ids[key] = found[0]
+    return status_ids, problems
+
+
 def resolve_meta(client: WrikeClient, cfg: TrackerConfig) -> WrikeMeta:
     problems: list[str] = []
 
@@ -91,20 +132,18 @@ def resolve_meta(client: WrikeClient, cfg: TrackerConfig) -> WrikeMeta:
             problems.append(f"campo '{title}' non trovato")
 
     workflows = client.workflows()
-    if cfg.workflow is not None:
-        workflows = [w for w in workflows if w.get("name") == cfg.workflow]
-        if not workflows:
-            problems.append(f"workflow '{cfg.workflow}' non trovato")
-    status_ids: dict[str, str] = {}
-    for key, name in cfg.statuses.model_dump().items():
-        found = [s["id"] for w in workflows for s in w.get("customStatuses", [])
-                 if s.get("name") == name]
-        if not found:
-            problems.append(f"stato '{name}' non trovato")
-        elif len(found) > 1:
-            problems.append(f"stato '{name}' ambiguo: presente in più workflow, impostare 'workflow'")
-        else:
-            status_ids[key] = found[0]
+    status_ids, status_problems = _resolve_statuses(workflows, cfg)
+    if status_problems:  # i workflow degli spazi solo se quelli dell'account non bastano
+        extra, skipped = client.space_workflows()
+        seen = {w.get("id") for w in workflows}
+        for w in extra:
+            if w.get("id") not in seen:
+                seen.add(w.get("id"))
+                workflows.append(w)
+        status_ids, status_problems = _resolve_statuses(workflows, cfg)
+        if status_problems and skipped:
+            status_problems.append(f"workflow di {skipped} spazi non leggibili dal token")
+    problems.extend(status_problems)
 
     if problems:
         raise ConfigError("mappatura Wrike: " + "; ".join(problems))

@@ -86,7 +86,8 @@ def test_pre_merge_bad_ref_is_fail_closed(capsys, git_repo, catalog_path, policy
     git_repo.commit("b")
     rc = main(_pre_merge_args(git_repo, "nope", "HEAD", catalog_path, policy_path))
     out = json.loads(capsys.readouterr().out)
-    assert rc == 0 and out["tier"] == 2 and any(e.startswith("diff: GitError") for e in out["errors"])
+    assert rc == 1 and out["tier"] == 2 and any(e.startswith("diff: GitError") for e in out["errors"])
+    assert "V6.scan_failed" in {f["rule"] for f in out["findings"]}
 
 
 def test_pre_merge_secret_exits_1(capsys, git_repo, catalog_path, policy_path, tmp_path, monkeypatch):
@@ -124,3 +125,81 @@ def test_pre_merge_option_like_base_is_fail_closed(capsys, git_repo, catalog_pat
     out = json.loads(capsys.readouterr().out)
     assert out["tier"] == 2 and any(e.startswith("diff: GitError") for e in out["errors"])
     assert not any(p.name.startswith("pwned") for p in git_repo.root.iterdir())
+
+
+def _secrets_args(git_repo, base, head, *extra):
+    return ["secrets", "--repo-dir", str(git_repo.root), "--base", base, "--head", head, *extra]
+
+
+def _two_commits(git_repo):
+    git_repo.write("a.txt", "a\n")
+    base = git_repo.commit("b")
+    git_repo.write("a.txt", "a\nb\n")
+    return base, git_repo.commit("h")
+
+
+def test_cli_secrets_clean_exit_0(capsys, git_repo, tmp_path, monkeypatch):
+    monkeypatch.setattr("triage.validators.secrets.run_gitleaks", lambda *_: [])
+    base, head = _two_commits(git_repo)
+    out = tmp_path / "s.json"
+    rc = main(_secrets_args(git_repo, base, head, "--out", str(out)))
+    printed = json.loads(capsys.readouterr().out)
+    assert rc == 0 and printed == {"findings": [], "blocked": False}
+    assert json.loads(out.read_text()) == printed
+
+
+def test_cli_secrets_found_exit_1(capsys, git_repo, monkeypatch):
+    leak = [{"File": "a.txt", "StartLine": 2, "RuleID": "k", "Secret": "x"}]
+    monkeypatch.setattr("triage.validators.secrets.run_gitleaks", lambda *_: leak)
+    base, head = _two_commits(git_repo)
+    rc = main(_secrets_args(git_repo, base, head))
+    out = json.loads(capsys.readouterr().out)
+    assert rc == 1 and out["blocked"] is True and out["findings"][0]["rule"] == "V6.secret"
+
+
+def test_cli_secrets_bad_ref_exit_1(capsys, git_repo, monkeypatch):
+    monkeypatch.setattr("triage.validators.secrets.run_gitleaks", lambda *_: [])
+    base, _ = _two_commits(git_repo)
+    rc = main(_secrets_args(git_repo, base, "nope"))
+    out = json.loads(capsys.readouterr().out)
+    assert rc == 1 and out["blocked"] is True and out["findings"][0]["rule"] == "V6.scan_failed"
+
+
+def test_cli_secrets_nonexistent_repo_dir_is_fail_closed(capsys, tmp_path):
+    rc = main(["secrets", "--repo-dir", str(tmp_path / "missing"), "--base", "a", "--head", "b"])
+    out = json.loads(capsys.readouterr().out)
+    assert rc == 1 and out["blocked"] is True and out["findings"][0]["rule"] == "V6.scan_failed"
+
+
+def test_cli_secrets_out_write_failure_exits_1(capsys, git_repo, tmp_path, monkeypatch):
+    monkeypatch.setattr("triage.validators.secrets.run_gitleaks", lambda *_: [])
+    base, head = _two_commits(git_repo)
+    rc = main(_secrets_args(git_repo, base, head, "--out", str(tmp_path / "no" / "dir" / "s.json")))
+    captured = capsys.readouterr()
+    assert rc == 1 and json.loads(captured.out)["blocked"] is False and "scrittura" in captured.err
+
+
+def test_cli_linked_story_repeated(capsys, git_repo, catalog_path, policy_path, tmp_path, monkeypatch):
+    monkeypatch.setattr("triage.validators.secrets.run_gitleaks", lambda *_: [])
+    intake = _intake_json(catalog_path, policy_path, capsys, tmp_path)
+    git_repo.write("apps/storefront/a.ts", "a\n")
+    base = git_repo.commit("b")
+    git_repo.write("apps/storefront/a.ts", "a\nb\n")
+    head = git_repo.commit("h")
+    args = _pre_merge_args(git_repo, base, head, catalog_path, policy_path, intake)
+    main(args + ["--linked-story", "123", "--linked-story", "456"])
+    out = json.loads(capsys.readouterr().out)
+    c0 = next(f for f in out["findings"] if f["rule"] == "C0.multiple_stories")
+    assert c0["tier"] == 2 and c0["evidence"] == ["PR collegata a più storie: 123, 456"]
+
+
+def test_cli_without_linked_story_has_no_c0(capsys, git_repo, catalog_path, policy_path, tmp_path, monkeypatch):
+    monkeypatch.setattr("triage.validators.secrets.run_gitleaks", lambda *_: [])
+    intake = _intake_json(catalog_path, policy_path, capsys, tmp_path)
+    git_repo.write("apps/storefront/a.ts", "a\n")
+    base = git_repo.commit("b")
+    git_repo.write("apps/storefront/a.ts", "a\nb\n")
+    head = git_repo.commit("h")
+    main(_pre_merge_args(git_repo, base, head, catalog_path, policy_path, intake))
+    out = json.loads(capsys.readouterr().out)
+    assert all(f["rule"] != "C0.multiple_stories" for f in out["findings"])

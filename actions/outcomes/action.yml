@@ -1,0 +1,24 @@
+name: Triage outcomes
+description: Registra nel servizio triage come i reviewer reagiscono alla PR (changes requested, label, merge).
+inputs:
+  service-url:
+    description: URL base del servizio triage (https)
+    required: true
+  token:
+    description: Token API del repository (secret TRIAGE_API_TOKEN)
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - name: Installa triage-action
+      shell: bash
+      run: pip install "${{ github.action_path }}/../.."
+    - name: Triage outcome
+      shell: bash
+      env:
+        TRIAGE_SERVICE_URL: ${{ inputs.service-url }}
+        TRIAGE_API_TOKEN: ${{ inputs.token }}
+      run: triage-action outcome

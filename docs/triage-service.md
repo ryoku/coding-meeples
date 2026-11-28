@@ -16,9 +16,9 @@ Sulla cartella o sullo spazio dei progetti pilota (spec §5.2b):
 | Stati del workflow | stati custom | **Pronto per l'agente**, **Idonea**, **Serve info**, **Esclusa** |
 | Blueprint **Storia per l'agente** | blueprint di task | descrizione precompilata (spec §5.2c) |
 
-I nomi sono quelli di `tracker.yaml` e si possono cambiare lì. Se lo stesso nome di stato compare in più workflow, impostare `workflow:` in `tracker.yaml`, altrimenti il servizio rifiuta la mappatura come ambigua.
+I nomi sono quelli di `tracker.yaml` e si possono cambiare lì. Il servizio cerca gli stati nei workflow dell'account e, se non bastano, in quelli dei singoli spazi (gli spazi non leggibili dal token vengono saltati e contati nel messaggio d'errore). Se lo stesso nome di stato compare in più workflow, impostare `workflow:` in `tracker.yaml`, altrimenti il servizio rifiuta la mappatura come ambigua.
 
-Serve un **token permanente** Wrike di un utente di servizio, con accesso in lettura e scrittura alle cartelle del pilota.
+Serve un **token permanente** Wrike di un utente di servizio, con accesso in lettura e scrittura alle cartelle del pilota. Se il workflow è definito a livello di spazio, l'utente deve essere anche membro di quello spazio: `GET /spaces` elenca solo gli spazi di cui fa parte, e senza lo spazio il workflow risulta "non trovato".
 
 ## 2. Repository di configurazione
 
@@ -67,6 +67,12 @@ triage-service migrate
 
 Applica in ordine i file `src/triage_service/store/migrations/*.sql` non ancora applicati, tracciati nella tabella `schema_migrations`. Va eseguito a ogni rilascio, prima di avviare la nuova versione. `serve` non applica le migrazioni.
 
+La migrazione `002_outcomes_unique.sql` aggiunge un indice univoco su `outcomes (repo, pr, kind, actor, occurred_at)`: lo stesso evento GitHub ricevuto due volte si registra una volta sola. Con il rilascio che introduce l'endpoint degli outcome (`v0.3`) eseguire `triage-service migrate` prima di avviare la nuova versione.
+
+### Endpoint degli outcome
+
+`POST /api/v1/outcomes`, con il token del repository (§4). Lo chiama l'action `outcomes` (vedi [actions/README.md](../actions/README.md)). Il corpo contiene `repo`, `pr` (URL HTML della PR), `story_key`, `kind`, `actor`, `details` e `occurred_at`. I `kind` accettati sono `changes_requested`, `label_too_high`, `label_too_low` e `merged`; gli altri ricevono 422, un `repo` diverso da quello del token riceve 403. Il servizio aggiunge a `details` il tier dell'ultima scheda `pre_merge` della PR (`latest_tier`, `latest_assessment_id`). Risponde 201 `{"recorded": true}` per un esito nuovo e 200 `{"recorded": false}` per un duplicato.
+
 ## 6. Avvio
 
 Con Docker Compose (Postgres incluso, per sviluppo e pilota):
@@ -114,3 +120,52 @@ curl -s https://triage.example.com/healthz
 ```
 
 Poi, in uno spazio Wrike di prova: portare una task compilata dal blueprint a **Pronto per l'agente** e controllare stato **Idonea**, campo **Tier triage** e commento con l'esito. Ripetere con una task senza criteri di accettazione (attesa **Serve info**) e con tipo `security` (attesa **Esclusa**).
+
+## 10. Dati del pilota
+
+Query per i criteri di passaggio a `enforce` (spec §5.11). Si eseguono con `psql` sul database del servizio. Un cruscotto non è previsto.
+
+**PR collegate valutate** (distinte):
+
+```sql
+select count(distinct pr) as pr_valutate
+from assessments
+where checkpoint = 'pre_merge';
+```
+
+**Tasso di disaccordo.** Tra le PR mergiate e valutate, quelle che al merge avevano almeno una label `triage-too-high` o `triage-too-low` (`details.labels` dell'outcome `merged`). `changes_requested` è registrato ma non entra nella metrica.
+
+```sql
+select count(*) filter (where jsonb_array_length(coalesce(o.details->'labels', '[]'::jsonb)) > 0) as in_disaccordo,
+       count(*) as mergiate_valutate,
+       round(100.0 * count(*) filter (where jsonb_array_length(coalesce(o.details->'labels', '[]'::jsonb)) > 0)
+             / nullif(count(*), 0), 1) as disaccordo_pct
+from outcomes o
+where o.kind = 'merged'
+  and exists (select 1 from assessments a
+              where a.checkpoint = 'pre_merge' and a.repo = o.repo and a.pr = o.pr);
+```
+
+**Distribuzione dei tier P2**, considerando l'ultima scheda di ogni PR:
+
+```sql
+select tier, count(*) as pr
+from (select distinct on (repo, pr) repo, pr, tier
+      from assessments
+      where checkpoint = 'pre_merge'
+      order by repo, pr, created_at desc) latest
+group by tier
+order by tier;
+```
+
+**Quota di "Serve info"** alla prima valutazione P1 di ogni storia:
+
+```sql
+select count(*) filter (where status = 'needs_info') as serve_info,
+       count(*) as storie,
+       round(100.0 * count(*) filter (where status = 'needs_info') / nullif(count(*), 0), 1) as serve_info_pct
+from (select distinct on (story_key) story_key, status
+      from assessments
+      where checkpoint = 'intake'
+      order by story_key, created_at asc) first_intake;
+```

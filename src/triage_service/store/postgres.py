@@ -8,6 +8,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from triage.models import Assessment, Request, SizeStats, request_hash
+from triage_service.outcomes import Outcome
 from triage_service.store import STALE_PROCESSING_MINUTES, check_checkpoint
 
 MIGRATIONS = Path(__file__).parent / "migrations"
@@ -79,6 +80,27 @@ class PostgresStore:
         check_checkpoint(assessment, "pre_merge")
         with self._connect() as conn:
             self._insert_assessment(conn, assessment)
+
+    def latest_pre_merge(self, repo: str, pr: str) -> Assessment | None:
+        with self._connect() as conn:
+            row = conn.execute(
+                "select document from assessments where repo = %s and pr = %s "
+                "and checkpoint = 'pre_merge' order by created_at desc limit 1",
+                (repo, pr),
+            ).fetchone()
+        return Assessment.model_validate(row[0]) if row else None
+
+    def save_outcome(self, outcome: Outcome) -> bool:
+        with self._connect() as conn:
+            row = conn.execute(
+                "insert into outcomes (repo, pr, story_key, kind, actor, reason, details, "
+                "occurred_at) values (%s, %s, %s, %s, %s, %s, %s, %s) "
+                "on conflict (repo, pr, kind, coalesce(actor, ''), occurred_at) do nothing "
+                "returning id",
+                (outcome.repo, outcome.pr, outcome.story_key, outcome.kind, outcome.actor,
+                 outcome.reason, Jsonb(outcome.details), outcome.occurred_at),
+            ).fetchone()
+        return row is not None
 
     def size_history(self, story_key: str, *, exclude_pr: str | None = None) -> list[SizeStats]:
         sql = ("select distinct on (pr) document->'size' from assessments "

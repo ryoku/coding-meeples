@@ -62,3 +62,29 @@ def test_c1_intake_without_version(pre_ctx):
 def test_v3_qualification_profile_is_tier_1(pre_ctx):
     a = run_pm(pre_ctx(cs(fc(".agentic/qualification.yaml"))))
     assert ".agentic/qualification.yaml" in finding(a, "V3.tier_1").evidence
+
+
+def test_multiple_stories_tier_2(pre_ctx):
+    a = run_pm(pre_ctx(cs(fc("apps/storefront/a.ts")), linked_stories=["123", "456"]))
+    f = finding(a, "C0.multiple_stories")
+    assert f.tier == 2 and f.evidence == ["PR collegata a più storie: 123, 456"]
+    assert a.tier == 2
+
+
+def test_single_story_no_c0(pre_ctx):
+    a = run_pm(pre_ctx(cs(fc("apps/storefront/a.ts")), linked_stories=["123"]))
+    assert "C0.multiple_stories" not in rules(a)
+
+
+def test_no_linked_stories_no_c0(pre_ctx):
+    assert "C0.multiple_stories" not in rules(run_pm(pre_ctx(cs(fc("apps/storefront/a.ts")))))
+
+
+def test_duplicate_linked_stories_no_c0(pre_ctx):
+    a = run_pm(pre_ctx(cs(fc("apps/storefront/a.ts")), linked_stories=["123", "123"]))
+    assert "C0.multiple_stories" not in rules(a)
+
+
+def test_c0_evidence_deduplicated_in_order(pre_ctx):
+    a = run_pm(pre_ctx(cs(fc("apps/storefront/a.ts")), linked_stories=["456", "123", "456"]))
+    assert finding(a, "C0.multiple_stories").evidence == ["PR collegata a più storie: 456, 123"]

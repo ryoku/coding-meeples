@@ -6,6 +6,7 @@ import threading
 from datetime import datetime, timedelta, timezone
 
 from triage.models import Assessment, Request, SizeStats
+from triage_service.outcomes import Outcome
 from triage_service.store import STALE_PROCESSING_MINUTES, check_checkpoint
 
 
@@ -15,6 +16,7 @@ class MemoryStore:
         self._intakes: list[tuple[Assessment, Request]] = []
         self._pre_merge: list[Assessment] = []
         self._events: dict[str, dict] = {}
+        self.outcomes: list[Outcome] = []
 
     def save_intake(self, request: Request, assessment: Assessment) -> None:
         check_checkpoint(assessment, "intake")
@@ -33,6 +35,21 @@ class MemoryStore:
         check_checkpoint(assessment, "pre_merge")
         with self._lock:
             self._pre_merge.append(assessment.model_copy(deep=True))
+
+    def latest_pre_merge(self, repo: str, pr: str) -> Assessment | None:
+        with self._lock:
+            found = [a for a in self._pre_merge if a.repo == repo and a.pr == pr]
+        return max(found, key=lambda a: a.created_at).model_copy(deep=True) if found else None
+
+    def save_outcome(self, outcome: Outcome) -> bool:
+        def key(o: Outcome):
+            return (o.repo, o.pr, o.kind, o.actor or "", o.occurred_at)
+
+        with self._lock:
+            if any(key(o) == key(outcome) for o in self.outcomes):
+                return False
+            self.outcomes.append(outcome.model_copy(deep=True))
+            return True
 
     def size_history(self, story_key: str, *, exclude_pr: str | None = None) -> list[SizeStats]:
         latest: dict[str | None, Assessment] = {}

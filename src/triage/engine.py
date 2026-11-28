@@ -30,6 +30,7 @@ class Context:
     catalog: Catalog
     policy: Policy
     story_key: str
+    linked_stories: list[str] = field(default_factory=list)
     tier_floor: int = 0
     request: Request | None = None
     change: "ChangeSet | None" = None

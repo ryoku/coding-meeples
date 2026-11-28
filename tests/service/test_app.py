@@ -134,3 +134,56 @@ def test_load_api_tokens(tmp_path):
     p.write_text("acme/shop-web: non-un-hash\n")
     with pytest.raises(ConfigError):
         load_api_tokens(p)
+
+
+PR = "https://github.com/acme/shop-web/pull/7"
+
+
+def outcome_body(**over):
+    body = dict(repo="acme/shop-web", pr=PR, story_key="123", kind="merged", actor="ana",
+                occurred_at=NOW.isoformat())
+    body.update(over)
+    return body
+
+
+def test_post_outcome_records_with_latest_tier(client, memory_store):
+    a = pm_assessment(pr=PR, lines=10, created_at=NOW, tier=1)
+    assert client.post("/api/v1/assessments", headers=bearer("tok-web"),
+                       json=a.model_dump(mode="json")).status_code == 201
+    r = client.post("/api/v1/outcomes", json=outcome_body(), headers=bearer("tok-web"))
+    assert r.status_code == 201 and r.json() == {"recorded": True}
+    details = memory_store.outcomes[-1].details
+    assert details["latest_tier"] == 1 and details["latest_assessment_id"] == a.assessment_id
+
+
+def test_post_outcome_without_assessment_has_no_latest_tier(client, memory_store):
+    r = client.post("/api/v1/outcomes", json=outcome_body(), headers=bearer("tok-web"))
+    assert r.status_code == 201 and memory_store.outcomes[-1].details == {}
+
+
+def test_post_outcome_duplicate_not_recorded(client, memory_store):
+    first = client.post("/api/v1/outcomes", json=outcome_body(), headers=bearer("tok-web"))
+    second = client.post("/api/v1/outcomes", json=outcome_body(), headers=bearer("tok-web"))
+    assert first.status_code == 201 and second.status_code == 200
+    assert second.json() == {"recorded": False} and len(memory_store.outcomes) == 1
+
+
+def test_post_outcome_wrong_repo_403(client, memory_store):
+    r = client.post("/api/v1/outcomes", json=outcome_body(repo="acme/shop-backend"),
+                    headers=bearer("tok-web"))
+    assert r.status_code == 403 and memory_store.outcomes == []
+
+
+def test_post_outcome_unknown_kind_422(client, memory_store):
+    r = client.post("/api/v1/outcomes", json=outcome_body(kind="override"), headers=bearer("tok-web"))
+    assert r.status_code == 422 and memory_store.outcomes == []
+
+
+def test_post_outcome_naive_occurred_at_422(client):
+    r = client.post("/api/v1/outcomes", json=outcome_body(occurred_at="2026-11-24T10:00:00"),
+                    headers=bearer("tok-web"))
+    assert r.status_code == 422
+
+
+def test_post_outcome_requires_token(client):
+    assert client.post("/api/v1/outcomes", json=outcome_body()).status_code == 401

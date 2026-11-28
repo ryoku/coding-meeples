@@ -29,10 +29,24 @@ def client(handler, token="tok"):
     return WrikeClient(token, BASE, transport=httpx.MockTransport(handler))
 
 
-def api(fields, workflows):
+def api(fields, workflows, spaces=None, calls=None):
+    """`spaces`: id spazio → workflow dello spazio (GET /spaces/{id}/workflows),
+    oppure un codice HTTP se quella chiamata fallisce. `calls` raccoglie i path."""
+    spaces = spaces or {}
+
     def handler(req):
-        if req.url.path.endswith("/customfields"):
+        path = req.url.path
+        if calls is not None:
+            calls.append(path.removeprefix("/api/v4"))
+        if path.endswith("/customfields"):
             return httpx.Response(200, json={"data": fields})
+        if path.endswith("/spaces"):
+            return httpx.Response(200, json={"data": [{"id": k, "title": k} for k in spaces]})
+        for space_id, space_workflows in spaces.items():
+            if path.endswith(f"/spaces/{space_id}/workflows"):
+                if isinstance(space_workflows, int):
+                    return httpx.Response(space_workflows)
+                return httpx.Response(200, json={"data": space_workflows})
         return httpx.Response(200, json={"data": workflows})
     return client(handler)
 
@@ -92,3 +106,42 @@ def test_resolve_meta_ambiguous_status():
         resolve_meta(api(ALL_FIELDS, workflows), cfg())
     meta = resolve_meta(api(ALL_FIELDS, workflows), cfg(workflow="Agente"))
     assert meta.status_ids["eligible"] == "W1-Idonea" and meta.field_ids["tier"] == "CF4"
+
+
+def test_resolve_meta_finds_space_level_workflow():
+    # Un workflow creato nello spazio non compare in GET /workflows.
+    spaces = {"SP1": [wf("W9", "Sviluppo", STATUSES)]}
+    meta = resolve_meta(api(ALL_FIELDS, [wf("W1", "Default Workflow", ["Active"])], spaces),
+                        cfg(workflow="Sviluppo"))
+    assert meta.status_ids["trigger"] == "W9-Pronto per l'agente"
+
+
+def test_resolve_meta_skips_spaces_when_account_workflows_suffice():
+    calls = []
+    resolve_meta(api(ALL_FIELDS, [wf("W1", "Agente", STATUSES)], {"SP1": 403}, calls),
+                 cfg(workflow="Agente"))
+    assert not any(c.startswith("/spaces") for c in calls)
+
+
+def test_resolve_meta_ignores_unreadable_space():
+    spaces = {"SP1": 403, "SP2": [wf("W9", "Sviluppo", STATUSES)]}
+    meta = resolve_meta(api(ALL_FIELDS, [], spaces), cfg(workflow="Sviluppo"))
+    assert meta.status_ids["eligible"] == "W9-Idonea"
+
+
+def test_resolve_meta_reports_unreadable_spaces_when_not_found():
+    with pytest.raises(ConfigError, match="1 spazi non leggibili"):
+        resolve_meta(api(ALL_FIELDS, [], {"SP1": 404}), cfg(workflow="Sviluppo"))
+
+
+def test_resolve_meta_dedupes_workflow_listed_by_two_spaces():
+    shared = wf("W9", "Sviluppo", STATUSES)
+    spaces = {"SP1": [shared], "SP2": [shared]}
+    meta = resolve_meta(api(ALL_FIELDS, [wf("W1", "Altro", ["Active"])], spaces), cfg())
+    assert meta.status_ids["trigger"] == "W9-Pronto per l'agente"
+
+
+def test_resolve_meta_same_workflow_name_in_two_spaces():
+    spaces = {"SP1": [wf("W8", "Agente", STATUSES)], "SP2": [wf("W9", "Agente", STATUSES)]}
+    with pytest.raises(ConfigError, match="'Agente' presente 2 volte"):
+        resolve_meta(api(ALL_FIELDS, [], spaces), cfg(workflow="Agente"))

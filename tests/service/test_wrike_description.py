@@ -68,3 +68,22 @@ def test_list_item_with_br_is_one_item():
 def test_nested_list_items():
     p = parse_description("<b>Criteri di accettazione</b><ul><li>uno<ul><li>sotto</li></ul></li><li>due</li></ul>", T)
     assert p.sections["acceptance_criteria"].items() == ["uno", "sotto", "due"]
+
+
+def test_plain_line_matching_expected_title_is_a_title():
+    # HTML reale dell'editor Wrike quando il PO non mette il grassetto
+    p = parse_description("Contesto<br />Perché serve<br /><br />Criteri di accettazione:<br />"
+                          "<ul><li>A</li><li>B<br /></li></ul><br />fuori SCOPE<br />Niente", T)
+    assert p.sections["context"].text() == "Perché serve"
+    assert p.sections["acceptance_criteria"].items() == ["A", "B"]
+    assert p.sections["out_of_scope"].text() == "Niente"
+
+
+def test_plain_unknown_line_does_not_end_section():
+    p = parse_description("Contesto<br />a<br />Note<br />b", T)
+    assert p.sections["context"].text() == "a\nNote\nb"
+
+
+def test_list_item_equal_to_title_is_not_a_title():
+    p = parse_description("<b>Criteri di accettazione</b><ul><li>Contesto</li></ul>", T)
+    assert p.sections["acceptance_criteria"].items() == ["Contesto"] and "context" not in p.sections

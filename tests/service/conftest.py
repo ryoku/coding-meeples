@@ -24,6 +24,11 @@ def _pg_store():
     url = os.environ.get("TRIAGE_TEST_DATABASE_URL")
     if not url:
         pytest.skip("TRIAGE_TEST_DATABASE_URL non definita")
+    from urllib.parse import urlparse
+
+    db_name = urlparse(url).path.lstrip("/")
+    if not db_name.endswith("_test"):  # i test svuotano le tabelle: mai un database vero
+        pytest.fail(f"TRIAGE_TEST_DATABASE_URL: il database '{db_name}' non finisce con '_test'")
     from triage_service.store.postgres import PostgresStore
 
     class TestPostgresStore(PostgresStore):
