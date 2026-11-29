@@ -95,4 +95,30 @@ describe("ledger", () => {
     expect(readdirSync(join(path, "..")).sort()).toEqual([".ledger.json"]);
     expect(existsSync(join(path, "..", ".ledger.lock"))).toBe(false);
   });
+
+  test("reserve_rejects_nan_and_negative_cap", () => {
+    const l = openTracked(tmpPath(), 30);
+    for (const bad of [NaN, -1, Infinity]) {
+      expect(() => l.reserve("a", bad)).toThrow(/non valido/);
+    }
+    expect(l.entries()).toEqual([]);
+  });
+
+  test("settle_rejects_nan_and_negative_cost_and_keeps_reservation_open", () => {
+    const l = openTracked(tmpPath(), 30);
+    const r = l.reserve("a", 5);
+    for (const bad of [NaN, -1, Infinity]) {
+      expect(() => r.settle(bad)).toThrow(/non valido/);
+    }
+    expect(l.spentUsd()).toBe(5);
+    expect(l.entries()[0]?.costUsd).toBeNull();
+    r.settle(2);
+    expect(l.spentUsd()).toBe(2);
+  });
+
+  test("openLedger_rejects_invalid_total", () => {
+    for (const bad of [NaN, 0, -5, Infinity]) {
+      expect(() => openLedger(tmpPath(), bad)).toThrow(/non valido/);
+    }
+  });
 });

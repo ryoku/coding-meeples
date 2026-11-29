@@ -74,7 +74,16 @@ function save(path: string, list: LedgerEntry[]): void {
   renameSync(tmp, path);
 }
 
+function assertAmount(value: number, label: string): void {
+  if (!Number.isFinite(value) || value < 0) {
+    throw new Error(`${label} non valido: ${value} (atteso un numero finito >= 0)`);
+  }
+}
+
 export function openLedger(path: string, totalUsd: number): Ledger {
+  if (!Number.isFinite(totalUsd) || totalUsd <= 0) {
+    throw new Error(`Budget totale non valido: ${totalUsd} (atteso un numero finito > 0)`);
+  }
   const lockPath = lockPathFor(path);
   acquireLock(lockPath);
 
@@ -96,6 +105,7 @@ export function openLedger(path: string, totalUsd: number): Ledger {
     remainingUsd: () => fromMicro(remainingMicro()),
     entries: () => list.map((e) => ({ ...e })),
     reserve(runId, capUsd) {
+      assertAmount(capUsd, "Tetto di spesa");
       if (list.some((e) => e.runId === runId)) {
         throw new Error(`Prenotazione gia' presente per il run ${runId}`);
       }
@@ -115,6 +125,7 @@ export function openLedger(path: string, totalUsd: number): Ledger {
       save(path, list);
       return {
         settle(costUsd) {
+          assertAmount(costUsd, "Costo");
           if (entry.costUsd !== null) {
             throw new Error(`Prenotazione del run ${runId} gia' chiusa`);
           }
