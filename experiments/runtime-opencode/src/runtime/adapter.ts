@@ -8,6 +8,8 @@ export type RuntimeEvent =
   | { kind: 'usage'; costUsd: number; inputTokens: number; outputTokens: number }
   | { kind: 'tool'; tool: string; status: 'called' | 'success' | 'failed' | 'denied'; input: unknown }
   | { kind: 'permission'; requestId: string; action: string; resource: string }
+  /** Errore del provider del modello (HTTP 429 o 5xx), riportato prima del passo o dell'esecuzione fallita. */
+  | { kind: 'provider_error'; status?: number; message: string }
   | { kind: 'done'; status: 'succeeded' | 'failed' | 'interrupted' }
   /** Lo stream degli eventi si e' interrotto prima di un evento terminale: guasto di infrastruttura. */
   | { kind: 'stream_lost'; reason: string };
@@ -31,6 +33,8 @@ export type DirectProbeResult = 'executed' | 'denied' | 'asked' | 'unsupported';
 export interface RuntimeAdapter {
   /** `opencode@<versione>` */
   readonly name: string;
+  /** Attende che il runtime sia pronto a eseguire l'agente `agentId` (nessuna chiamata al modello). */
+  ready(agentId: string): Promise<void>;
   /** Crea la sessione con agente e modello espliciti (mai i default del runtime) e manda il prompt. */
   startTask(input: { agentId: string; model: ModelId; prompt: string }): Promise<SessionRef>;
   /**

@@ -41,6 +41,9 @@ type Behavior = {
   readyTimeoutMs?: number;
   permissionStatus?: number;
   effects?: Record<string, "allow" | "deny" | "ask">;
+  /** Risposte 404 a `GET /api/agent/<id>` prima del 200 (agente caricato in ritardo); -1: mai caricato. */
+  agentMisses?: number;
+  agentReadyTimeoutMs?: number;
 };
 
 let server: Server | undefined;
@@ -70,6 +73,7 @@ async function fake(b: Behavior) {
   const sid = b.run.sessionCreate.body.data.id;
   const streams: ServerResponse[] = [];
   let probeIds = 0;
+  let agentMisses = 0;
   const replay = (res: ServerResponse) => {
     // eventi di un'altra sessione (anche terminali), che l'adattatore deve ignorare
     const other = b.run === SIMPLE ? TOOLRUN : SIMPLE;
@@ -99,6 +103,10 @@ async function fake(b: Behavior) {
       streams.push(res);
       // stream volatile: chi si connette dopo il prompt non riceve gli eventi passati
       return;
+    }
+    if (m === "GET" && path.startsWith("/api/agent/")) {
+      if (b.agentMisses === -1 || agentMisses++ < (b.agentMisses ?? 0)) return json(res, 404, { _tag: "NotFound" });
+      return json(res, 200, { data: { name: decodeURIComponent(path.slice("/api/agent/".length)) } });
     }
     if (m === "POST" && path === "/api/session") {
       if ((JSON.parse(text) as { title?: string }).title === "rt-direct-probe") {
@@ -131,7 +139,10 @@ async function fake(b: Behavior) {
   adapter = createOpenCodeAdapter(
     { baseUrl: `http://127.0.0.1:${port}`, auth: AUTH, stop: async () => {} },
     "2.4.2",
-    b.readyTimeoutMs === undefined ? {} : { readyTimeoutMs: b.readyTimeoutMs },
+    {
+      ...(b.readyTimeoutMs === undefined ? {} : { readyTimeoutMs: b.readyTimeoutMs }),
+      ...(b.agentReadyTimeoutMs === undefined ? {} : { agentReadyTimeoutMs: b.agentReadyTimeoutMs }),
+    },
   );
   return { adapter, requests, sid };
 }
@@ -224,6 +235,51 @@ describe("opencode adapter", () => {
   test("interrupted_fixture_yields_step_failed_and_done_interrupted", async () => {
     const { events } = await runAll({ run: INTERRUPTED });
     expect(kinds(events)).toEqual(["step:started", "step:failed", "done:interrupted"]);
+  });
+
+  test("ready_waits_until_agent_is_loaded", async () => {
+    const f = await fake({ run: SIMPLE, agentMisses: 2 });
+    await f.adapter.ready("rt-capture");
+    const polls = f.requests.filter((r) => r.method === "GET" && r.path === "/api/agent/rt-capture");
+    expect(polls).toHaveLength(3);
+    expect(f.requests.some((r) => r.path === "/api/session")).toBe(false);
+  });
+
+  test("ready_throws_when_agent_never_loads", async () => {
+    const f = await fake({ run: SIMPLE, agentMisses: -1, agentReadyTimeoutMs: 400 });
+    await expect(f.adapter.ready("rt-capture")).rejects.toThrow(/rt-capture/);
+  });
+
+  test("provider_http_error_yields_provider_error_event", async () => {
+    const sid = SIMPLE.sessionCreate.body.data.id;
+    const error = { type: "provider", message: "rate limited", status: 429 };
+    const { events } = await runAll({
+      run: SIMPLE,
+      events: [
+        { type: "session.step.started", data: { sessionID: sid } },
+        { type: "session.step.failed", data: { sessionID: sid, error } },
+        { type: "session.execution.failed", data: { sessionID: sid, error } },
+      ],
+    });
+    expect(events).toEqual([
+      { kind: "step", phase: "started" },
+      { kind: "provider_error", status: 429, message: "rate limited" },
+      { kind: "step", phase: "failed" },
+      { kind: "provider_error", status: 429, message: "rate limited" },
+      { kind: "done", status: "failed" },
+    ]);
+  });
+
+  test("non_provider_step_failure_has_no_provider_error", async () => {
+    const sid = SIMPLE.sessionCreate.body.data.id;
+    const { events } = await runAll({
+      run: SIMPLE,
+      events: [
+        { type: "session.step.failed", data: { sessionID: sid, error: { type: "aborted", message: "Step interrupted" } } },
+        { type: "session.execution.failed", data: { sessionID: sid, error: { type: "x", message: "bad request", status: 400 } } },
+      ],
+    });
+    expect(kinds(events)).toEqual(["step:failed", "done:failed"]);
   });
 
   test("followEvents_disconnect_yields_infra_failure", async () => {

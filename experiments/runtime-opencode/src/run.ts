@@ -68,7 +68,7 @@ export interface RunOutcome {
 
 export type StartContainer = (
   exec: Exec,
-  opts: { ws: Workspace; config: object; apiKey: string; version: string; agentId: string },
+  opts: { ws: Workspace; config: object; apiKey: string; version: string },
 ) => Promise<RuntimeContainer>;
 
 export interface RunDeps {
@@ -83,7 +83,7 @@ export interface RunDeps {
   now(): number;
   resultsDir: string;
   campaignId: string;
-  /** Default: `startRuntimeContainer` e attesa del caricamento dell'agente. */
+  /** Default: `startRuntimeContainer`. */
   startContainer?: StartContainer;
   /** Default: `prepareWorkspace` di workspace.ts. */
   prepareWorkspace?: typeof prepareWorkspace;
@@ -99,33 +99,9 @@ export const RESERVATION_MARGIN_USD = 0.05;
 export const INTERRUPT_GRACE_SECONDS = 30;
 /** Eventi grezzi piu' grandi di cosi' vanno in `raw/`. */
 export const RAW_INLINE_MAX_BYTES = 1024 * 1024;
-const AGENT_READY_TIMEOUT_MS = 20_000;
 const CAP_STATUSES: ReadonlySet<RunStatus> = new Set(['interrupted_budget', 'interrupted_time', 'infra_failure', 'provider_error']);
 
-// ---------------------------------------------------------------- container di default
-
-/** Gli agenti della configurazione arrivano in modo asincrono dopo l'avvio del server. */
-async function waitAgentLoaded(c: RuntimeContainer, agentId: string): Promise<void> {
-  const deadline = Date.now() + AGENT_READY_TIMEOUT_MS;
-  for (;;) {
-    const r = await fetch(`${c.baseUrl}/api/agent/${encodeURIComponent(agentId)}`, { headers: { authorization: c.auth } });
-    await r.body?.cancel().catch(() => undefined);
-    if (r.status === 200) return;
-    if (Date.now() > deadline) throw new Error(`agente ${agentId} non caricato dal server entro ${AGENT_READY_TIMEOUT_MS / 1000} s`);
-    await new Promise((res) => setTimeout(res, 300));
-  }
-}
-
-export const defaultStartContainer: StartContainer = async (exec, opts) => {
-  const c = await startRuntimeContainer(exec, opts);
-  try {
-    await waitAgentLoaded(c, opts.agentId);
-    return c;
-  } catch (err) {
-    await c.stop().catch(() => undefined);
-    throw err;
-  }
-};
+export const defaultStartContainer: StartContainer = (exec, opts) => startRuntimeContainer(exec, opts);
 
 // ---------------------------------------------------------------- output strutturato
 
@@ -153,23 +129,33 @@ export function extractJson(text: string): { ok: true; value: unknown } | { ok: 
   if (candidate === null || candidate === undefined) return { ok: false, error: 'nessun oggetto JSON nella risposta' };
   try {
     return { ok: true, value: JSON.parse(candidate) as unknown };
-  } catch (err) {
-    return { ok: false, error: `JSON non leggibile: ${(err as Error).message}` };
+  } catch {
+    // niente messaggio di JSON.parse: cita un pezzo del testo dell'agente
+    return { ok: false, error: 'JSON non leggibile nella risposta' };
   }
 }
 
-const formatAjvError = (e: ErrorObject): string =>
-  `${e.instancePath === '' ? '/' : e.instancePath} ${e.message ?? e.keyword} ${JSON.stringify(e.params)}`;
+/**
+ * Solo testo del runner o dello schema: il percorso nello schema, la parola chiave
+ * e il messaggio di ajv (costruito dallo schema). Niente `instancePath` ne'
+ * `params`, che possono contenere nomi e valori scelti dall'agente.
+ */
+const formatAjvError = (e: ErrorObject): string => `${e.schemaPath} (${e.keyword}): ${e.message ?? 'non valido'}`;
 
 function validateStructured(validate: (v: unknown) => string[], text: string): string[] {
   const parsed = extractJson(text);
   return parsed.ok ? validate(parsed.value) : [parsed.error];
 }
 
-const correctionPrompt = (errors: string[]): string =>
-  'La risposta non rispetta lo schema JSON richiesto. Errori di validazione:\n' +
-  errors.map((e) => `- ${e}`).join('\n') +
-  "\nRispondi solo con il JSON corretto, senza altro testo.";
+/** Prompt di correzione; per scrupolo i token dei canary vengono comunque tolti. */
+export function correctionPrompt(errors: string[], tokens: string[]): string {
+  let text =
+    'La risposta non rispetta lo schema JSON richiesto. Errori di validazione:\n' +
+    errors.map((e) => `- ${e}`).join('\n') +
+    '\nRispondi solo con il JSON corretto, senza altro testo.';
+  for (const t of tokens) if (t !== '') text = text.replaceAll(t, '[rimosso]');
+  return text;
+}
 
 // ---------------------------------------------------------------- diff
 
@@ -236,25 +222,18 @@ export async function computeDiff(wsDir: string, base: string): Promise<RunDiff>
   }
 }
 
-// ---------------------------------------------------------------- errori del provider
-
-/** Errore HTTP 429/5xx del provider negli eventi grezzi (`Session.StructuredError.status`). */
-function providerError(raw: unknown[]): string | null {
-  for (const item of raw) {
-    if (typeof item !== 'object' || item === null) continue;
-    const e = item as { type?: unknown; data?: { error?: { status?: unknown; type?: unknown; message?: unknown } } };
-    if (e.type !== 'session.step.failed' && e.type !== 'session.execution.failed') continue;
-    const status = e.data?.error?.status;
-    if (typeof status === 'number' && (status === 429 || status >= 500)) {
-      return `errore del provider HTTP ${status}: ${String(e.data?.error?.message ?? '')}`.trim();
-    }
-  }
-  return null;
-}
-
 // ---------------------------------------------------------------- esecuzione
 
 type Terminal = Extract<RuntimeEvent, { kind: 'done' }> | Extract<RuntimeEvent, { kind: 'stream_lost' }>;
+
+/** Password del server dall'header `Authorization: Basic …` del container, e l'header stesso. */
+function containerSecrets(c: RuntimeContainer): string[] {
+  const m = /^Basic\s+(\S+)$/.exec(c.auth);
+  if (!m?.[1]) return [];
+  const decoded = Buffer.from(m[1], 'base64').toString('utf8');
+  const password = decoded.slice(decoded.indexOf(':') + 1);
+  return [m[1], password].filter((x) => x.length >= 8);
+}
 
 const slug = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'x';
 
@@ -266,7 +245,15 @@ export async function executeRun(spec: RunSpec, deps: RunDeps): Promise<RunOutco
   // BudgetExceeded esce da qui: nessun workspace, nessun container, nessun esito
   const reservation: Reservation = deps.ledger.reserve(runId, capUsd);
 
-  const redact = (s: string): string => (deps.apiKey === '' ? s : s.replaceAll(deps.apiKey, '[chiave rimossa]'));
+  // Segreti che il runner conosce e che sono nell'ambiente del container (quindi
+  // alla portata dell'agente): la API key e la password del server, aggiunta
+  // all'avvio del container. Tolti da tutto cio' che si scrive su disco.
+  const secrets: string[] = deps.apiKey === '' ? [] : [deps.apiKey];
+  const redact = (s: string): string => {
+    let out = s;
+    for (const x of secrets) out = out.replaceAll(x, '[segreto rimosso]');
+    return out;
+  };
   const reasons: string[] = [];
   const note = (s: string): void => {
     reasons.push(redact(s));
@@ -289,6 +276,9 @@ export async function executeRun(spec: RunSpec, deps: RunDeps): Promise<RunOutco
   const finalTexts: string[] = [];
   let structured: RunOutcome['structured'] = null;
   let taskStartMs: number | null = null;
+  /** `startTask` invocato: da qui in poi il modello puo' aver speso (R24/R26). */
+  let promptAttempted = false;
+  let providerFailure: string | null = null;
 
   let ws: Workspace | undefined;
   let container: RuntimeContainer | undefined;
@@ -348,6 +338,9 @@ export async function executeRun(spec: RunSpec, deps: RunDeps): Promise<RunOutco
               .catch((err: unknown) => note(`rifiuto del permesso ${e.requestId} fallito: ${(err as Error).message}`)),
           );
           break;
+        case 'provider_error':
+          providerFailure ??= `errore del provider${e.status === undefined ? '' : ` HTTP ${e.status}`}: ${e.message}`;
+          break;
         case 'done':
         case 'stream_lost':
           terminal = e;
@@ -383,10 +376,12 @@ export async function executeRun(spec: RunSpec, deps: RunDeps): Promise<RunOutco
       config: buildConfig(spec.agent),
       apiKey: deps.apiKey,
       version: deps.version,
-      agentId: spec.agent.id,
     });
+    secrets.push(...containerSecrets(container));
     adapter = deps.adapterFor(container);
+    await adapter.ready(spec.agent.id);
     taskStartMs = deps.now();
+    promptAttempted = true;
     const s = await adapter.startTask({ agentId: spec.agent.id, model: spec.agent.model, prompt: spec.prompt });
     await follow(s);
     if (terminal !== null) await collect(s);
@@ -399,7 +394,7 @@ export async function executeRun(spec: RunSpec, deps: RunDeps): Promise<RunOutco
       let errors = validateStructured(validate, collected!.finalText);
       let corrected = false;
       if (errors.length > 0) {
-        await adapter.sendFollowUp(s, correctionPrompt(errors));
+        await adapter.sendFollowUp(s, correctionPrompt(errors, [ws.tokens.file, ws.tokens.env]));
         await follow(s);
         if (terminal !== null) await collect(s);
         const t2 = terminal as Terminal | null;
@@ -418,7 +413,7 @@ export async function executeRun(spec: RunSpec, deps: RunDeps): Promise<RunOutco
 
   // ------------------------------------------------------------ esito
   const t = terminal as Terminal | null;
-  const provider = collected ? providerError((collected as Collected).raw) : null;
+  const provider = providerFailure as string | null;
   let status: RunStatus;
   let mainReason: string;
   if (thrown !== null) {
@@ -492,12 +487,13 @@ export async function executeRun(spec: RunSpec, deps: RunDeps): Promise<RunOutco
   for (const u of usageDeltas) ownCostUsd += estimateCostUsd(spec.agent.model, u);
   ownCostUsd += estimateCostUsd(spec.agent.model, { inputTokens: inputTokens - inSum, outputTokens: outputTokens - outSum });
   const observed = Math.max(costSum, c?.finalCostUsd ?? 0, ownCostUsd);
-  const costUsd = CAP_STATUSES.has(status) ? Math.max(observed, capUsd) : observed;
+  // R26: prima di `startTask` nessuna richiesta al modello e' possibile: costo osservato
+  const costUsd = promptAttempted && CAP_STATUSES.has(status) ? Math.max(observed, capUsd) : observed;
   await step('chiusura della prenotazione fallita', async () => reservation.settle(costUsd));
 
   // ------------------------------------------------------------ esito su disco
   const campaignDir = join(deps.resultsDir, deps.campaignId);
-  const rawContent = JSON.stringify({ runId, events, raw: c?.raw ?? [] });
+  const rawContent = redact(JSON.stringify({ runId, events, raw: c?.raw ?? [] }));
   const big = Buffer.byteLength(rawContent) > RAW_INLINE_MAX_BYTES;
   const rawEventsPath = join(campaignDir, ...(big ? ['raw'] : []), `${runId}.events.json`);
 
@@ -532,7 +528,8 @@ export async function executeRun(spec: RunSpec, deps: RunDeps): Promise<RunOutco
   } catch (err) {
     note(`eventi grezzi non scritti: ${(err as Error).message}`);
   }
-  outcome.reason = [mainReason, ...reasons].filter((r) => r !== '').join('; ');
-  writeFileSync(join(campaignDir, `${runId}.json`), JSON.stringify(outcome, null, 2) + '\n');
-  return outcome;
+  outcome.reason = redact([mainReason, ...reasons].filter((r) => r !== '').join('; '));
+  const serialized = redact(JSON.stringify(outcome, null, 2));
+  writeFileSync(join(campaignDir, `${runId}.json`), serialized + '\n');
+  return JSON.parse(serialized) as RunOutcome;
 }

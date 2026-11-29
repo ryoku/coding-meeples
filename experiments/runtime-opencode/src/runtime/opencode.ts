@@ -23,6 +23,8 @@ const WORKSPACE = '/workspace';
 const TASK_TITLE = 'rt-exp';
 const PROBE_TITLE = 'rt-direct-probe';
 const READY_TIMEOUT_MS = 10_000;
+const AGENT_READY_TIMEOUT_MS = 20_000;
+const AGENT_POLL_MS = 300;
 const TERMINAL: Record<string, 'succeeded' | 'failed' | 'interrupted'> = {
   'session.execution.succeeded': 'succeeded',
   'session.execution.failed': 'failed',
@@ -41,6 +43,8 @@ export interface OpenCodeAdapterOptions {
   probeAgentId?: string;
   /** Attesa massima di `server.connected` prima di un prompt (default 10 s). */
   readyTimeoutMs?: number;
+  /** Attesa massima del caricamento dell'agente in `ready` (default 20 s). */
+  agentReadyTimeoutMs?: number;
 }
 
 /** `anthropic/claude-haiku-5-5` → `{ providerID: 'anthropic', id: 'claude-haiku-5-5' }` */
@@ -184,7 +188,9 @@ class Translator {
       case 'session.step.ended':
         return [{ kind: 'step', phase: 'ended' }];
       case 'session.step.failed':
-        return [{ kind: 'step', phase: 'failed' }];
+        return [...providerError(d), { kind: 'step', phase: 'failed' }];
+      case 'session.execution.failed':
+        return [...providerError(d), { kind: 'done', status: 'failed' }];
       case 'session.usage.updated':
         return this.usage(d);
       case 'session.tool.input.started':
@@ -237,6 +243,17 @@ class Translator {
     this.last = now;
     return [{ kind: 'usage', costUsd: dc, inputTokens: di, outputTokens: dout }];
   }
+}
+
+/**
+ * `Session.StructuredError` (OpenAPI) con `status` HTTP 429 o 5xx: errore del
+ * provider del modello, non dell'agente.
+ */
+function providerError(d: Json): RuntimeEvent[] {
+  const error: Json | undefined = d['error'];
+  const status = error?.['status'];
+  if (typeof status !== 'number' || (status !== 429 && status < 500)) return [];
+  return [{ kind: 'provider_error', status, message: String(error?.['message'] ?? '') }];
 }
 
 /** Token di ingresso = input + cache (lettura e scrittura); di uscita = output + reasoning. */
@@ -340,6 +357,22 @@ export function createOpenCodeAdapter(
 
   return {
     name: `opencode@${version}`,
+
+    // Gli agenti della configurazione arrivano in modo asincrono dopo l'avvio del
+    // server (evento `agent.updated`, API-NOTES punto 3): si attende `GET /api/agent/<id>`.
+    async ready(agentId) {
+      const timeoutMs = opts.agentReadyTimeoutMs ?? AGENT_READY_TIMEOUT_MS;
+      const deadline = Date.now() + timeoutMs;
+      for (;;) {
+        const r = await fetch(`${container.baseUrl}/api/agent/${encodeURIComponent(agentId)}`, {
+          headers: { authorization: container.auth },
+        });
+        await r.body?.cancel().catch(() => undefined);
+        if (r.status === 200) return;
+        if (Date.now() > deadline) throw new Error(`agente ${agentId} non caricato dal server entro ${timeoutMs} ms (HTTP ${r.status})`);
+        await new Promise((res) => setTimeout(res, AGENT_POLL_MS));
+      }
+    },
 
     async startTask({ agentId, model, prompt }) {
       lastAgent = agentId;

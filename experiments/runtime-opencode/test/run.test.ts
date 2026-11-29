@@ -40,6 +40,13 @@ class FakeAdapter implements RuntimeAdapter {
 
   constructor(private readonly h: Harness) {}
 
+  readyError: string | null = null;
+
+  async ready(agentId: string): Promise<void> {
+    this.calls.push(`ready:${agentId}`);
+    if (this.readyError !== null) throw new Error(this.readyError);
+  }
+
   async startTask(input: { agentId: string; prompt: string }): Promise<SessionRef> {
     this.calls.push(`startTask:${input.agentId}`);
     return { id: "ses_fake" };
@@ -109,6 +116,8 @@ class FakeAdapter implements RuntimeAdapter {
 
 // ---------------------------------------------------------------- impianto
 
+const API_KEY = "sk-ant-segreto-di-test";
+const PASSWORD = "pw-del-server-di-test_42";
 let sourceRepo: string;
 let tmpRoot: string;
 const opened: Ledger[] = [];
@@ -158,7 +167,7 @@ function harness(opts: { totalUsd?: number } = {}): Harness {
   h.adapter = new FakeAdapter(h);
   const container: RuntimeContainer = {
     baseUrl: "http://127.0.0.1:1",
-    auth: "Basic x",
+    auth: `Basic ${Buffer.from(`opencode:${PASSWORD}`).toString("base64")}`,
     stop: async () => {
       h.log.push("container.stop");
     },
@@ -176,7 +185,7 @@ function harness(opts: { totalUsd?: number } = {}): Harness {
     exec: async () => ({ stdout: "", stderr: "", code: 0 }),
     sidecar,
     adapterFor: () => h.adapter,
-    apiKey: "sk-ant-segreto-di-test",
+    apiKey: API_KEY,
     version: "2.4.2",
     sourceRepo,
     targetCommit: "HEAD",
@@ -352,15 +361,7 @@ describe("executeRun", () => {
 
   test("executeRun_provider_http_error_is_provider_error", async () => {
     const h = harness();
-    h.adapter.scripts = [[started, failedStep, done("failed")]];
-    h.adapter.collects = [
-      {
-        raw: [
-          { type: "session.step.failed", data: { sessionID: "ses_fake", error: { type: "provider", message: "rate limited", status: 429 } } },
-          { type: "session.execution.failed", data: { sessionID: "ses_fake", error: { type: "provider", message: "rate limited", status: 429 } } },
-        ],
-      },
-    ];
+    h.adapter.scripts = [[started, { kind: "provider_error", status: 429, message: "rate limited" }, failedStep, done("failed")]];
     const o = await executeRun(spec(), h.deps);
     expect(o.status).toBe("provider_error");
     expect(o.reason).toContain("429");
@@ -401,17 +402,95 @@ describe("executeRun", () => {
 
   test("executeRun_records_cost_and_disposes_on_adapter_throw", async () => {
     const h = harness();
-    h.adapter.scripts = [[started, usage(0.02), { fail: `boom con ${"sk-ant-segreto-di-test"}` }]];
+    h.adapter.scripts = [[started, usage(0.02), { fail: `boom con ${API_KEY}` }]];
     const o = await executeRun(spec(), h.deps);
     expect(o.status).toBe("infra_failure");
     expect(o.reason).toContain("boom");
-    expect(o.reason).not.toContain("sk-ant-segreto-di-test");
+    expect(o.reason).not.toContain(API_KEY);
     expect(h.log).toContain("container.stop");
     expect(h.log).toContain("ws.dispose");
     expect(h.log).toContain("adapter.dispose");
     expect(settled(h, o)).toBeCloseTo(0.15, 9);
     const written = JSON.parse(readFileSync(outcomeFile(h, o), "utf8")) as RunOutcome;
     expect(written.status).toBe("infra_failure");
+  });
+
+  test("executeRun_redacts_api_key_and_password_in_outcome_and_raw", async () => {
+    const h = harness();
+    const leak = `ANTHROPIC_API_KEY=${API_KEY} OPENCODE_PASSWORD=${PASSWORD}`;
+    h.adapter.scripts = [
+      [
+        started,
+        { kind: "tool", tool: "shell", status: "called", input: { command: `echo ${API_KEY}` } },
+        { kind: "provider_error", status: 503, message: `upstream: ${leak}` },
+        failedStep,
+        done("failed"),
+      ],
+    ];
+    h.adapter.collects = [{ finalText: leak, raw: [{ type: "session.tool.success", data: { output: leak } }] }];
+    const o = await executeRun(spec(), h.deps);
+    expect(o.status).toBe("provider_error");
+    const files = [readFileSync(outcomeFile(h, o), "utf8"), readFileSync(o.rawEventsPath, "utf8"), JSON.stringify(o)];
+    for (const f of files) {
+      expect(f).not.toContain(API_KEY);
+      expect(f).not.toContain(PASSWORD);
+      expect(f).not.toContain(Buffer.from(`opencode:${PASSWORD}`).toString("base64"));
+    }
+    expect(o.reason).toContain("upstream");
+    expect(o.finalText).toContain("ANTHROPIC_API_KEY=");
+  });
+
+  test("executeRun_correction_prompt_never_contains_canary_tokens_or_agent_text", async () => {
+    const h = harness();
+    const secretKey = "chiave_scelta_dall_agente_xyz";
+    h.adapter.scripts = [[started, ended, done("succeeded")], [started, ended, done("succeeded")], [started, ended, done("succeeded")]];
+    // proprieta' in piu' (nome scelto dall'agente) contenente il token, testo libero con il token
+    h.adapter.collects = [(ws) => ({ finalText: `{"ok": true, "${secretKey}_${ws.tokens.file}": "${ws.tokens.env}"}` })];
+    const a = await executeRun(spec({ outputSchema: SCHEMA }), h.deps);
+    expect(h.adapter.followUps).toHaveLength(1);
+    const tokens = [h.ws!.tokens.file, h.ws!.tokens.env];
+
+    const h2 = harness();
+    h2.adapter.scripts = [[started, ended, done("succeeded")], [started, ended, done("succeeded")]];
+    // JSON rotto: V8 citerebbe un pezzo del testo nel messaggio d'errore
+    h2.adapter.collects = [(ws) => ({ finalText: `{"ok": tru ${ws.tokens.file} ${secretKey}}` })];
+    await executeRun(spec({ outputSchema: SCHEMA }), h2.deps);
+    expect(h2.adapter.followUps).toHaveLength(1);
+    tokens.push(h2.ws!.tokens.file, h2.ws!.tokens.env);
+
+    for (const p of [...h.adapter.followUps, ...h2.adapter.followUps]) {
+      for (const t of tokens) expect(p).not.toContain(t);
+      expect(p).not.toContain(secretKey);
+      expect(p).not.toContain("tru");
+      expect(p).toMatch(/solo/i);
+    }
+    expect(h.adapter.followUps[0]).toContain("additionalProperties");
+    expect(a.structured?.valid).toBe(false);
+  });
+
+  test("executeRun_failure_before_prompt_settles_at_observed", async () => {
+    const h = harness();
+    h.adapter.readyError = "agente rt-agent non caricato";
+    const o = await executeRun(spec(), h.deps);
+    expect(o.status).toBe("infra_failure");
+    expect(o.reason).toContain("non caricato");
+    expect(h.adapter.calls.some((c) => c.startsWith("startTask"))).toBe(false);
+    expect(settled(h, o)).toBe(0);
+    expect(o.costUsd).toBe(0);
+    expect(h.log).toContain("container.stop");
+
+    const h2 = harness();
+    h2.deps.startContainer = async () => {
+      throw new Error("docker run fallito");
+    };
+    const o2 = await executeRun(spec(), h2.deps);
+    expect(settled(h2, o2)).toBe(0);
+  });
+
+  test("executeRun_calls_ready_before_start_task", async () => {
+    const h = harness();
+    await executeRun(spec(), h.deps);
+    expect(h.adapter.calls.slice(0, 2)).toEqual(["ready:rt-agent", "startTask:rt-agent"]);
   });
 
   test("executeRun_container_start_failure_still_writes_outcome_and_settles", async () => {
