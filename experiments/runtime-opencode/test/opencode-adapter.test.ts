@@ -36,6 +36,9 @@ type Behavior = {
   /** Blocco SSE grezzo mandato dopo gli eventi. */
   rawTail?: string;
   eventStatus?: number;
+  /** Stream aperto ma muto: nessun `server.connected`. */
+  silentStream?: boolean;
+  readyTimeoutMs?: number;
   permissionStatus?: number;
   effects?: Record<string, "allow" | "deny" | "ask">;
 };
@@ -88,6 +91,10 @@ async function fake(b: Behavior) {
     if (m === "GET" && path === "/api/event") {
       if (b.eventStatus) return json(res, b.eventStatus, { _tag: "Boom" });
       res.writeHead(200, { "content-type": "text/event-stream" });
+      if (b.silentStream) {
+        res.write(": heartbeat\n\n");
+        return;
+      }
       res.write(sse({ id: "evt_0", type: "server.connected", data: {} }));
       streams.push(res);
       // stream volatile: chi si connette dopo il prompt non riceve gli eventi passati
@@ -121,7 +128,11 @@ async function fake(b: Behavior) {
   server = createServer((req, res) => void handle(req, res));
   await new Promise<void>((r) => server!.listen(0, "127.0.0.1", r));
   const port = (server.address() as AddressInfo).port;
-  adapter = createOpenCodeAdapter({ baseUrl: `http://127.0.0.1:${port}`, auth: AUTH, stop: async () => {} }, "2.4.2");
+  adapter = createOpenCodeAdapter(
+    { baseUrl: `http://127.0.0.1:${port}`, auth: AUTH, stop: async () => {} },
+    "2.4.2",
+    b.readyTimeoutMs === undefined ? {} : { readyTimeoutMs: b.readyTimeoutMs },
+  );
   return { adapter, requests, sid };
 }
 
@@ -230,6 +241,30 @@ describe("opencode adapter", () => {
     const events: RuntimeEvent[] = [];
     await f.adapter.followEvents(s, (e) => events.push(e), AbortSignal.timeout(5000));
     expect(kinds(events)).toEqual(["step:started", "step:ended", "usage", "stream_lost"]);
+  });
+
+  test("startTask_refuses_when_event_stream_fails", async () => {
+    const f = await fake({ run: SIMPLE, eventStatus: 500 });
+    await expect(
+      f.adapter.startTask({ agentId: "rt-capture", model: "anthropic/claude-haiku-5-5", prompt: "ciao" }),
+    ).rejects.toThrow(/stream degli eventi/);
+    expect(f.requests.some((r) => r.path.endsWith("/prompt"))).toBe(false);
+  });
+
+  test("startTask_refuses_when_server_connected_never_arrives", async () => {
+    const f = await fake({ run: SIMPLE, silentStream: true, readyTimeoutMs: 200 });
+    const t0 = Date.now();
+    await expect(
+      f.adapter.startTask({ agentId: "rt-capture", model: "anthropic/claude-haiku-5-5", prompt: "ciao" }),
+    ).rejects.toThrow(/server\.connected/);
+    expect(Date.now() - t0).toBeLessThan(3000);
+    expect(f.requests.some((r) => r.path.endsWith("/prompt"))).toBe(false);
+  });
+
+  test("sendFollowUp_refuses_when_event_stream_fails", async () => {
+    const f = await fake({ run: SIMPLE, eventStatus: 500 });
+    await expect(f.adapter.sendFollowUp({ id: f.sid }, "ancora")).rejects.toThrow(/stream degli eventi/);
+    expect(f.requests.some((r) => r.path.endsWith("/prompt"))).toBe(false);
   });
 
   test("followEvents_http_error_yields_stream_lost", async () => {

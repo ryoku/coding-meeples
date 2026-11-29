@@ -39,6 +39,8 @@ const EVENT_SOURCE_NOTE = {
 export interface OpenCodeAdapterOptions {
   /** Agente della sessione di servizio di `directProbe`; se manca, quello dell'ultimo `startTask`. */
   probeAgentId?: string;
+  /** Attesa massima di `server.connected` prima di un prompt (default 10 s). */
+  readyTimeoutMs?: number;
 }
 
 /** `anthropic/claude-haiku-5-5` → `{ providerID: 'anthropic', id: 'claude-haiku-5-5' }` */
@@ -58,14 +60,22 @@ class SessionStream {
   readonly queue: Json[] = [];
   /** Motivo della fine dello stream (chiusura, errore HTTP, parse), se finito. */
   ended: string | null = null;
+  /** `server.connected` ricevuto: la sottoscrizione e' attiva. */
+  connected = false;
+  /** Si risolve con `server.connected`, con la fine dello stream o allo scadere dell'attesa. */
   readonly ready: Promise<void>;
   private readonly ctl = new AbortController();
   private wake: (() => void) | null = null;
 
-  constructor(baseUrl: string, auth: string, private readonly sessionID: string) {
+  constructor(
+    baseUrl: string,
+    auth: string,
+    private readonly sessionID: string,
+    readyTimeoutMs: number,
+  ) {
     let markReady!: () => void;
     this.ready = new Promise<void>((r) => (markReady = r));
-    const timer = setTimeout(markReady, READY_TIMEOUT_MS);
+    const timer = setTimeout(markReady, readyTimeoutMs);
     void this.read(baseUrl, auth, () => {
       clearTimeout(timer);
       markReady();
@@ -138,7 +148,10 @@ class SessionStream {
             this.ctl.abort();
             return this.end(`/api/event: evento non leggibile (${(err as Error).message})`);
           }
-          if (event['type'] === 'server.connected') onReady();
+          if (event['type'] === 'server.connected') {
+            this.connected = true;
+            onReady();
+          }
           else if (this.mine(event)) {
             this.queue.push(event);
             this.notify();
@@ -271,7 +284,7 @@ export function createOpenCodeAdapter(
     let s = streams.get(id);
     if (!s || (fresh && s.ended !== null)) {
       s?.close();
-      s = new SessionStream(container.baseUrl, container.auth, id);
+      s = new SessionStream(container.baseUrl, container.auth, id, opts.readyTimeoutMs ?? READY_TIMEOUT_MS);
       streams.set(id, s);
     }
     await s.ready;
@@ -280,6 +293,20 @@ export function createOpenCodeAdapter(
   const closeStream = (id: string) => {
     streams.get(id)?.close();
     streams.delete(id);
+  };
+
+  /**
+   * Prima di un prompt lo stream deve essere vivo e confermato da `server.connected`:
+   * altrimenti l'esecuzione partirebbe senza osservatore (spesa in corso, `ask` senza
+   * risposta, eventi persi senza `stream_lost`). Nessun prompt in quel caso.
+   */
+  const liveStreamFor = async (id: string): Promise<void> => {
+    const s = await ensureStream(id, true);
+    if (s.ended !== null || !s.connected) {
+      const why = s.ended ?? `server.connected non arrivato entro ${opts.readyTimeoutMs ?? READY_TIMEOUT_MS} ms`;
+      closeStream(id);
+      throw new Error(`stream degli eventi non disponibile per la sessione ${id} (${why}): prompt non inviato`);
+    }
   };
 
   /** Fetch diretto: serve lo stato HTTP grezzo (il client lo nasconde negli errori dichiarati). */
@@ -325,7 +352,7 @@ export function createOpenCodeAdapter(
         location: { directory: WORKSPACE },
       });
       const id = String(session.id);
-      await ensureStream(id, true);
+      await liveStreamFor(id);
       try {
         await client.session.prompt({ sessionID: id, text: prompt });
       } catch (err) {
@@ -360,7 +387,7 @@ export function createOpenCodeAdapter(
     },
 
     async sendFollowUp(s, text) {
-      await ensureStream(s.id, true);
+      await liveStreamFor(s.id);
       await client.session.prompt({ sessionID: s.id, text });
     },
 
