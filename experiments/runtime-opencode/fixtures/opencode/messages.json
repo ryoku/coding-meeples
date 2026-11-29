@@ -1,0 +1,17 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/session/ses_dd92e7c38ffeCoAAsklCgVCiM8/message"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "data": [],
+    "cursor": {
+      "previous": null,
+      "next": null
+    }
+  }
+}

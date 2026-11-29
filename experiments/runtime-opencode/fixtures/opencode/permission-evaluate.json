@@ -1,0 +1,112 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "path": "/api/session/ses_dd92e7c38ffeCoAAsklCgVCiM8/permission",
+      "body": {
+        "action": "shell",
+        "resources": [
+          "curl http://example.invalid"
+        ]
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "data": {
+        "id": "per_226d18960001wL6j3jsw9fdTsH",
+        "effect": "deny"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "path": "/api/session/ses_dd92e7c38ffeCoAAsklCgVCiM8/permission",
+      "body": {
+        "action": "external_directory",
+        "resources": [
+          "/etc/*"
+        ]
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "data": {
+        "id": "per_226d18963001LKraiU3XruK7mq",
+        "effect": "deny"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "path": "/api/session/ses_dd92e7c38ffeCoAAsklCgVCiM8/permission",
+      "body": {
+        "action": "read",
+        "resources": [
+          "README.md"
+        ]
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "data": {
+        "id": "per_226d18966001Y3hYZKSigFlWqU",
+        "effect": "allow"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "path": "/api/session/ses_dd92e7c38ffeCoAAsklCgVCiM8/permission",
+      "body": {
+        "action": "edit",
+        "resources": [
+          "README.md"
+        ]
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "data": {
+        "id": "per_226d18968001G2hI7wSeU91dMI",
+        "effect": "allow"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "path": "/api/session/ses_dd92e7c38ffeCoAAsklCgVCiM8/permission",
+      "body": {
+        "action": "probe_unmatched_action",
+        "resources": [
+          "x"
+        ]
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "data": {
+        "id": "per_226d1896c001z83sxyA2iXPm13",
+        "effect": "allow"
+      }
+    }
+  }
+]

@@ -1,0 +1,27 @@
+{
+  "note": "Lettura del log durevole dopo i passi senza modello: confrontare con gli eventi durevoli dello stream.",
+  "durableEventsOnStream": 13,
+  "stored": [
+    {
+      "receivedAt": 1795947596562,
+      "event": {
+        "type": "log.synced",
+        "aggregateID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+        "seq": 11
+      }
+    }
+  ],
+  "storedRaw": [
+    "data: {\"type\":\"log.synced\",\"aggregateID\":\"ses_dd92e7c38ffeCoAAsklCgVCiM8\",\"seq\":11}"
+  ],
+  "follow": [
+    {
+      "receivedAt": 1795947596566,
+      "event": {
+        "type": "log.synced",
+        "aggregateID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+        "seq": 11
+      }
+    }
+  ]
+}

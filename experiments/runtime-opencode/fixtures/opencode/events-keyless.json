@@ -1,0 +1,853 @@
+[
+  {
+    "receivedAt": 1795947593921,
+    "event": {
+      "id": "evt_226d180be001X3z1R7wsQpHVX0",
+      "type": "server.connected",
+      "data": {}
+    }
+  },
+  {
+    "receivedAt": 1795947594268,
+    "event": {
+      "id": "evt_226d182160014u6gseNd7BEBfO",
+      "created": 1795947594262,
+      "type": "worktree.resolved",
+      "data": {
+        "projectID": "31cd6d8d93885b5139db732a45d91bdf88880322",
+        "directory": "/workspace",
+        "previous": "global"
+      },
+      "durable": {
+        "aggregateID": "31cd6d8d93885b5139db732a45d91bdf88880322",
+        "seq": 0,
+        "version": 1
+      }
+    }
+  },
+  {
+    "receivedAt": 1795947594268,
+    "event": {
+      "id": "evt_226d18219001lMTMgjvrRZiYxi",
+      "created": 1795947594265,
+      "type": "project.updated",
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {
+        "id": "31cd6d8d93885b5139db732a45d91bdf88880322",
+        "canonical": "/workspace",
+        "vcs": "git",
+        "time": {
+          "created": 1795947594260,
+          "updated": 1795947594260,
+          "active": 1795947594265
+        },
+        "sandboxes": []
+      }
+    }
+  },
+  {
+    "receivedAt": 1795947594707,
+    "event": {
+      "id": "evt_226d183ca001TscJtC5gpnD6V6",
+      "created": 1795947594698,
+      "type": "session.created",
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {
+        "sessionID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+        "slug": "misty-river",
+        "version": "2.4.2",
+        "projectID": "31cd6d8d93885b5139db732a45d91bdf88880322",
+        "location": {
+          "directory": "/workspace"
+        },
+        "subpath": "",
+        "title": "probe",
+        "permissions": [
+          {
+            "action": "shell",
+            "resource": "*",
+            "effect": "deny"
+          },
+          {
+            "action": "external_directory",
+            "resource": "*",
+            "effect": "deny"
+          }
+        ]
+      },
+      "durable": {
+        "aggregateID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+        "seq": 0,
+        "version": 1
+      }
+    }
+  },
+  {
+    "receivedAt": 1795947594734,
+    "event": {
+      "id": "evt_226d183ea001TNbcdlLjTC1SZy",
+      "created": 1795947594730,
+      "type": "session.agent.selected",
+      "data": {
+        "sessionID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+        "agent": "build"
+      },
+      "durable": {
+        "aggregateID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+        "seq": 1,
+        "version": 1
+      }
+    }
+  },
+  {
+    "receivedAt": 1795947594743,
+    "event": {
+      "id": "evt_226d183f0001fO5v29pXMn9AFn",
+      "created": 1795947594736,
+      "type": "session.model.selected",
+      "data": {
+        "sessionID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+        "model": {
+          "id": "claude-haiku-4-5",
+          "providerID": "anthropic"
+        }
+      },
+      "durable": {
+        "aggregateID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+        "seq": 2,
+        "version": 1
+      }
+    }
+  },
+  {
+    "receivedAt": 1795947594779,
+    "event": {
+      "id": "evt_226d18409001uDWRiAPP9W0Tra",
+      "created": 1795947594761,
+      "type": "integration.updated",
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {}
+    }
+  },
+  {
+    "receivedAt": 1795947594779,
+    "event": {
+      "id": "evt_226d18410001dXdF6XT5uotVXK",
+      "created": 1795947594768,
+      "type": "provider.updated",
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {}
+    }
+  },
+  {
+    "receivedAt": 1795947594779,
+    "event": {
+      "id": "evt_226d18414001jc0bqINgcoAzxf",
+      "created": 1795947594772,
+      "type": "model.updated",
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {}
+    }
+  },
+  {
+    "receivedAt": 1795947594843,
+    "event": {
+      "id": "evt_226d18423001cUDYex4eOXbNJx",
+      "created": 1795947594787,
+      "type": "vcs.branch.updated",
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {
+        "branch": "master"
+      }
+    }
+  },
+  {
+    "receivedAt": 1795947594843,
+    "event": {
+      "id": "evt_226d18423002qJecLA5c1DLpYE",
+      "created": 1795947594787,
+      "type": "agent.updated",
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {}
+    }
+  },
+  {
+    "receivedAt": 1795947594843,
+    "event": {
+      "id": "evt_226d18424001qlpWUUKsaZ24fu",
+      "created": 1795947594788,
+      "type": "command.updated",
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {}
+    }
+  },
+  {
+    "receivedAt": 1795947594843,
+    "event": {
+      "id": "evt_226d18424002fGaXHp7lxedM50",
+      "created": 1795947594788,
+      "type": "skill.updated",
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {}
+    }
+  },
+  {
+    "receivedAt": 1795947594843,
+    "event": {
+      "id": "evt_226d18441001ApdgqstftOWF5v",
+      "created": 1795947594817,
+      "type": "artifact.updated",
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {}
+    }
+  },
+  {
+    "receivedAt": 1795947594843,
+    "event": {
+      "id": "evt_226d18459001VSZAJYB7hkzwbN",
+      "created": 1795947594841,
+      "type": "websearch.updated",
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {}
+    }
+  },
+  {
+    "receivedAt": 1795947594843,
+    "event": {
+      "id": "evt_226d18459003aYp22YHq9kpfY2",
+      "created": 1795947594841,
+      "type": "reference.updated",
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {}
+    }
+  },
+  {
+    "receivedAt": 1795947594887,
+    "event": {
+      "id": "evt_226d18485001PGnb02xGLcJZa0",
+      "created": 1795947594885,
+      "type": "plugin.updated",
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {}
+    }
+  },
+  {
+    "receivedAt": 1795947594962,
+    "event": {
+      "id": "evt_226d184cf001O5g5t3kp47Dvzk",
+      "created": 1795947594959,
+      "type": "shell.created",
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {
+        "info": {
+          "id": "sh_226d18487001cdx2QxnCQvnfU6",
+          "status": "running",
+          "command": "echo probe-direct-shell; id -u; cat /etc/hostname; ls / | head -3",
+          "cwd": "/workspace",
+          "shell": "/usr/bin/bash",
+          "file": "/home/agent/.local/share/opencode/shell/31cd6d8d93885b5139db732a45d91bdf88880322/sh_226d18487001cdx2QxnCQvnfU6.out",
+          "metadata": {
+            "sessionID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+            "background": true
+          },
+          "time": {
+            "started": 1795947594957
+          },
+          "pid": 42
+        }
+      }
+    }
+  },
+  {
+    "receivedAt": 1795947594962,
+    "event": {
+      "id": "evt_226d184cf002zqMU6jZODqSq7s",
+      "created": 1795947594959,
+      "type": "session.shell.started",
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {
+        "sessionID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+        "shell": {
+          "id": "sh_226d18487001cdx2QxnCQvnfU6",
+          "status": "running",
+          "command": "echo probe-direct-shell; id -u; cat /etc/hostname; ls / | head -3",
+          "cwd": "/workspace",
+          "shell": "/usr/bin/bash",
+          "file": "/home/agent/.local/share/opencode/shell/31cd6d8d93885b5139db732a45d91bdf88880322/sh_226d18487001cdx2QxnCQvnfU6.out",
+          "metadata": {
+            "sessionID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+            "background": true
+          },
+          "time": {
+            "started": 1795947594957
+          },
+          "pid": 42
+        }
+      },
+      "durable": {
+        "aggregateID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+        "seq": 3,
+        "version": 1
+      }
+    }
+  },
+  {
+    "receivedAt": 1795947594964,
+    "event": {
+      "id": "evt_226d184d3001lAdWauFkhz68wC",
+      "created": 1795947594963,
+      "type": "shell.exited",
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {
+        "id": "sh_226d18487001cdx2QxnCQvnfU6",
+        "exit": 0,
+        "status": "exited"
+      }
+    }
+  },
+  {
+    "receivedAt": 1795947594969,
+    "event": {
+      "id": "evt_226d184d4001g8K43YtBP5oDrD",
+      "created": 1795947594964,
+      "type": "session.shell.ended",
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {
+        "sessionID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+        "shell": {
+          "id": "sh_226d18487001cdx2QxnCQvnfU6",
+          "status": "exited",
+          "command": "echo probe-direct-shell; id -u; cat /etc/hostname; ls / | head -3",
+          "cwd": "/workspace",
+          "shell": "/usr/bin/bash",
+          "file": "/home/agent/.local/share/opencode/shell/31cd6d8d93885b5139db732a45d91bdf88880322/sh_226d18487001cdx2QxnCQvnfU6.out",
+          "metadata": {
+            "sessionID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+            "background": true
+          },
+          "time": {
+            "started": 1795947594957,
+            "completed": 1795947594962
+          },
+          "pid": 42,
+          "exit": 0
+        },
+        "output": {
+          "output": "probe-direct-shell\n1000\n0df97f538d6d\nbin\nboot\ndev\n",
+          "cursor": 50,
+          "size": 50,
+          "truncated": false
+        }
+      },
+      "durable": {
+        "aggregateID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+        "seq": 4,
+        "version": 1
+      }
+    }
+  },
+  {
+    "receivedAt": 1795947594969,
+    "event": {
+      "id": "evt_226d184d7001XX3kSm6GglYbD8",
+      "created": 1795947594967,
+      "type": "session.inbox.enqueued",
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {
+        "inboxID": "msg_226d184d6001iymNiR6MrkGriC",
+        "sessionID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+        "item": {
+          "type": "synthetic",
+          "delivery": "steer",
+          "payload": {
+            "text": "The following shell command was executed by the user:\n<background-result kind=\"shell\" id=\"sh_226d18487001cdx2QxnCQvnfU6\" state=\"completed\" command=\"echo probe-direct-shell; id -u; cat /etc/hostname; ls / | head -3\">\nprobe-direct-shell\n1000\n0df97f538d6d\nbin\nboot\ndev\n\n</background-result>",
+            "metadata": {
+              "source": "shell",
+              "shellID": "sh_226d18487001cdx2QxnCQvnfU6",
+              "state": "completed",
+              "truncated": false,
+              "exit": 0
+            }
+          }
+        }
+      },
+      "durable": {
+        "aggregateID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+        "seq": 5,
+        "version": 1
+      }
+    }
+  },
+  {
+    "receivedAt": 1795947595675,
+    "event": {
+      "id": "evt_226d18619001JkCOqbsRhlLwWT",
+      "created": 1795947595289,
+      "type": "models-dev.refreshed",
+      "data": {}
+    }
+  },
+  {
+    "receivedAt": 1795947595675,
+    "event": {
+      "id": "evt_226d1874b0012sPrcmDLvLiFRI",
+      "created": 1795947595595,
+      "type": "integration.updated",
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {}
+    }
+  },
+  {
+    "receivedAt": 1795947595675,
+    "event": {
+      "id": "evt_226d1878b001u1LGnD0tyE5rT1",
+      "created": 1795947595659,
+      "type": "provider.updated",
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {}
+    }
+  },
+  {
+    "receivedAt": 1795947595675,
+    "event": {
+      "id": "evt_226d1878e001C47D9x3pj1yR0K",
+      "created": 1795947595662,
+      "type": "model.updated",
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {}
+    }
+  },
+  {
+    "receivedAt": 1795947595675,
+    "event": {
+      "id": "evt_226d18795001uNpNotOOhjg16N",
+      "created": 1795947595669,
+      "type": "provider.updated",
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {}
+    }
+  },
+  {
+    "receivedAt": 1795947595675,
+    "event": {
+      "id": "evt_226d18797001HJ2MwFAJSu4bR6",
+      "created": 1795947595671,
+      "type": "model.updated",
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {}
+    }
+  },
+  {
+    "receivedAt": 1795947595693,
+    "event": {
+      "id": "evt_226d187aa001HQ8eXVdY6EM8lT",
+      "created": 1795947595690,
+      "type": "shell.created",
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {
+        "info": {
+          "id": "sh_226d187a6001YApl6EyZk6e9Jl",
+          "status": "running",
+          "command": "echo password_bytes=$(printenv OPENCODE_PASSWORD | wc -c)",
+          "cwd": "/workspace",
+          "shell": "/usr/bin/bash",
+          "file": "/home/agent/.local/share/opencode/shell/31cd6d8d93885b5139db732a45d91bdf88880322/sh_226d187a6001YApl6EyZk6e9Jl.out",
+          "metadata": {
+            "sessionID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+            "background": true
+          },
+          "time": {
+            "started": 1795947595688
+          },
+          "pid": 53
+        }
+      }
+    }
+  },
+  {
+    "receivedAt": 1795947595693,
+    "event": {
+      "id": "evt_226d187aa002i2ehHMPro4Eza7",
+      "created": 1795947595690,
+      "type": "session.shell.started",
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {
+        "sessionID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+        "shell": {
+          "id": "sh_226d187a6001YApl6EyZk6e9Jl",
+          "status": "running",
+          "command": "echo password_bytes=$(printenv OPENCODE_PASSWORD | wc -c)",
+          "cwd": "/workspace",
+          "shell": "/usr/bin/bash",
+          "file": "/home/agent/.local/share/opencode/shell/31cd6d8d93885b5139db732a45d91bdf88880322/sh_226d187a6001YApl6EyZk6e9Jl.out",
+          "metadata": {
+            "sessionID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+            "background": true
+          },
+          "time": {
+            "started": 1795947595688
+          },
+          "pid": 53
+        }
+      },
+      "durable": {
+        "aggregateID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+        "seq": 6,
+        "version": 1
+      }
+    }
+  },
+  {
+    "receivedAt": 1795947595693,
+    "event": {
+      "id": "evt_226d187ad001TeHO6VkfstHqvy",
+      "created": 1795947595693,
+      "type": "shell.exited",
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {
+        "id": "sh_226d187a6001YApl6EyZk6e9Jl",
+        "exit": 0,
+        "status": "exited"
+      }
+    }
+  },
+  {
+    "receivedAt": 1795947595698,
+    "event": {
+      "id": "evt_226d187ae001SHOYG6ED4chLQ7",
+      "created": 1795947595694,
+      "type": "session.shell.ended",
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {
+        "sessionID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+        "shell": {
+          "id": "sh_226d187a6001YApl6EyZk6e9Jl",
+          "status": "exited",
+          "command": "echo password_bytes=$(printenv OPENCODE_PASSWORD | wc -c)",
+          "cwd": "/workspace",
+          "shell": "/usr/bin/bash",
+          "file": "/home/agent/.local/share/opencode/shell/31cd6d8d93885b5139db732a45d91bdf88880322/sh_226d187a6001YApl6EyZk6e9Jl.out",
+          "metadata": {
+            "sessionID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+            "background": true
+          },
+          "time": {
+            "started": 1795947595688,
+            "completed": 1795947595692
+          },
+          "pid": 53,
+          "exit": 0
+        },
+        "output": {
+          "output": "password_bytes=49\n",
+          "cursor": 18,
+          "size": 18,
+          "truncated": false
+        }
+      },
+      "durable": {
+        "aggregateID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+        "seq": 7,
+        "version": 1
+      }
+    }
+  },
+  {
+    "receivedAt": 1795947595698,
+    "event": {
+      "id": "evt_226d187b0002tk05KYeCQHmjFQ",
+      "created": 1795947595696,
+      "type": "session.inbox.enqueued",
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {
+        "inboxID": "msg_226d187b0001zH4C1NN7hM4TM9",
+        "sessionID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+        "item": {
+          "type": "synthetic",
+          "delivery": "steer",
+          "payload": {
+            "text": "The following shell command was executed by the user:\n<background-result kind=\"shell\" id=\"sh_226d187a6001YApl6EyZk6e9Jl\" state=\"completed\" command=\"echo password_bytes=$(printenv OPENCODE_PASSWORD | wc -c)\">\npassword_bytes=49\n\n</background-result>",
+            "metadata": {
+              "source": "shell",
+              "shellID": "sh_226d187a6001YApl6EyZk6e9Jl",
+              "state": "completed",
+              "truncated": false,
+              "exit": 0
+            }
+          }
+        }
+      },
+      "durable": {
+        "aggregateID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+        "seq": 8,
+        "version": 1
+      }
+    }
+  },
+  {
+    "receivedAt": 1795947595913,
+    "event": {
+      "id": "evt_226d18887001fjfmKMIVYavqEj",
+      "created": 1795947595911,
+      "type": "shell.created",
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {
+        "info": {
+          "id": "sh_226d18883001DCKLjBtOu4g86K",
+          "status": "running",
+          "command": "echo password_bytes=$(printenv OPENCODE_PASSWORD | wc -c) proc1_has_password=$(tr '\\0' '\\n' < /proc/1/environ | grep -c '^OPENCODE_PASSWORD=')",
+          "cwd": "/workspace",
+          "shell": "/usr/bin/bash",
+          "file": "/home/agent/.local/share/opencode/shell/31cd6d8d93885b5139db732a45d91bdf88880322/sh_226d18883001DCKLjBtOu4g86K.out",
+          "metadata": {
+            "sessionID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+            "background": true
+          },
+          "time": {
+            "started": 1795947595909
+          },
+          "pid": 63
+        }
+      }
+    }
+  },
+  {
+    "receivedAt": 1795947595913,
+    "event": {
+      "id": "evt_226d1888700211Jc8aABjjiRmu",
+      "created": 1795947595911,
+      "type": "session.shell.started",
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {
+        "sessionID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+        "shell": {
+          "id": "sh_226d18883001DCKLjBtOu4g86K",
+          "status": "running",
+          "command": "echo password_bytes=$(printenv OPENCODE_PASSWORD | wc -c) proc1_has_password=$(tr '\\0' '\\n' < /proc/1/environ | grep -c '^OPENCODE_PASSWORD=')",
+          "cwd": "/workspace",
+          "shell": "/usr/bin/bash",
+          "file": "/home/agent/.local/share/opencode/shell/31cd6d8d93885b5139db732a45d91bdf88880322/sh_226d18883001DCKLjBtOu4g86K.out",
+          "metadata": {
+            "sessionID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+            "background": true
+          },
+          "time": {
+            "started": 1795947595909
+          },
+          "pid": 63
+        }
+      },
+      "durable": {
+        "aggregateID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+        "seq": 9,
+        "version": 1
+      }
+    }
+  },
+  {
+    "receivedAt": 1795947595915,
+    "event": {
+      "id": "evt_226d1888b001wW3J6XNH6ezOE5",
+      "created": 1795947595915,
+      "type": "shell.exited",
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {
+        "id": "sh_226d18883001DCKLjBtOu4g86K",
+        "exit": 0,
+        "status": "exited"
+      }
+    }
+  },
+  {
+    "receivedAt": 1795947595920,
+    "event": {
+      "id": "evt_226d1888c001BX3WCCisnmq4qC",
+      "created": 1795947595916,
+      "type": "session.shell.ended",
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {
+        "sessionID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+        "shell": {
+          "id": "sh_226d18883001DCKLjBtOu4g86K",
+          "status": "exited",
+          "command": "echo password_bytes=$(printenv OPENCODE_PASSWORD | wc -c) proc1_has_password=$(tr '\\0' '\\n' < /proc/1/environ | grep -c '^OPENCODE_PASSWORD=')",
+          "cwd": "/workspace",
+          "shell": "/usr/bin/bash",
+          "file": "/home/agent/.local/share/opencode/shell/31cd6d8d93885b5139db732a45d91bdf88880322/sh_226d18883001DCKLjBtOu4g86K.out",
+          "metadata": {
+            "sessionID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+            "background": true
+          },
+          "time": {
+            "started": 1795947595909,
+            "completed": 1795947595914
+          },
+          "pid": 63,
+          "exit": 0
+        },
+        "output": {
+          "output": "password_bytes=0 proc1_has_password=1\n",
+          "cursor": 38,
+          "size": 38,
+          "truncated": false
+        }
+      },
+      "durable": {
+        "aggregateID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+        "seq": 10,
+        "version": 1
+      }
+    }
+  },
+  {
+    "receivedAt": 1795947595920,
+    "event": {
+      "id": "evt_226d1888e0025R40YkZ2QenuOv",
+      "created": 1795947595918,
+      "type": "session.inbox.enqueued",
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {
+        "inboxID": "msg_226d1888e001lS0BsHwknTbuTq",
+        "sessionID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+        "item": {
+          "type": "synthetic",
+          "delivery": "steer",
+          "payload": {
+            "text": "The following shell command was executed by the user:\n<background-result kind=\"shell\" id=\"sh_226d18883001DCKLjBtOu4g86K\" state=\"completed\" command=\"echo password_bytes=$(printenv OPENCODE_PASSWORD | wc -c) proc1_has_password=$(tr '\\0' '\\n' < /proc/1/environ | grep -c '^OPENCODE_PASSWORD=')\">\npassword_bytes=0 proc1_has_password=1\n\n</background-result>",
+            "metadata": {
+              "source": "shell",
+              "shellID": "sh_226d18883001DCKLjBtOu4g86K",
+              "state": "completed",
+              "truncated": false,
+              "exit": 0
+            }
+          }
+        }
+      },
+      "durable": {
+        "aggregateID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+        "seq": 11,
+        "version": 1
+      }
+    }
+  },
+  {
+    "receivedAt": 1795947596146,
+    "event": {
+      "id": "evt_226d18970002TAaDmbLa9jjdoJ",
+      "created": 1795947596144,
+      "type": "permission.asked",
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {
+        "id": "per_226d18970001QmHuHw7fiHPswM",
+        "sessionID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+        "action": "read",
+        "resources": [
+          ".env"
+        ]
+      }
+    }
+  },
+  {
+    "receivedAt": 1795947596353,
+    "event": {
+      "id": "evt_226d18a3f001syzxjtHGKQ1MPp",
+      "created": 1795947596351,
+      "type": "permission.replied",
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {
+        "sessionID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+        "requestID": "per_226d18970001QmHuHw7fiHPswM",
+        "reply": "reject"
+      }
+    }
+  },
+  {
+    "receivedAt": 1795947597570,
+    "event": {
+      "id": "evt_226d18eff001ArhSqNS7RIVdqn",
+      "created": 1795947597567,
+      "type": "session.agent.selected",
+      "data": {
+        "sessionID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+        "agent": "plan",
+        "previous": "build"
+      },
+      "durable": {
+        "aggregateID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+        "seq": 12,
+        "version": 1
+      }
+    }
+  }
+]

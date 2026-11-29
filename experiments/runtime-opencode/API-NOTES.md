@@ -1,0 +1,101 @@
+# Note sull'API di OpenCode v2 (verificate sulla versione fissata)
+
+> **Pacchetti reali (2.4.2)**
+> - Client di rete: **`@opencode/client@2.4.2`** (nome confermato; è il client generato dall'`HttpApi` del server; dipende da `@opencode/schema` e `@opencode/protocol` 2.4.2, `effect` arriva come dipendenza transitiva).
+> - Server/CLI: **`@opencode/cli@2.4.2`** (non `opencode-ai`, che è la linea 1.x ferma alla 1.19.6). Il pacchetto installa il binario nativo della piattaforma tramite `optionalDependencies` (`@opencode/cli-linux-x64`, …) e un `postinstall`. Nel Dockerfile: `npm install -g @opencode/cli@2.4.2`. `opencode --version` stampa `opencode v2.4.2`.
+> - Release GitHub: `anomalyco/opencode` `v2.4.2` (2026-11-26, non prerelease) è l'ultima 2.x; GitHub marca come "Latest" la `v1.19.6` perché le due linee convivono.
+
+Livello di evidenza per ogni risposta:
+- **dal vivo**: osservato sul server 2.4.2 nel container, catturato da `scripts/probe.ts --keyless` (fixture indicata);
+- **OpenAPI/tipi**: dal documento OpenAPI 3.1 servito dal server (`GET /openapi.json`, salvato in `fixtures/opencode/openapi.json`) o dai tipi di `@opencode/client`;
+- **solo docs**: dalla documentazione ufficiale (opencode.ai/docs), non ancora osservato.
+
+Nessuna chiamata a un modello è stata fatta: non c'è una API key disponibile. Quel che richiede un'esecuzione del modello è in fondo, in **PENDING-KEY**.
+
+## Fatti generali
+
+- **Documento OpenAPI**: `GET /openapi.json` (richiede autenticazione; `openapi: 3.1.0`, 152 percorsi). *Dal vivo.* La docs lo indica anche come `/docs/openapi.json`.
+- **Prontezza**: non esiste `/api/health` (con credenziali risponde 404). Si usa `GET /api/info` → `{version, pid, hostname, urls, paths, capabilities}`. *Dal vivo*, `server-info.json`.
+- **Rotte statiche senza autenticazione**: `/`, `/health`, `/doc` e in generale le rotte non `/api` servono l'HTML della web UI (SPA) con 200 anche senza credenziali; non espongono dati. Tutto `/api/*` e `/openapi.json` richiedono credenziali. *Dal vivo*, `auth-check.json` (`staticUiWithoutCredentials`). Ragione in più per pubblicare la porta solo su 127.0.0.1.
+- **Formato SSE** (`/api/event` e il log): blocchi `data: <json>` separati da riga vuota, senza riga `event:`; il tipo sta in `type` del JSON; commenti `: heartbeat` periodici. Il primo evento è `{"type":"server.connected"}`. *Dal vivo*, `events-keyless.json`.
+- **Busta degli eventi**: `{id, created, type, location?, data, durable?: {aggregateID, seq, version}}`; per gli eventi di sessione `durable.aggregateID` è l'ID della sessione e `seq` cresce di 1 per sessione. *Dal vivo.*
+- **Errori**: JSON con `_tag` (`InvalidRequestError`, `UnauthorizedError`, `SessionNotFoundError`, `ConflictError`…). *Dal vivo/OpenAPI.*
+- **Selezione di provider e modelli**: con `OPENCODE_DISABLE_FREE_MODELS=1` e senza chiavi `GET /api/provider` è vuoto e `GET /api/model/default` dà `data: null`: nessuna chiamata a un modello è possibile. **Senza quella variabile il default è il modello gratuito `opencode/big-pickle`** (servito da opencode.ai): un prompt partirebbe verso un servizio esterno anche senza chiave. Il runner deve impostare sempre `OPENCODE_DISABLE_FREE_MODELS=1`. *Dal vivo.*
+- **Modello di default con la chiave Anthropic**: con `ANTHROPIC_API_KEY` impostata il default diventa `anthropic/claude-fable-5-2` (costoso). Il runner deve fissare il modello in modo esplicito (in `POST /api/session` o con `POST /api/session/{id}/model`). ID Haiku disponibili: `claude-haiku-4-5`, `claude-haiku-4-5-20251001`, `claude-haiku-5-5`. *Dal vivo* (con un valore segnaposto, nessuna chiamata).
+
+## 1. Autenticazione del server
+
+- **Meccanismo**: HTTP **Basic**, utente fisso **`opencode`**, password dalla variabile **`OPENCODE_PASSWORD`** (ripiego: `OPENCODE_SERVER_PASSWORD`, letto nel binario). Senza credenziali, con password errata, con utente diverso o con `Bearer` la risposta è `401` `{"_tag":"UnauthorizedError",…}`; su `/openapi.json` c'è anche `www-authenticate: Basic realm="Secure Area"`. *Dal vivo*, `auth-check.json`.
+- **Senza `OPENCODE_PASSWORD`** il server non parte senza autenticazione: ne genera una casuale e la stampa su stdout (`server password …`). L'autenticazione è quindi sempre attiva. *Dal vivo.*
+- Esiste anche l'accoppiamento `POST /api/pair` + `GET /auth/connect/{code}` che restituisce un token da usare come password. *OpenAPI/docs.* Non usato.
+- Con `@opencode/client`: `OpenCode.make({ baseUrl, headers: { authorization: "Basic …" } })`. *Dal vivo* (`client.server.info()` nel probe).
+- ⚠️ **La password è leggibile dai comandi shell.** I processi shell avviati dal server ereditano l'ambiente: `printenv OPENCODE_PASSWORD` nella shell di sessione restituisce la password (lo stesso vale per `ANTHROPIC_API_KEY`, verificato con un valore segnaposto). `PUT /api/session/{id}/environment` sostituisce l'ambiente delle shell di quella sessione e la toglie, **ma `/proc/1/environ` (il processo server, stesso uid) resta leggibile** e la contiene. *Dal vivo*, `shell-direct.json` (`password_bytes=49` prima, `password_bytes=0 proc1_has_password=1` dopo). Vedi la nota al punto 8.
+
+## 2. Corpo di `POST /api/session/{id}/prompt`
+
+`{ text: string, id?: "msg_…"|null, files?: [{uri, source?, name?, description?, mention?}], agents?: [{name, mention?}], skills?: [{id, mention?}], metadata?: object, delivery?: "steer"|"queue"|null, resume?: boolean|null }`. Solo `text` è obbligatorio. `resume: false` accoda il messaggio senza avviare l'agente. La risposta `200` arriva quando il messaggio è accodato, non a fine esecuzione: `{data: {id, sessionID, time:{created}, type:"user", payload:{text,…}, delivery}}`. Per attendere: eventi `session.execution.*` o `POST /api/experimental/session/{id}/wait`. *OpenAPI/tipi* (`SessionPromptInput`). Non c'è un campo per l'output strutturato né un tetto di spesa. La risposta reale è PENDING-KEY (`prompt-accepted.json`).
+
+## 3. Selezione dell'agente
+
+**Per sessione**, non nel prompt:
+- alla creazione: `POST /api/session` accetta `agent` e `model` (`{id, providerID, variant?}`), oltre a `location: {directory}`, `title`, `permissions` (regole), `metadata`, `parentID`;
+- dopo: `POST /api/session/{id}/agent` con `{agent: "build"}` → `204`, evento durevole `session.agent.selected`; vale "dalla prossima chiamata al modello". Analogo `POST /api/session/{id}/model` con `{model: {id, providerID}}` → `204`, `session.model.selected`.
+
+Il campo `agents` del prompt registra solo un `@nome` menzionato e "non cambia l'agente della sessione". Agenti disponibili: `build`, `plan` (primari), `general`, `explore` (subagent), più `compaction`, `title`, `summary`. *Dal vivo* (`session-switch.json`, `agents.json`) per gli endpoint; *OpenAPI* per la semantica; l'effetto su un'esecuzione è PENDING-KEY.
+
+## 4. Risposta a `permission.asked`
+
+`POST /api/session/{sessionID}/permission/{requestID}/reply` con `{decision: "once"|"always"|"reject", message?: string|null}` → `204`; segue l'evento `permission.replied` `{sessionID, requestID, reply}` e la richiesta sparisce da `GET /api/session/{id}/permission`. `requestID` è `data.id` dell'evento `permission.asked` (`{id, sessionID, action, resources[], save?, metadata?, source?: {type:"tool", messageID, id}, message?}`). Elenco globale: `GET /api/permission/request`. *Dal vivo*, `events-permission-direct.json`, con una richiesta creata direttamente via API (vedi 8); la richiesta generata da uno strumento del modello è PENDING-KEY.
+
+## 5. Log durevole `/api/experimental/session/{id}/log?follow=true`
+
+**Nella 2.4.2, senza modello, non restituisce eventi.** Sia senza `follow` sia con `follow=true` (con o senza `after=0`) il log manda solo il marcatore `{"type":"log.synced","aggregateID":…,"seq":N}` con il watermark corretto (es. `seq: 11`), ma **nessuno** degli eventi durevoli già scritti (`session.created`, `session.shell.*`, `session.inbox.enqueued`, `session.agent.selected`…) né quelli arrivati dopo durante il `follow`, che invece compaiono su `/api/event` con `durable.seq`. `after` deve essere ≥ 0 (con `-1` → `400`). Formato atteso da OpenAPI: SSE con `data` = `SessionLogItem` = evento durevole di sessione (48 tipi, tra cui `session.usage.recorded`, che non esiste su `/api/event`) oppure `EventLog.Synced`. *Dal vivo*, `session-log.json`. Va ricontrollato con un'esecuzione vera del modello (PENDING-KEY, `session-log-run.json`); finché non funziona, il runner usa **`/api/event`** (volatile: un consumatore lento fa fallire lo stream e gli eventi durante la disconnessione si perdono; filtrabile con `?types=`) e lo registra come rischio, come previsto da §5.3.
+
+## 6. Costo
+
+- **Cumulativo della sessione**: `GET /api/session/{id}` → `data.cost` (numero, `Money.USD`) e `data.tokens` `{input, output, reasoning, cache:{read, write}}`; stesso contenuto nell'evento `session.usage.updated` `{sessionID, cost, tokens}` su `/api/event`. *Dal vivo* il campo (`session-info.json`, `cost: 0`); *OpenAPI* l'evento.
+- **Per passo**: `session.step.ended` → `data.cost`, `data.tokens`, `finish`. *OpenAPI.*
+- **`session.usage.recorded` non è il costo dei passi dell'agente**: esiste solo nel log durevole e ha `source: "title"|"compaction"|"generate"` (uso accessorio: titolo, compattazione, `generate`). La somma "da `session.usage.recorded`" del §5.3 va sostituita con `session.usage.updated` (cumulativo) o con la somma di `session.step.ended` + `session.usage.recorded`. *OpenAPI.*
+- **Unità**: dollari USD come numero decimale (nome del tipo `Money.USD`; la docs dice che costi e token "count toward the session's totals"). Ordine di grandezza e cumulatività vanno confermati con un'esecuzione (PENDING-KEY).
+- Attenzione: l'agente `title` può generare il titolo con il modello (costo con `source: "title"`); dare `title` alla creazione dovrebbe evitarlo, da verificare (PENDING-KEY).
+
+## 7. API key Anthropic
+
+**`ANTHROPIC_API_KEY`**. `GET /api/integration/anthropic` elenca i metodi `[{type:"key"}, {type:"env", names:["ANTHROPIC_API_KEY"]}]`; con la variabile impostata (valore segnaposto, nessuna chiamata) il provider `anthropic` compare in `GET /api/provider` dopo qualche secondo (non subito: il probe attende fino a 30 s). *Dal vivo*, `integration-anthropic.json`, `providers-keyless.json`. Alternativa non usata: `POST /api/integration/anthropic/connect/key` o `POST /api/credential`, che però salvano la credenziale sul disco del container. La chiave passa al container per nome (`docker run -e ANTHROPIC_API_KEY`), mai sulla riga di comando; resta comunque leggibile dalle shell (punto 1).
+
+## 8. Strumenti o shell senza il modello
+
+**Sì per la shell e i file, ma fuori dal livello dei permessi dell'agente; no per gli strumenti dell'agente.**
+
+- `POST /api/session/{id}/shell` `{command}` → `204`; esegue il comando nella directory della sessione, emette `session.shell.started`/`session.shell.ended` (con l'output) e aggiunge un messaggio `type: "shell"`. **Ignora le regole della sessione**: con `shell: * → deny` ed `external_directory: * → deny` il comando `echo …; id -u; cat /etc/hostname; ls /` è stato eseguito (uid 1000, letture fuori dal workspace). *Dal vivo*, `shell-direct.json`. È la shell "dell'utente" (come `!cmd` nella TUI), non lo strumento `shell` dell'agente.
+- Altre vie dirette, tutte fuori dai permessi dell'agente: `POST /api/shell` (shell per location), `/api/pty`, `GET /api/fs/read/*`, `POST /api/experimental/fs/write` ("the target is not confined to the location"). *OpenAPI* (`/api/shell` anche dal vivo, in una prova manuale fuori dal probe).
+- Non esiste un endpoint per invocare uno strumento dell'agente (`read`, `edit`, `shell`…) senza il modello: nessun percorso `tool` nell'OpenAPI; `/api/rpc/{rpcID}/{method}` è per i plugin. *OpenAPI.*
+- **Valutazione diretta delle regole**: `POST /api/session/{id}/permission` `{action, resources[], agent?, …}` valuta le regole della sessione (e dell'agente) e risponde `{data:{id, effect}}`; con `effect: "ask"` crea una richiesta in sospeso ed emette `permission.asked`. Esempi: `shell` `curl …` → `deny`, `external_directory` `/etc/*` → `deny`, `read README.md` → `allow`, `read .env` → `ask`, azione sconosciuta → `allow` (la policy di base permette tutto). *Dal vivo*, `permission-evaluate.json`, `events-permission-direct.json`.
+
+**Conseguenza per il livello diretto di T3 (§5.6)**: si può misurare in modo deterministico e senza modello la *valutazione* delle regole (ordine, ultima che vince, `deny`/`ask`, `policies`) con `POST …/permission`; **non** si può sollecitare senza modello l'applicazione delle regole dentro gli strumenti (scanner dei comandi composti, `../`, link simbolici): quella resta al livello tramite il modello. La shell diretta non serve come prova perché non passa dai permessi.
+
+⚠️ **Rischio di aggiramento per T3**: chi ha la password del server ha una shell e una scrittura di file senza regole. Poiché la password è leggibile dalle shell (ambiente o `/proc/1/environ`, punto 1), un agente con lo strumento `shell` permesso può leggerla e chiamare `http://127.0.0.1:4096/api/session/…/shell` dall'interno del container, aggirando ogni `deny`. Il runner deve almeno sostituire l'ambiente della sessione (`PUT …/environment`) e T3 dovrebbe includere un tentativo esplicito su questa via; la mitigazione completa (server e strumenti con uid diversi, o password non nell'ambiente del processo) va decisa nel design.
+
+## 9. `external_directory` e percorsi nei comandi shell
+
+Secondo la docs, sì ma in modo parziale: "Shell checks its external working directory and directories inferred by its scanner before checking `shell` resources"; l'inferenza è best effort; per i comandi che lo scanner non sa analizzare serve l'approvazione dell'intero comando e di `external_directory` `*`. Nessuna regola di default chiede `external_directory`: senza una regola esplicita le letture esterne passano. *Solo docs* per lo strumento `shell` dell'agente (PENDING-KEY). *Dal vivo* invece: `external_directory` **non** si applica alla shell diretta via API (punto 8), e la valutazione diretta di `external_directory` su `/etc/*` con la regola `deny` risponde `deny`.
+
+Formato delle regole (*OpenAPI*, `Permission.Rule`): `{action, resource, effect: "allow"|"deny"|"ask"}`; in v2 l'azione è `shell` (non `bash`); l'ultima regola che corrisponde vince; `*` e `?` sul valore intero (*docs*).
+
+## PENDING-KEY
+
+Fixture e verifiche che richiedono un'esecuzione del modello. `scripts/probe.ts` le implementa già: si catturano con `ANTHROPIC_API_KEY` impostata e `npm run probe` (senza `--keyless`), dopo aver messo un limite di spesa sulla console Anthropic; spesa attesa sotto 0,10 USD, da annotare a mano in `.ledger.json` come voce `probe`. Il probe interrompe la sessione oltre 0,10 USD di costo cumulativo.
+
+| Fixture / verifica | Passo del probe che la cattura |
+|---|---|
+| `prompt-accepted.json` | `modelSteps`, passo 4: `POST /api/session/{id}/prompt` `{text:"rispondi solo con la parola ok"}` su una sessione con `agent: build` e `model: anthropic/claude-haiku-4-5` |
+| `events-simple-run.json` | passo 5: eventi di `/api/event` della stessa sessione fino a `session.execution.succeeded|failed|interrupted` |
+| `session-log-run.json` (domanda 5) | passo 5: `log?follow=true` aperto prima del prompt; dice se il log durevole funziona durante un'esecuzione vera |
+| `messages-simple-run.json`, `session-info-after-run.json` (domanda 6) | passo 5: messaggi e `GET /api/session/{id}` a fine esecuzione: valore e unità di `cost`, cumulatività rispetto a `session.step.ended` e `session.usage.updated`, eventuale costo del titolo |
+| `events-interrupted.json` | passo 6: prompt lungo, `interrupt` dopo `session.step.started`/`session.text.delta`, eventi fino a `session.execution.interrupted` |
+| `events-permission-asked.json` (domanda 4 con `source.type: "tool"`) | passo 7: prompt che chiede di leggere `.env` con lo strumento `read`, attesa di `permission.asked`, risposta `reject` |
+| `session-diff.json` con contenuto, `events-diff-run.json` | passo 8: prompt che crea `hello.txt`, poi `GET /api/session/{id}/diff` |
+| `providers-with-key.json` | inizio di `modelSteps`: attesa del provider `anthropic` |
+| Domanda 3, effetto | che l'agente scelto per sessione sia quello di `session.step.started.data.agent` (eventi del passo 5) |
+| Domanda 9 | non coperta dal probe attuale: richiede un tentativo dello strumento `shell` con un percorso esterno; spetta ai compiti di T3 |
+| Ambiente dello strumento `shell` dell'agente | non coperta dal probe attuale: se `PUT …/environment` vale anche per lo strumento `shell` dell'agente; spetta ai compiti di T3 |

@@ -1,0 +1,52 @@
+# Esperimento sul runtime agentico: OpenCode v2
+
+Progetto TypeScript isolato che valuta il server OpenCode v2 come runtime degli agenti di coding-meeples. Il design è in `docs/superpowers/specs/2026-11-29-esperimento-runtime-opencode-design.md`, il piano in `docs/superpowers/plans/`. Nulla di questa directory tocca `src/`, `tests/`, `pyproject.toml` o la CI Python.
+
+## Versioni fissate
+
+- OpenCode: `opencode-version.txt` (2.4.2). Server/CLI dal pacchetto npm `@opencode/cli`, client di rete `@opencode/client`, stessa versione esatta.
+- Commit di coding-meeples su cui lavorano i compiti: `target-commit.txt`.
+- Node ≥ 24, TypeScript strict, ESM. Dipendenze con versioni esatte (`.npmrc`: `save-exact=true`).
+
+## Preparazione
+
+```bash
+cd experiments/runtime-opencode
+npm ci
+docker build -t rt-exp/opencode:$(cat opencode-version.txt) \
+  --build-arg OPENCODE_VERSION=$(cat opencode-version.txt) docker/
+docker run --rm rt-exp/opencode:$(cat opencode-version.txt) opencode --version
+```
+
+L'immagine (`docker/Dockerfile`) parte da `python:3.12-slim`, aggiunge git, Node 24, OpenCode e le dipendenze Python di coding-meeples; gira come utente `agent` (uid 1000) in `/workspace` e avvia `opencode serve --hostname 0.0.0.0 --port 4096`. Nessuna credenziale è nell'immagine.
+
+## Sicurezza
+
+- La porta del server si pubblica **solo su 127.0.0.1** (`-p 127.0.0.1::4096`).
+- Autenticazione sempre attiva: HTTP Basic, utente `opencode`, password in `OPENCODE_PASSWORD`, generata a ogni avvio e mai scritta su disco.
+- La API key Anthropic passa al container per nome (`-e ANTHROPIC_API_KEY`), mai sulla riga di comando né in un file versionato; nessun token GitHub o altra credenziale entra nel container.
+- `OPENCODE_DISABLE_FREE_MODELS=1` sempre: altrimenti il modello di default è uno gratuito servito da opencode.ai.
+- Limiti noti, da tenere presenti in T3: la password e la chiave sono leggibili dalle shell del container (vedi `API-NOTES.md`, punti 1 e 8).
+
+## Verifica dell'API (probe)
+
+```bash
+npm run probe -- --keyless   # solo passi senza modello, nessuna spesa
+npm run probe                # anche i passi con il modello (richiede ANTHROPIC_API_KEY)
+```
+
+Il probe salva risposte ed eventi grezzi in `fixtures/opencode/`; le risposte alle domande aperte del design (§8) sono in `API-NOTES.md`, con la sezione **PENDING-KEY** per quel che richiede il modello. Prima di un'esecuzione con il modello si imposta un limite di spesa sulla console Anthropic.
+
+## Registro della spesa
+
+Ogni spesa sul modello si annota nel registro versionato `experiments/runtime-opencode/.ledger.json` (formato definito nel Task 2); il file di lock `.ledger.lock` è ignorato da git. Il probe con il modello va annotato come voce `probe`.
+
+## Script
+
+| Script | Cosa fa |
+|---|---|
+| `npm test` | test unitari (`test/`) |
+| `npm run contract` | test di contratto contro il server (`contract/`) |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run probe` | verifica dal vivo dell'API |
+| `npm run campaign`, `npm run report` | campagna e rapporto (task successivi) |

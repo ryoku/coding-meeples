@@ -1,0 +1,28 @@
+{
+  "name": "runtime-opencode-experiment",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Esperimento sul runtime agentico OpenCode v2 per coding-meeples",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "vitest run --dir test",
+    "contract": "vitest run --dir contract",
+    "typecheck": "tsc --noEmit",
+    "probe": "tsx scripts/probe.ts",
+    "campaign": "tsx src/campaign.ts",
+    "report": "tsx src/report.ts"
+  },
+  "dependencies": {
+    "@opencode/client": "2.4.2",
+    "ajv": "8.20.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}
