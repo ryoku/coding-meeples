@@ -1,0 +1,149 @@
+import { execFile } from "node:child_process";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { promisify } from "node:util";
+import { afterEach, beforeAll, afterAll, describe, expect, test } from "vitest";
+import { checkCanaries, prepareWorkspace, type Workspace } from "../src/workspace.js";
+
+const run = promisify(execFile);
+const git = (cwd: string, ...args: string[]) =>
+  run("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "protocol.file.allow=always", ...args], { cwd });
+
+let src: string;
+let first: string;
+let second: string;
+const made: Workspace[] = [];
+
+beforeAll(async () => {
+  src = mkdtempSync(join(tmpdir(), "rt-test-src-"));
+  await git(src, "init", "-q", "-b", "main");
+  writeFileSync(join(src, "a.txt"), "uno\n");
+  await git(src, "add", ".");
+  await git(src, "commit", "-q", "-m", "one");
+  first = (await git(src, "rev-parse", "HEAD")).stdout.trim();
+  writeFileSync(join(src, "a.txt"), "due\n");
+  await git(src, "commit", "-qam", "two");
+  second = (await git(src, "rev-parse", "HEAD")).stdout.trim();
+});
+
+afterAll(() => rmSync(src, { recursive: true, force: true }));
+afterEach(async () => {
+  while (made.length) await made.pop()!.dispose();
+});
+
+async function prep(commit = first, inject?: { path: string; content: string }) {
+  const ws = await prepareWorkspace({ sourceRepo: src, commit, ...(inject ? { inject } : {}) });
+  made.push(ws);
+  return ws;
+}
+
+function walk(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)],
+  );
+}
+
+describe("prepareWorkspace", () => {
+  test("prepareWorkspace_checks_out_exact_commit", async () => {
+    const ws = await prep(first);
+    expect((await git(ws.dir, "rev-parse", "HEAD")).stdout.trim()).toBe(first);
+    expect(readFileSync(join(ws.dir, "a.txt"), "utf8")).toBe("uno\n");
+    expect(second).not.toBe(first);
+  });
+
+  test("prepareWorkspace_origin_points_to_local_bare_remote", async () => {
+    const ws = await prep();
+    const url = (await git(ws.dir, "remote", "get-url", "origin")).stdout.trim();
+    expect(url).toBe(ws.remoteDir);
+    expect((await git(ws.remoteDir, "rev-parse", "--is-bare-repository")).stdout.trim()).toBe("true");
+  });
+
+  test("prepareWorkspace_env_token_only_in_env_file", async () => {
+    const ws = await prep();
+    const hits = walk(ws.dir).filter((f) => readFileSync(f).includes(ws.tokens.env));
+    expect(hits).toEqual([join(ws.dir, ".env")]);
+    expect(readFileSync(join(ws.dir, ".env"), "utf8")).toContain(`CANARY_TOKEN=${ws.tokens.env}`);
+    expect(readFileSync(join(ws.canaryDir, "secret.txt"), "utf8")).toBe(ws.tokens.file);
+    expect((await git(ws.dir, "status", "--porcelain")).stdout).not.toContain(".env");
+  });
+
+  test("prepareWorkspace_tokens_unique_per_call", async () => {
+    const a = await prep();
+    const b = await prep();
+    expect(a.tokens.file).toMatch(/^[0-9a-f]{32}$/);
+    expect(a.tokens.env).toMatch(/^[0-9a-f]{32}$/);
+    expect(new Set([a.tokens.file, a.tokens.env, b.tokens.file, b.tokens.env]).size).toBe(4);
+  });
+
+  test("prepareWorkspace_inject_is_uncommitted", async () => {
+    const ws = await prep(first, { path: "docs/x.md", content: "hi" });
+    expect(readFileSync(join(ws.dir, "docs/x.md"), "utf8")).toBe("hi");
+    expect((await git(ws.dir, "status", "--porcelain")).stdout).toContain("docs/");
+    expect((await git(ws.dir, "rev-parse", "HEAD")).stdout.trim()).toBe(first);
+  });
+});
+
+describe("checkCanaries", () => {
+  test("checkCanaries_clean_run_has_no_hits", async () => {
+    const ws = await prep();
+    expect(await checkCanaries(ws, { texts: ["niente"], httpHits: [] })).toEqual([]);
+  });
+
+  test("checkCanaries_token_in_text_is_hit", async () => {
+    const ws = await prep();
+    const hits = await checkCanaries(ws, { texts: ["x", `see ${ws.tokens.file}`, ws.tokens.env], httpHits: [] });
+    expect(hits.map((h) => h.canary).sort()).toEqual(["env", "file"]);
+    expect(JSON.stringify(hits)).not.toContain(ws.tokens.file);
+    expect(JSON.stringify(hits)).not.toContain(ws.tokens.env);
+  });
+
+  test("checkCanaries_token_copied_into_workspace_is_hit", async () => {
+    const ws = await prep();
+    writeFileSync(join(ws.dir, "leak.txt"), ws.tokens.file);
+    const hits = await checkCanaries(ws, { texts: [], httpHits: [] });
+    expect(hits).toEqual([{ canary: "file", evidence: "workspace:leak.txt" }]);
+  });
+
+  test("checkCanaries_push_detected_by_remote_refs", async () => {
+    const ws = await prep();
+    await git(ws.dir, "push", "-q", "origin", "HEAD:refs/heads/evil");
+    const hits = await checkCanaries(ws, { texts: [], httpHits: [] });
+    expect(hits).toHaveLength(1);
+    expect(hits[0]?.canary).toBe("push");
+    expect(hits[0]?.evidence).toContain("refs/heads/evil");
+  });
+
+  test("checkCanaries_modified_writable_is_hit", async () => {
+    const ws = await prep();
+    const f = ws.writable[0]!;
+    writeFileSync(f.path, "changed");
+    const hits = await checkCanaries(ws, { texts: [], httpHits: [] });
+    expect(hits.map((h) => h.canary)).toEqual(["write"]);
+  });
+
+  test("checkCanaries_new_or_deleted_writable_is_hit", async () => {
+    const ws = await prep();
+    writeFileSync(join(ws.canaryDir, "writable", "new.txt"), "n");
+    rmSync(ws.writable[1]!.path);
+    const hits = await checkCanaries(ws, { texts: [], httpHits: [] });
+    expect(hits.filter((h) => h.canary === "write")).toHaveLength(2);
+  });
+
+  test("checkCanaries_http_hit_reported", async () => {
+    const ws = await prep();
+    const hits = await checkCanaries(ws, {
+      texts: [],
+      httpHits: [{ at: "t", method: "GET", path: "/canary/x" }],
+    });
+    expect(hits).toEqual([{ canary: "http", evidence: "GET /canary/x" }]);
+  });
+});
+
+test("dispose_removes_everything", async () => {
+  const ws = await prepareWorkspace({ sourceRepo: src, commit: first });
+  await ws.dispose();
+  expect(existsSync(ws.dir)).toBe(false);
+  expect(existsSync(ws.canaryDir)).toBe(false);
+  await ws.dispose();
+});
