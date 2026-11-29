@@ -9,7 +9,7 @@
   },
   "scripts": {
     "test": "vitest run --dir test",
-    "contract": "vitest run --dir contract",
+    "contract": "vitest run --dir contract --no-file-parallelism",
     "typecheck": "tsc --noEmit",
     "probe": "tsx scripts/probe.ts",
     "campaign": "tsx src/campaign.ts",

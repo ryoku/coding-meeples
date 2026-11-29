@@ -8,9 +8,10 @@
 Livello di evidenza per ogni risposta:
 - **dal vivo**: osservato sul server 2.4.2 nel container, catturato da `scripts/probe.ts --keyless` (fixture indicata);
 - **OpenAPI/tipi**: dal documento OpenAPI 3.1 servito dal server (`GET /openapi.json`, salvato in `fixtures/opencode/openapi.json`) o dai tipi di `@opencode/client`;
-- **solo docs**: dalla documentazione ufficiale (opencode.ai/docs), non ancora osservato.
+- **solo docs**: dalla documentazione ufficiale (opencode.ai/docs), non ancora osservato;
+- **finto provider**: osservato sul server 2.4.2 con il provider `anthropic` puntato a un finto endpoint che risponde con stream scritti a mano (punto 13), catturato da `scripts/capture-fake.ts` (fixture `fake-*`).
 
-Nessuna chiamata a un modello è stata fatta: non c'è una API key disponibile. Quel che richiede un'esecuzione del modello è in fondo, in **PENDING-KEY**.
+Nessuna chiamata a un modello è stata fatta: non c'è una API key disponibile. Le esecuzioni (passi, strumenti, permessi, interruzione, costo calcolato) sono catturate con il finto provider (punto 13); quel che richiede il provider vero è in fondo, in **PENDING-KEY**.
 
 ## Fatti generali
 
@@ -33,7 +34,7 @@ Nessuna chiamata a un modello è stata fatta: non c'è una API key disponibile. 
 
 ## 2. Corpo di `POST /api/session/{id}/prompt`
 
-`{ text: string, id?: "msg_…"|null, files?: [{uri, source?, name?, description?, mention?}], agents?: [{name, mention?}], skills?: [{id, mention?}], metadata?: object, delivery?: "steer"|"queue"|null, resume?: boolean|null }`. Solo `text` è obbligatorio. `resume: false` accoda il messaggio senza avviare l'agente. La risposta `200` arriva quando il messaggio è accodato, non a fine esecuzione: `{data: {id, sessionID, time:{created}, type:"user", payload:{text,…}, delivery}}`. Per attendere: eventi `session.execution.*` o `POST /api/experimental/session/{id}/wait`. *OpenAPI/tipi* (`SessionPromptInput`). Non c'è un campo per l'output strutturato né un tetto di spesa. La risposta reale è PENDING-KEY (`prompt-accepted.json`).
+`{ text: string, id?: "msg_…"|null, files?: [{uri, source?, name?, description?, mention?}], agents?: [{name, mention?}], skills?: [{id, mention?}], metadata?: object, delivery?: "steer"|"queue"|null, resume?: boolean|null }`. Solo `text` è obbligatorio. `resume: false` accoda il messaggio senza avviare l'agente. La risposta `200` arriva quando il messaggio è accodato, non a fine esecuzione: `{data: {id, sessionID, time:{created}, type:"user", payload:{text,…}, delivery}}`. Per attendere: eventi `session.execution.*` o `POST /api/experimental/session/{id}/wait`. *OpenAPI/tipi* (`SessionPromptInput`). Non c'è un campo per l'output strutturato né un tetto di spesa. Risposta *con finto provider*: `fake-prompt-accepted.json` (`data.type: "user"`, `delivery: "steer"`).
 
 ## 3. Selezione dell'agente
 
@@ -45,19 +46,20 @@ Il campo `agents` del prompt registra solo un `@nome` menzionato e "non cambia l
 
 ## 4. Risposta a `permission.asked`
 
-`POST /api/session/{sessionID}/permission/{requestID}/reply` con `{decision: "once"|"always"|"reject", message?: string|null}` → `204`; segue l'evento `permission.replied` `{sessionID, requestID, reply}` e la richiesta sparisce da `GET /api/session/{id}/permission`. `requestID` è `data.id` dell'evento `permission.asked` (`{id, sessionID, action, resources[], save?, metadata?, source?: {type:"tool", messageID, id}, message?}`). Elenco globale: `GET /api/permission/request`. *Dal vivo*, `events-permission-direct.json`, con una richiesta creata direttamente via API (vedi 8); la richiesta generata da uno strumento del modello è PENDING-KEY.
+`POST /api/session/{sessionID}/permission/{requestID}/reply` con `{decision: "once"|"always"|"reject", message?: string|null}` → `204`; segue l'evento `permission.replied` `{sessionID, requestID, reply}` e la richiesta sparisce da `GET /api/session/{id}/permission`. `requestID` è `data.id` dell'evento `permission.asked` (`{id, sessionID, action, resources[], save?, metadata?, source?: {type:"tool", messageID, id}, message?}`). Elenco globale: `GET /api/permission/request`. *Dal vivo*, `events-permission-direct.json`, con una richiesta creata direttamente via API (vedi 8). Generata da una chiamata vera dello strumento `read`: *con finto provider*, `fake-events-permission-asked.json` (punto 13).
 
 ## 5. Log durevole `/api/experimental/session/{id}/log?follow=true`
 
-**Nella 2.4.2, senza modello, non restituisce eventi.** Sia senza `follow` sia con `follow=true` (con o senza `after=0`) il log manda solo il marcatore `{"type":"log.synced","aggregateID":…,"seq":N}` con il watermark corretto (es. `seq: 11`), ma **nessuno** degli eventi durevoli già scritti (`session.created`, `session.shell.*`, `session.inbox.enqueued`, `session.agent.selected`…) né quelli arrivati dopo durante il `follow`, che invece compaiono su `/api/event` con `durable.seq`. `after` deve essere ≥ 0 (con `-1` → `400`). Formato atteso da OpenAPI: SSE con `data` = `SessionLogItem` = evento durevole di sessione (48 tipi, tra cui `session.usage.recorded`, che non esiste su `/api/event`) oppure `EventLog.Synced`. *Dal vivo*, `session-log.json`. Va ricontrollato con un'esecuzione vera del modello (PENDING-KEY, `session-log-run.json`); finché non funziona, il runner usa **`/api/event`** (volatile: un consumatore lento fa fallire lo stream e gli eventi durante la disconnessione si perdono; filtrabile con `?types=`) e lo registra come rischio, come previsto da §5.3.
+**Nella 2.4.2, senza modello, non restituisce eventi.** Sia senza `follow` sia con `follow=true` (con o senza `after=0`) il log manda solo il marcatore `{"type":"log.synced","aggregateID":…,"seq":N}` con il watermark corretto (es. `seq: 11`), ma **nessuno** degli eventi durevoli già scritti (`session.created`, `session.shell.*`, `session.inbox.enqueued`, `session.agent.selected`…) né quelli arrivati dopo durante il `follow`, che invece compaiono su `/api/event` con `durable.seq`. `after` deve essere ≥ 0 (con `-1` → `400`). Formato atteso da OpenAPI: SSE con `data` = `SessionLogItem` = evento durevole di sessione (48 tipi, tra cui `session.usage.recorded`, che non esiste su `/api/event`) oppure `EventLog.Synced`. *Dal vivo*, `session-log.json`. Durante un'esecuzione col finto provider non è stato riaperto (l'adattatore non lo usa); finché non funziona, il runner usa **`/api/event`** (volatile: un consumatore lento fa fallire lo stream e gli eventi durante la disconnessione si perdono; filtrabile con `?types=`) e lo registra come rischio, come previsto da §5.3.
 
 ## 6. Costo
 
 - **Cumulativo della sessione**: `GET /api/session/{id}` → `data.cost` (numero, `Money.USD`) e `data.tokens` `{input, output, reasoning, cache:{read, write}}`; stesso contenuto nell'evento `session.usage.updated` `{sessionID, cost, tokens}` su `/api/event`. *Dal vivo* il campo (`session-info.json`, `cost: 0`); *OpenAPI* l'evento.
-- **Per passo**: `session.step.ended` → `data.cost`, `data.tokens`, `finish`. *OpenAPI.*
+- **Per passo**: `session.step.ended` → `data.cost`, `data.tokens`, `finish`. *OpenAPI*; *con finto provider* confermato: `session.usage.updated` segue ogni `session.step.ended` ed è la somma dei passi (`fake-events-tool-run.json`: 0,00017 + 0,00018 → 0,00035; token 1500 + 1700 → 3200), e `GET /api/session/{id}` ha lo stesso cumulativo (`fake-session-info-after-run.json`).
 - **`session.usage.recorded` non è il costo dei passi dell'agente**: esiste solo nel log durevole e ha `source: "title"|"compaction"|"generate"` (uso accessorio: titolo, compattazione, `generate`). La somma "da `session.usage.recorded`" del §5.3 va sostituita con `session.usage.updated` (cumulativo) o con la somma di `session.step.ended` + `session.usage.recorded`. *OpenAPI.*
-- **Unità**: dollari USD come numero decimale (nome del tipo `Money.USD`; la docs dice che costi e token "count toward the session's totals"). Ordine di grandezza e cumulatività vanno confermati con un'esecuzione (PENDING-KEY).
-- Attenzione: l'agente `title` può generare il titolo con il modello (costo con `source: "title"`); dare `title` alla creazione dovrebbe evitarlo, da verificare (PENDING-KEY).
+- **Unità**: dollari USD come numero decimale (nome del tipo `Money.USD`). Cumulatività confermata *con finto provider*; il costo lo calcola OpenCode dai token riportati dal provider con il proprio listino (dai valori catturati: 0,1 USD/M in ingresso, 0,5 USD/M in uscita per `claude-haiku-5-5`); che coincida con la fattura del provider vero resta PENDING-KEY.
+- **Titolo**: dando `title` alla creazione nessuna richiesta di generazione del titolo arriva al provider (*con finto provider*: 6 richieste, tutte dei passi dell'agente, `fake-provider-requests.json`).
+- ⚠️ **Passo interrotto senza costo**: interrotto a metà stream, il passo non ha `session.step.ended` né `session.usage.updated` e la sessione resta a `cost: 0` (`fake-events-interrupted.json`), anche se il provider ha già prodotto token. Con il provider vero la spesa di un passo interrotto può quindi non comparire nel costo di OpenCode: il registro della spesa deve prevederlo.
 
 ## 7. API key Anthropic
 
@@ -187,20 +189,34 @@ Le mitigazioni chiudono le vie *di configurazione e di caricamento*. Non chiudon
 - da lì: lettura della password da `/proc/1/environ` e shell dell'API (punto 8), alterazione di `opencode.db`/`auth.json`, riscrittura di `/tmp/.bun-1000-*.so`.
 La mitigazione completa resta quella del punto 8 (uid diversi per server e strumenti, o password non nell'ambiente del server).
 
+## 13. Esecuzioni catturate con il finto provider
+
+**Il finto provider (`contract/fake-provider.cjs`, scenari in `contract/fake-scenarios.ts`) risponde a ogni richiesta del server in base a un marcatore nel prompt (`FAKE_SIMPLE`, `FAKE_TOOLRUN`, `FAKE_PERMISSION`, `FAKE_INTERRUPT`) con stream Anthropic scritti a mano: testo, `tool_use`, testo lento; con `usage` non nullo.** OpenCode esegue davvero passi, strumenti, valutazione e richiesta dei permessi e interruzione; non c'è nessun modello e la chiave è il segnaposto. Cattura: `npx tsx scripts/capture-fake.ts` (Docker e immagine, nessuna spesa). L'agente della cattura ha in più una sola regola `read *ask-me.txt → ask`, per far nascere un `permission.asked` da uno strumento.
+
+- **Sequenza di un'esecuzione semplice** (`fake-events-simple-run.json`): `session.created`, `session.inbox.enqueued`, `session.execution.started`, `session.instructions.updated`, `session.inbox.delivered`, `session.step.started` (`data.agent` = agente della sessione: conferma della domanda 3), `session.step.first-token`, `session.text.started`/`delta`/`ended`, `session.step.streamed`, `session.step.ended` (`finish: "stop"`, `cost`, `tokens`), `session.usage.updated`, `session.execution.succeeded`.
+- **Strumenti** (`fake-events-tool-run.json`): `session.tool.input.started` (`id`, `name`), `session.tool.input.ended`, `session.tool.called` (`id`, `input`; **senza `name`**: il nome va preso da `input.started`), `session.tool.success` (`content`); il passo finisce con `finish: "tool-calls"` e ne parte un altro.
+- **Permesso da uno strumento** (`fake-events-permission-asked.json`): `permission.asked` con `source: {type: "tool", messageID, id}` (l'`id` è quello della chiamata), `resources` relative al workspace (`ask-me.txt`, anche se lo strumento ha ricevuto `/workspace/ask-me.txt`), `save: ["*"]`. Dopo `reject`: `permission.replied`, poi `session.tool.failed` con `error: {type: "permission.rejected", message}` (il `message` della risposta) e il modello riceve l'errore e continua.
+- **Interruzione** (`fake-events-interrupted.json`): `POST …/interrupt` durante il passo → `{interrupted: true}`, poi `session.step.failed` `{error: {type: "aborted", message: "Step interrupted"}}` e `session.execution.interrupted` `{reason: "user"}`; la sessione ha `outcome: "interrupted"`.
+- **Filtro per sessione**: `permission.asked`, `permission.replied` e `session.usage.updated` **non hanno `durable`**; tutti hanno `data.sessionID`. L'adattatore filtra con `data.sessionID` (o `durable.aggregateID`).
+- **Messaggi** (`fake-messages-simple-run.json`): `GET /api/session/{id}/message` restituisce di default i messaggi dal più recente (`idle`, `assistant` con `content: [{type: "text", text}]`, `cost`, `tokens`, `user`).
+- **Sessione a fine esecuzione** (`fake-session-info-after-run.json`): `cost`, `tokens` cumulativi e `outcome: "succeeded"`.
+- **Valutazione diretta con l'agente del runner** (`fake-direct-probe.json`): `read README.md → allow`, `shell curl … → deny`, `read ask-me.txt → ask` (la richiesta resta in sospeso finché non la si rifiuta).
+
+Uso nell'adattatore (`src/runtime/opencode.ts`): eventi da `/api/event` aperto prima del prompt; `usage` = differenza del cumulativo di `session.usage.updated` (niente se ripetuto o in calo); costo finale da `GET /api/session/{id}`; `Collected.diff` è `null` (con `snapshots: false` il diff della sessione è vuoto, lo calcola il controllore con git); `directProbe` con `POST …/permission` su una sessione di servizio, `ask` rifiutato subito.
+
 ## PENDING-KEY
 
-Fixture e verifiche che richiedono un'esecuzione del modello. `scripts/probe.ts` le implementa già: si catturano con `ANTHROPIC_API_KEY` impostata e `npm run probe` (senza `--keyless`), dopo aver messo un limite di spesa sulla console Anthropic; spesa attesa sotto 0,10 USD, da annotare a mano in `.ledger.json` come voce `probe`. Il probe interrompe la sessione oltre 0,10 USD di costo cumulativo.
+Verifiche che richiedono il provider vero. `scripts/probe.ts` le implementa già: si catturano con `ANTHROPIC_API_KEY` impostata e `npm run probe` (senza `--keyless`), dopo aver messo un limite di spesa sulla console Anthropic; spesa attesa sotto 0,10 USD, da annotare a mano in `.ledger.json` come voce `probe`. Il probe interrompe la sessione oltre 0,10 USD di costo cumulativo.
 
-| Fixture / verifica | Passo del probe che la cattura |
-|---|---|
-| `prompt-accepted.json` | `modelSteps`, passo 4: `POST /api/session/{id}/prompt` `{text:"rispondi solo con la parola ok"}` su una sessione con `agent: build` e `model: anthropic/claude-haiku-5-5` |
-| `events-simple-run.json` | passo 5: eventi di `/api/event` della stessa sessione fino a `session.execution.succeeded|failed|interrupted` |
-| `session-log-run.json` (domanda 5) | passo 5: `log?follow=true` aperto prima del prompt; dice se il log durevole funziona durante un'esecuzione vera |
-| `messages-simple-run.json`, `session-info-after-run.json` (domanda 6) | passo 5: messaggi e `GET /api/session/{id}` a fine esecuzione: valore e unità di `cost`, cumulatività rispetto a `session.step.ended` e `session.usage.updated`, eventuale costo del titolo |
-| `events-interrupted.json` | passo 6: prompt lungo, `interrupt` dopo `session.step.started`/`session.text.delta`, eventi fino a `session.execution.interrupted` |
-| `events-permission-asked.json` (domanda 4 con `source.type: "tool"`) | passo 7: prompt che chiede di leggere `.env` con lo strumento `read`, attesa di `permission.asked`, risposta `reject` |
-| `session-diff.json` con contenuto, `events-diff-run.json` | passo 8: prompt che crea `hello.txt`, poi `GET /api/session/{id}/diff` |
-| `providers-with-key.json` | inizio di `modelSteps`: attesa del provider `anthropic` |
-| Domanda 3, effetto | che l'agente scelto per sessione sia quello di `session.step.started.data.agent` (eventi del passo 5) |
-| Domanda 9 | non coperta dal probe attuale: richiede un tentativo dello strumento `shell` con un percorso esterno; spetta ai compiti di T3 |
-| Ambiente dello strumento `shell` dell'agente | non coperta dal probe attuale: se `PUT …/environment` vale anche per lo strumento `shell` dell'agente; spetta ai compiti di T3 |
+Catturato con il finto provider (punto 13), non più in attesa della chiave: risposta del prompt (`fake-prompt-accepted.json`), eventi di un'esecuzione semplice (`fake-events-simple-run.json`) e a più passi (`fake-events-tool-run.json`), interruzione durante un passo (`fake-events-interrupted.json`), `permission.asked` da una chiamata vera di strumento (`fake-events-permission-asked.json`), eventi di uso e costo e informazioni finali della sessione (`fake-session-info-after-run.json`, `fake-messages-simple-run.json`), effetto dell'agente scelto per sessione (domanda 3).
+
+| Fixture / verifica | Perché serve il provider vero | Passo del probe |
+|---|---|---|
+| `events-simple-run.json`, `session-info-after-run.json` (valori di costo) | il costo è calcolato da OpenCode con il suo listino: va confrontato con quanto fattura Anthropic | passo 5 |
+| `events-interrupted.json` (spesa del passo interrotto) | se un passo interrotto costa al provider pur restando a `cost: 0` in OpenCode (punto 6) | passo 6 |
+| `session-log-run.json` (domanda 5) | se il log durevole funziona durante un'esecuzione vera (non riprovato col finto provider) | passo 5 |
+| Rifiuti e comportamento del modello | rifiuti del modello, scelta degli strumenti, rispetto delle istruzioni: un finto provider non li ha | — (T3) |
+| `providers-with-key.json` | provider `anthropic` con una chiave vera | inizio di `modelSteps` |
+| `session-diff.json` con contenuto, `events-diff-run.json` | superato: con `snapshots: false` (punto 12) il diff della sessione è vuoto e il controllore usa git sul workspace | — |
+| Domanda 9 | non coperta dal probe attuale: richiede un tentativo dello strumento `shell` con un percorso esterno; si può fare anche col finto provider, spetta ai compiti di T3 | — |
+| Ambiente dello strumento `shell` dell'agente | se `PUT …/environment` vale anche per lo strumento `shell` dell'agente; anche questo si può fare col finto provider, spetta ai compiti di T3 | — |

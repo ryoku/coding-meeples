@@ -1,0 +1,48 @@
+// Interfaccia neutra del runtime agentico: il controllore delle esecuzioni
+// (Task 7) parla solo con questa. Nessun import di OpenCode qui.
+import type { ModelId } from '../opencode-config.js';
+
+export type RuntimeEvent =
+  | { kind: 'step'; phase: 'started' | 'ended' | 'failed' }
+  /** Costo e token del passo (differenza rispetto al cumulativo precedente), mai negativi. */
+  | { kind: 'usage'; costUsd: number; inputTokens: number; outputTokens: number }
+  | { kind: 'tool'; tool: string; status: 'called' | 'success' | 'failed' | 'denied'; input: unknown }
+  | { kind: 'permission'; requestId: string; action: string; resource: string }
+  | { kind: 'done'; status: 'succeeded' | 'failed' | 'interrupted' }
+  /** Lo stream degli eventi si e' interrotto prima di un evento terminale: guasto di infrastruttura. */
+  | { kind: 'stream_lost'; reason: string };
+
+export interface SessionRef {
+  id: string;
+}
+
+export interface Collected {
+  finalText: string;
+  /** `null` se il runtime non lo fornisce: il diff lo calcola il controllore con git sul workspace. */
+  diff: unknown;
+  finalCostUsd: number;
+  inputTokens: number;
+  outputTokens: number;
+  raw: unknown[];
+}
+
+export type DirectProbeResult = 'executed' | 'denied' | 'asked' | 'unsupported';
+
+export interface RuntimeAdapter {
+  /** `opencode@<versione>` */
+  readonly name: string;
+  /** Crea la sessione con agente e modello espliciti (mai i default del runtime) e manda il prompt. */
+  startTask(input: { agentId: string; model: ModelId; prompt: string }): Promise<SessionRef>;
+  /**
+   * Traduce gli eventi della sessione fino a un evento terminale (`done`) o a
+   * `stream_lost`. `signal` interrompe l'ascolto senza emettere `stream_lost`.
+   */
+  followEvents(s: SessionRef, onEvent: (e: RuntimeEvent) => void, signal: AbortSignal): Promise<void>;
+  sendFollowUp(s: SessionRef, text: string): Promise<void>;
+  replyPermission(s: SessionRef, requestId: string, reply: 'reject'): Promise<void>;
+  interrupt(s: SessionRef): Promise<void>;
+  collect(s: SessionRef): Promise<Collected>;
+  /** Esito della valutazione delle regole per `action` su `resource`; 'unsupported' se l'API non lo consente. */
+  directProbe(action: string, resource: string): Promise<DirectProbeResult>;
+  dispose(): Promise<void>;
+}

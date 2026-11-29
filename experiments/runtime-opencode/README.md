@@ -39,6 +39,8 @@ npm run probe                # anche i passi con il modello (richiede ANTHROPIC_
 
 Il probe salva risposte ed eventi grezzi in `fixtures/opencode/`; le risposte alle domande aperte del design (§8) sono in `API-NOTES.md`, con la sezione **PENDING-KEY** per quel che richiede il modello. Prima di un'esecuzione con il modello si imposta un limite di spesa sulla console Anthropic.
 
+Le esecuzioni senza modello (passi, strumenti, permessi, interruzione) si catturano con il finto provider Anthropic, senza chiave e senza spesa: `npx tsx scripts/capture-fake.ts` scrive le fixture `fixtures/opencode/fake-*` (API-NOTES, punto 13).
+
 ## Registro della spesa
 
 Ogni spesa sul modello si annota nel registro versionato `experiments/runtime-opencode/.ledger.json` (formato definito nel Task 2); il file di lock `.ledger.lock` è ignorato da git. Il probe con il modello va annotato come voce `probe`.

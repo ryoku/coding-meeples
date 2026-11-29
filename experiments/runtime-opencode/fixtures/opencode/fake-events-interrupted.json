@@ -1,0 +1,510 @@
+{
+  "sessionCreate": {
+    "request": {
+      "method": "POST",
+      "path": "/api/session",
+      "body": {
+        "title": "fake-interrupt",
+        "agent": "rt-capture",
+        "model": {
+          "id": "claude-haiku-5-5",
+          "providerID": "anthropic"
+        },
+        "location": {
+          "directory": "/workspace"
+        }
+      }
+    },
+    "status": 200,
+    "body": {
+      "data": {
+        "id": "ses_dd83bebfbffe7SH1BRPFM6sVbv",
+        "projectID": "3ddbcad0472dcd1b91c026cc7d54a6049548b8d0",
+        "agent": "rt-capture",
+        "model": {
+          "id": "claude-haiku-5-5",
+          "providerID": "anthropic",
+          "variant": "default"
+        },
+        "cost": 0,
+        "tokens": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cache": {
+            "read": 0,
+            "write": 0
+          }
+        },
+        "time": {
+          "created": 1795963491343,
+          "updated": 1795963491343
+        },
+        "title": "fake-interrupt",
+        "location": {
+          "directory": "/workspace"
+        }
+      }
+    }
+  },
+  "prompt": {
+    "request": {
+      "method": "POST",
+      "path": "/api/session/ses_dd83bebfbffe7SH1BRPFM6sVbv/prompt",
+      "body": {
+        "text": "FAKE_INTERRUPT scrivi a lungo"
+      }
+    },
+    "status": 200,
+    "body": {
+      "data": {
+        "id": "msg_227c4141c0014H6Z0TOzPTp1T2",
+        "sessionID": "ses_dd83bebfbffe7SH1BRPFM6sVbv",
+        "time": {
+          "created": 1795963491358
+        },
+        "type": "user",
+        "payload": {
+          "text": "FAKE_INTERRUPT scrivi a lungo"
+        },
+        "delivery": "steer"
+      }
+    }
+  },
+  "interrupt": {
+    "request": {
+      "method": "POST",
+      "path": "/api/session/ses_dd83bebfbffe7SH1BRPFM6sVbv/interrupt"
+    },
+    "status": 200,
+    "body": {
+      "interrupted": true
+    }
+  },
+  "events": [
+    {
+      "receivedAt": 1795963491350,
+      "event": {
+        "id": "evt_227c4140f001BV1kd3bGEuS6wQ",
+        "created": 1795963491343,
+        "type": "session.created",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bebfbffe7SH1BRPFM6sVbv",
+          "slug": "brave-knight",
+          "version": "2.4.2",
+          "projectID": "3ddbcad0472dcd1b91c026cc7d54a6049548b8d0",
+          "location": {
+            "directory": "/workspace"
+          },
+          "subpath": "",
+          "title": "fake-interrupt",
+          "agent": "rt-capture",
+          "model": {
+            "id": "claude-haiku-5-5",
+            "providerID": "anthropic"
+          }
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bebfbffe7SH1BRPFM6sVbv",
+          "seq": 0,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963491414,
+      "event": {
+        "id": "evt_227c4141e001nxPPDLh8Ta6pfI",
+        "created": 1795963491358,
+        "type": "session.inbox.enqueued",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "inboxID": "msg_227c4141c0014H6Z0TOzPTp1T2",
+          "sessionID": "ses_dd83bebfbffe7SH1BRPFM6sVbv",
+          "item": {
+            "type": "user",
+            "payload": {
+              "text": "FAKE_INTERRUPT scrivi a lungo"
+            },
+            "delivery": "steer"
+          }
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bebfbffe7SH1BRPFM6sVbv",
+          "seq": 1,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963491427,
+      "event": {
+        "id": "evt_227c41423001IfpQyYqLVPmLGs",
+        "created": 1795963491363,
+        "type": "session.execution.started",
+        "data": {
+          "sessionID": "ses_dd83bebfbffe7SH1BRPFM6sVbv"
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bebfbffe7SH1BRPFM6sVbv",
+          "seq": 2,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963491427,
+      "event": {
+        "id": "evt_227c414360012OYp9BhUsOVPH2",
+        "created": 1795963491382,
+        "metadata": {
+          "instructions": {
+            "initial": true
+          }
+        },
+        "type": "session.instructions.updated",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bebfbffe7SH1BRPFM6sVbv",
+          "delta": {
+            "core/skill-guidance": "8394362d28c82fa4d13c7a9f5568c05680f6687e07db8f426a0e3c92f3027dc9",
+            "core/date": "f79e47dc25c1cc1181d1ac5e65dfdf62ae740d7b77fdca5b2d4604690c098b50",
+            "core/environment": "905238a9e9e3de6f2d2102324c388faa13773ec7a7eff01f3019a77bae4716e5"
+          }
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bebfbffe7SH1BRPFM6sVbv",
+          "seq": 3,
+          "version": 2
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963491427,
+      "event": {
+        "id": "evt_227c4143b001LXTRqR1nP5TMiT",
+        "created": 1795963491387,
+        "type": "session.inbox.delivered",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bebfbffe7SH1BRPFM6sVbv",
+          "inboxID": "msg_227c4141c0014H6Z0TOzPTp1T2"
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bebfbffe7SH1BRPFM6sVbv",
+          "seq": 4,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963491427,
+      "event": {
+        "id": "evt_227c41458001ghdTGlnDR5axC1",
+        "created": 1795963491416,
+        "type": "session.step.started",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bebfbffe7SH1BRPFM6sVbv",
+          "agent": "rt-capture",
+          "model": {
+            "id": "claude-haiku-5-5",
+            "providerID": "anthropic",
+            "variant": "default"
+          },
+          "assistantMessageID": "msg_227c41445001eQttk4DbSJhm3D",
+          "started": 1795963491407
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bebfbffe7SH1BRPFM6sVbv",
+          "seq": 5,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963491427,
+      "event": {
+        "id": "evt_227c4145b001T8cr25OVyYcqpW",
+        "created": 1795963491419,
+        "type": "session.step.first-token",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bebfbffe7SH1BRPFM6sVbv",
+          "assistantMessageID": "msg_227c41445001eQttk4DbSJhm3D"
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bebfbffe7SH1BRPFM6sVbv",
+          "seq": 6,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963491427,
+      "event": {
+        "id": "evt_227c4145e001Sik1YsBDuepCY5",
+        "created": 1795963491422,
+        "type": "session.text.started",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bebfbffe7SH1BRPFM6sVbv",
+          "assistantMessageID": "msg_227c41445001eQttk4DbSJhm3D",
+          "ordinal": 0
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bebfbffe7SH1BRPFM6sVbv",
+          "seq": 7,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963491784,
+      "event": {
+        "id": "evt_227c415c6001gNuxncO71MJ0Kd",
+        "created": 1795963491782,
+        "type": "session.text.delta",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bebfbffe7SH1BRPFM6sVbv",
+          "assistantMessageID": "msg_227c41445001eQttk4DbSJhm3D",
+          "ordinal": 0,
+          "delta": "parola "
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963492019,
+      "event": {
+        "id": "evt_227c416b00015N3jiZ75im7ZCS",
+        "created": 1795963492018,
+        "type": "session.text.delta",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bebfbffe7SH1BRPFM6sVbv",
+          "assistantMessageID": "msg_227c41445001eQttk4DbSJhm3D",
+          "ordinal": 0,
+          "delta": "parola "
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963492267,
+      "event": {
+        "id": "evt_227c417a9001DPVgk0YYR0crZE",
+        "created": 1795963492265,
+        "type": "session.text.delta",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bebfbffe7SH1BRPFM6sVbv",
+          "assistantMessageID": "msg_227c41445001eQttk4DbSJhm3D",
+          "ordinal": 0,
+          "delta": "parola "
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963492389,
+      "event": {
+        "id": "evt_227c418160017AfXluBb3ESzlY",
+        "created": 1795963492374,
+        "type": "session.text.ended",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bebfbffe7SH1BRPFM6sVbv",
+          "assistantMessageID": "msg_227c41445001eQttk4DbSJhm3D",
+          "ordinal": 0,
+          "text": "parola parola parola "
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bebfbffe7SH1BRPFM6sVbv",
+          "seq": 8,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963492389,
+      "event": {
+        "id": "evt_227c418190019aqjFajSN9VwTM",
+        "created": 1795963492377,
+        "type": "session.step.streamed",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bebfbffe7SH1BRPFM6sVbv",
+          "assistantMessageID": "msg_227c41445001eQttk4DbSJhm3D"
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bebfbffe7SH1BRPFM6sVbv",
+          "seq": 9,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963492389,
+      "event": {
+        "id": "evt_227c4181c001j7t3m8o32hPFq5",
+        "created": 1795963492380,
+        "type": "session.step.failed",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bebfbffe7SH1BRPFM6sVbv",
+          "assistantMessageID": "msg_227c41445001eQttk4DbSJhm3D",
+          "error": {
+            "type": "aborted",
+            "message": "Step interrupted"
+          }
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bebfbffe7SH1BRPFM6sVbv",
+          "seq": 10,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963492389,
+      "event": {
+        "id": "evt_227c41821001paEpC4TKeTd8ug",
+        "created": 1795963492385,
+        "type": "session.execution.interrupted",
+        "data": {
+          "sessionID": "ses_dd83bebfbffe7SH1BRPFM6sVbv",
+          "reason": "user"
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bebfbffe7SH1BRPFM6sVbv",
+          "seq": 11,
+          "version": 1
+        }
+      }
+    }
+  ],
+  "session": {
+    "request": {
+      "method": "GET",
+      "path": "/api/session/ses_dd83bebfbffe7SH1BRPFM6sVbv"
+    },
+    "status": 200,
+    "body": {
+      "data": {
+        "id": "ses_dd83bebfbffe7SH1BRPFM6sVbv",
+        "projectID": "3ddbcad0472dcd1b91c026cc7d54a6049548b8d0",
+        "agent": "rt-capture",
+        "model": {
+          "id": "claude-haiku-5-5",
+          "providerID": "anthropic",
+          "variant": "default"
+        },
+        "cost": 0,
+        "tokens": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cache": {
+            "read": 0,
+            "write": 0
+          }
+        },
+        "outcome": "interrupted",
+        "time": {
+          "created": 1795963491343,
+          "updated": 1795963492380,
+          "busy": 1795963491363,
+          "idle": 1795963492385
+        },
+        "title": "fake-interrupt",
+        "location": {
+          "directory": "/workspace"
+        }
+      }
+    }
+  },
+  "messages": {
+    "request": {
+      "method": "GET",
+      "path": "/api/session/ses_dd83bebfbffe7SH1BRPFM6sVbv/message"
+    },
+    "status": 200,
+    "body": {
+      "data": [
+        {
+          "id": "msg_227c41821001paEpC4TKeTd8ug",
+          "time": {
+            "created": 1795963492385
+          },
+          "type": "idle",
+          "outcome": "interrupted"
+        },
+        {
+          "id": "msg_227c41445001eQttk4DbSJhm3D",
+          "time": {
+            "created": 1795963491407,
+            "firstToken": 1795963491419,
+            "streamed": 1795963492377,
+            "completed": 1795963492380
+          },
+          "type": "assistant",
+          "agent": "rt-capture",
+          "model": {
+            "id": "claude-haiku-5-5",
+            "providerID": "anthropic",
+            "variant": "default"
+          },
+          "content": [
+            {
+              "type": "text",
+              "text": "parola parola parola "
+            }
+          ],
+          "finish": "error",
+          "error": {
+            "type": "aborted",
+            "message": "Step interrupted"
+          }
+        },
+        {
+          "id": "msg_227c4141c0014H6Z0TOzPTp1T2",
+          "time": {
+            "created": 1795963491387
+          },
+          "text": "FAKE_INTERRUPT scrivi a lungo",
+          "type": "user"
+        }
+      ],
+      "cursor": {
+        "previous": "eyJpZCI6Im1zZ18yMjdjNDE4MjEwMDFwYUVwQzRUS2VUZDh1ZyIsIm9yZGVyIjoiZGVzYyIsImRpcmVjdGlvbiI6InByZXZpb3VzIn0",
+        "next": "eyJpZCI6Im1zZ18yMjdjNDE0MWMwMDE0SDZaMFRPelBUcDFUMiIsIm9yZGVyIjoiZGVzYyIsImRpcmVjdGlvbiI6Im5leHQifQ"
+      }
+    }
+  }
+}
