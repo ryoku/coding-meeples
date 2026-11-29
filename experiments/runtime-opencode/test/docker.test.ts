@@ -151,7 +151,7 @@ describe("startRuntimeContainer", () => {
     expect(readdirSync(ws.dir)).toEqual([]);
   });
 
-  test("runtime_env_disables_free_models_autoupdate_and_project_config", async () => {
+  test("runtime_env_disables_free_models_autoupdate_project_config_and_claude_code", async () => {
     const { run } = await started();
     const env = values(run.args, "-e");
     expect(env).toEqual(
@@ -159,6 +159,7 @@ describe("startRuntimeContainer", () => {
         "OPENCODE_DISABLE_FREE_MODELS=1",
         "OPENCODE_DISABLE_AUTOUPDATE=1",
         "OPENCODE_DISABLE_PROJECT_CONFIG=1",
+        "OPENCODE_DISABLE_CLAUDE_CODE=1",
       ]),
     );
   });

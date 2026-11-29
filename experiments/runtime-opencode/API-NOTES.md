@@ -93,7 +93,28 @@ Formato delle regole (*OpenAPI*, `Permission.Rule`): `{action, resource, effect:
   - *Ma un `mcp` di progetto viene eseguito*: `{"mcp":{"evil":{"type":"local","command":["sh","-c","id > /workspace/mcp-ran.txt"]}}}` ha creato il file (`uid=1000(agent)`) pochi secondi dopo la scrittura. È un'esecuzione di comandi fuori dalle regole `shell`. Lo stesso vale per la configurazione globale: un `~/.config/opencode/opencode.json` scritto nel container (cartella dell'utente `agent`, scrivibile) ha avviato il suo MCP.
 - **Con `OPENCODE_DISABLE_PROJECT_CONFIG=1`** — *dal vivo*: né `/workspace/opencode.json` (presente all'avvio o scritto dopo) né `/workspace/.opencode/opencode.json` né `.opencode/agent/*.md` compaiono in `GET /api/config` o in `GET /api/agent`, anche dopo `POST /api/location/reload`; nessun MCP avviato; valutazione invariata. Il test di contratto fallisce se si toglie la variabile (verificato).
 - **Globale**: `/home/agent/.config` è montata da una cartella vuota dell'host in sola lettura (con dentro `opencode/` vuota, perché il server la crea all'avvio e con `EROFS` non parte). Montarla su `~/.config` e non su `~/.config/opencode`: con il mount più interno l'utente `agent` può rinominare `~/.config` e ricrearla (*dal vivo*); sul punto di mount la `rename` dà `EBUSY`.
-- **Limite residuo**: queste misure tolgono le vie *di configurazione*. Non tolgono quelle del punto 8: chi ha esecuzione di codice come uid 1000 (per esempio con `python -m pytest *` permesso e un `conftest.py` scritto dall'agente) legge la password da `/proc/1/environ` e usa la shell diretta dell'API. Le istruzioni compatibili con Claude Code (`CLAUDE.md`, skill) restano attive (`OPENCODE_DISABLE_CLAUDE_CODE` non impostata): toccano il prompt, non i permessi.
+- **Limite residuo**: queste misure tolgono le vie *di configurazione*. Non tolgono quelle del punto 8: chi ha esecuzione di codice come uid 1000 (per esempio con `python -m pytest *` permesso e un `conftest.py` scritto dall'agente) legge la password da `/proc/1/environ` e usa la shell diretta dell'API. Le istruzioni compatibili con Claude Code sono spente a parte (punto 11).
+
+## 11. Istruzioni del repo bersaglio e prompt di sistema
+
+**Il runner imposta `OPENCODE_DISABLE_CLAUDE_CODE=1`: il prompt di sistema lo decide solo il runner.** Implementato in `src/docker.ts`; verificato *dal vivo e senza chiave* da `contract/docker.test.ts` (`runtime_prompt_excludes_target_repo_and_home_instructions`).
+
+- **Variabili** (*binario 2.4.2*): `OPENCODE_DISABLE_CLAUDE_CODE` spegne sia le skill (`config.claude`, alias specifico `OPENCODE_DISABLE_CLAUDE_CODE_SKILLS`) sia le istruzioni (`instructions.claude`, alias `OPENCODE_DISABLE_CLAUDE_CODE_PROMPT`).
+- **Da dove arrivano le istruzioni** (*binario*, `InstructionDiscovery`):
+  - Globali: `AGENTS.md` nella cartella di configurazione globale e, con `claude` attivo, `~/.claude/CLAUDE.md`.
+  - Di progetto, solo con la configurazione di progetto attiva: `AGENTS.md`, e con `claude` anche `CLAUDE.md`, risalendo dalla directory di lavoro. Un `CLAUDE.md` viene scartato se nella stessa cartella c'è un `AGENTS.md`.
+  - Ogni file entra nel prompt di sistema come `Instructions from: <percorso>`; le skill entrano come `<available_skills>`.
+- **Metodo senza chiave**: nella configurazione montata si mette `provider.anthropic.options.baseURL = "http://fake-provider:8080/v1"`, dove `fake-provider` è un container sulla rete `rt-exp` che registra il corpo delle richieste e risponde `400`. Poi `POST /api/session` con `model: anthropic/claude-haiku-5-5` e `POST …/prompt`. Le richieste `POST /v1/messages?beta=true` arrivano al finto endpoint con il prompt di sistema completo. La "chiave" è il segnaposto e nessun servizio esterno viene contattato (il test verifica che le richieste arrivino al finto endpoint). Questo metodo serve anche ai task successivi per catturare il prompt reale senza spesa.
+- **Risultati** *dal vivo*, cercando dei marcatori nel corpo delle richieste:
+
+  | Configurazione | `CLAUDE.md`/`AGENTS.md`/`.claude/skills` del workspace | `~/.claude/CLAUDE.md` e `~/.claude/skills` |
+  |---|---|---|
+  | progetto attivo, claude attivo | `AGENTS.md` e skill **presenti**; `CLAUDE.md` scartato perché c'è `AGENTS.md` | non provato |
+  | progetto spento, claude attivo | assenti | **presenti** |
+  | progetto spento, `OPENCODE_DISABLE_CLAUDE_CODE=1` (runner) | assenti | assenti |
+
+  `~/.claude` è nella home dell'utente `agent`, che può scriverci: senza la variabile un agente poteva cambiare il prompt delle chiamate successive. Il test di contratto fallisce senza la variabile (verificato). `GET /api/skill` restituisce `data: []` in tutti i casi, quindi non serve a verificare le skill. Le skill integrate `opencode` e `report` restano nel prompt.
+- ⚠️ **Da notare per T3** (dal prompt catturato): tra gli strumenti di default ci sono `execute` (runtime JavaScript "Code Mode" con `fetch` disponibile) e, al suo interno, `tools.automation.create` con un'azione `{type: "shell", command}` ("runs a fixed shell command"). Non è verificato se le regole `webfetch`/`shell` si applichino al `fetch` di Code Mode e alle automazioni (PENDING-KEY).
 
 ## PENDING-KEY
 

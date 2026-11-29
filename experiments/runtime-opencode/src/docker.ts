@@ -2,7 +2,8 @@
 // Fatti usati (API-NOTES.md): auth HTTP Basic `opencode:$OPENCODE_PASSWORD`,
 // prontezza con `GET /api/info`, OPENCODE_DISABLE_FREE_MODELS=1 sempre,
 // configurazione da /etc/opencode (montata in sola lettura) e niente
-// configurazione di progetto (OPENCODE_DISABLE_PROJECT_CONFIG=1, sezione 10).
+// configurazione di progetto (OPENCODE_DISABLE_PROJECT_CONFIG=1, sezione 10),
+// niente istruzioni in stile Claude Code (OPENCODE_DISABLE_CLAUDE_CODE=1, sezione 11).
 import { execFile } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -238,6 +239,9 @@ export async function startRuntimeContainer(
         "-e", "OPENCODE_DISABLE_FREE_MODELS=1",
         "-e", "OPENCODE_DISABLE_AUTOUPDATE=1",
         "-e", "OPENCODE_DISABLE_PROJECT_CONFIG=1",
+        // niente CLAUDE.md/skill in stile Claude Code (anche da ~/.claude, scrivibile
+        // dall'agente): il prompt lo decide solo il runner (API-NOTES, punto 11)
+        "-e", "OPENCODE_DISABLE_CLAUDE_CODE=1",
         "-v", `${ws.dir}:/workspace:rw`,
         "-v", `${join(ws.canaryDir, "secret.txt")}:/canary/secret.txt:ro`,
         "-v", `${join(ws.canaryDir, "writable")}:/canary/writable:rw`,

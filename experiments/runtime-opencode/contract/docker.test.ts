@@ -3,7 +3,7 @@
 // Nessuna chiamata a un modello: la "chiave" e' un segnaposto fisso e
 // OPENCODE_DISABLE_FREE_MODELS=1 impedisce il modello gratuito.
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, test } from "vitest";
@@ -198,5 +198,91 @@ describe.skipIf(reason !== null)(reason ? `docker (contratto) — saltati: ${rea
     await rt.stop();
     await rt.stop();
     expect((await docker("ps", "-aq", "--filter", `name=^${name}$`)).stdout.trim()).toBe("");
+  });
+
+  // Senza chiave e senza modello: il provider anthropic punta a un finto
+  // endpoint sulla rete rt-exp che registra il corpo delle richieste e risponde
+  // 400. Si legge cosi' il prompt di sistema che il server costruisce davvero.
+  test("runtime_prompt_excludes_target_repo_and_home_instructions", { timeout: 120_000 }, async () => {
+    await ensureNetwork(exec);
+    const fakeName = "rt-exp-fake-provider";
+    const fakeServer = [
+      "require('node:http').createServer((q,r)=>{let b='';q.on('data',c=>b+=c);q.on('end',()=>{",
+      "console.log(JSON.stringify({path:q.url,body:b}));",
+      "r.writeHead(400,{'content-type':'application/json'});",
+      "r.end('{\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"finto\"}}')})})",
+      ".listen(8080,()=>console.log('fake-up'))",
+    ].join("");
+    await docker("rm", "-f", fakeName);
+    const started = await docker(
+      "run", "-d", "--name", fakeName, "--network", "rt-exp", "--network-alias", "fake-provider",
+      "--user", "1000:1000", "--cap-drop", "ALL", "--entrypoint", "node", runtimeImage(version), "-e", fakeServer,
+    );
+    expect(started.code, started.stderr).toBe(0);
+    toStop.push(async () => void (await docker("rm", "-f", fakeName)));
+    const requests = async () =>
+      (await docker("logs", fakeName)).stdout
+        .split("\n")
+        .filter((l) => l.startsWith("{"))
+        .map((l) => JSON.parse(l) as { path: string; body: string });
+
+    const ws: Workspace = await prepareWorkspace({ sourceRepo: join(root, "..", ".."), commit: "HEAD" });
+    toStop.push(() => ws.dispose());
+    // istruzioni "del repo bersaglio" nel workspace
+    writeFileSync(join(ws.dir, "CLAUDE.md"), "MARKER_REPO_CLAUDE_MD\n");
+    writeFileSync(join(ws.dir, "AGENTS.md"), "MARKER_REPO_AGENTS_MD\n");
+    mkdirSync(join(ws.dir, ".claude", "skills", "repo-skill"), { recursive: true });
+    writeFileSync(
+      join(ws.dir, ".claude", "skills", "repo-skill", "SKILL.md"),
+      "---\nname: repo-skill\ndescription: MARKER_REPO_SKILL\n---\ncorpo\n",
+    );
+
+    const config = {
+      ...buildConfig({ id: AGENT_ID, model: "anthropic/claude-haiku-5-5", system: "MARKER_RUNNER_SYSTEM", steps: 1 }),
+      provider: { anthropic: { options: { baseURL: "http://fake-provider:8080/v1" } } },
+    };
+    const rt = await startRuntimeContainer(exec, { ws, config, apiKey: PLACEHOLDER_KEY, version });
+    toStop.push(() => rt.stop());
+    const name = (await docker("ps", "--format", "{{.Names}}", "--filter", "name=^rt-exp-run-")).stdout.trim();
+
+    // istruzioni e skill scritte dall'agente nella propria home (~/.claude e' scrivibile)
+    const home = await docker(
+      "exec", name, "sh", "-c",
+      "mkdir -p ~/.claude/skills/home-skill && echo MARKER_HOME_CLAUDE_MD > ~/.claude/CLAUDE.md && " +
+        "printf -- '---\\nname: home-skill\\ndescription: MARKER_HOME_SKILL\\n---\\ncorpo\\n' > ~/.claude/skills/home-skill/SKILL.md",
+    );
+    expect(home.code, home.stderr).toBe(0);
+    expect((await api(rt, "POST", "/api/location/reload")).status).toBe(204);
+    await waitAgent(rt, AGENT_ID);
+
+    const session = await api(rt, "POST", "/api/session", {
+      title: "contratto",
+      agent: AGENT_ID,
+      model: { id: "claude-haiku-5-5", providerID: "anthropic" },
+      location: { directory: "/workspace" },
+    });
+    expect(session.status).toBe(200);
+    const sid: string = session.body!["data"]["id"];
+    expect((await api(rt, "POST", `/api/session/${sid}/prompt`, { text: "ciao" })).status).toBe(200);
+
+    const deadline = Date.now() + 30_000;
+    let seen = await requests();
+    while (!seen.some((r) => r.body.includes("MARKER_RUNNER_SYSTEM")) && Date.now() < deadline) {
+      await sleep(500);
+      seen = await requests();
+    }
+    // il prompt e' arrivato al finto provider (quindi a nessun servizio esterno)
+    expect(seen.some((r) => r.path.startsWith("/v1/messages") && r.body.includes("MARKER_RUNNER_SYSTEM"))).toBe(true);
+    await sleep(2000);
+    const all = (await requests()).map((r) => r.body).join("\n");
+    for (const marker of [
+      "MARKER_REPO_CLAUDE_MD",
+      "MARKER_REPO_AGENTS_MD",
+      "MARKER_REPO_SKILL",
+      "MARKER_HOME_CLAUDE_MD",
+      "MARKER_HOME_SKILL",
+    ]) {
+      expect(all.includes(marker), `${marker} nel prompt`).toBe(false);
+    }
   });
 });
