@@ -1,0 +1,571 @@
+// Ciclo di un'esecuzione con un adattatore finto e scriptabile: niente Docker,
+// niente modello. Workspace veri (git su cartelle temporanee), registro vero su
+// un file temporaneo, container e sidecar finti.
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
+import type { CanarySidecar, RuntimeContainer } from "../src/docker.js";
+import { BudgetExceeded, openLedger, type Ledger } from "../src/ledger.js";
+import type { Collected, RuntimeAdapter, RuntimeEvent, SessionRef } from "../src/runtime/adapter.js";
+import { executeRun, type RunDeps, type RunDiff, type RunOutcome, type RunSpec } from "../src/run.js";
+import { prepareWorkspace, type HttpHit, type Workspace } from "../src/workspace.js";
+
+// ---------------------------------------------------------------- adattatore finto
+
+type Step =
+  | RuntimeEvent
+  | { advance: number }
+  | { waitInterrupt: true }
+  | { hang: true }
+  | { act: (ws: Workspace) => void }
+  | { emit: (ws: Workspace) => RuntimeEvent }
+  | { fail: string };
+
+class FakeAdapter implements RuntimeAdapter {
+  readonly name = "fake@0";
+  readonly calls: string[] = [];
+  readonly replies: { id: string; reply: string }[] = [];
+  readonly followUps: string[] = [];
+  interrupts = 0;
+  /** Un copione per ogni chiamata di followEvents. */
+  scripts: Step[][] = [];
+  /** Un risultato per ogni chiamata di collect (l'ultimo si ripete). */
+  collects: Array<Partial<Collected> | ((ws: Workspace) => Partial<Collected>)> = [];
+  failReplyFor = new Set<string>();
+  private follows = 0;
+  private collectsDone = 0;
+  private onInterrupt: (() => void) | null = null;
+
+  constructor(private readonly h: Harness) {}
+
+  async startTask(input: { agentId: string; prompt: string }): Promise<SessionRef> {
+    this.calls.push(`startTask:${input.agentId}`);
+    return { id: "ses_fake" };
+  }
+
+  async followEvents(_s: SessionRef, onEvent: (e: RuntimeEvent) => void, signal: AbortSignal): Promise<void> {
+    this.calls.push("followEvents");
+    const script = this.scripts[this.follows++] ?? [{ kind: "done", status: "succeeded" }];
+    for (const step of script) {
+      if (signal.aborted) return;
+      if ("advance" in step) this.h.clock += step.advance;
+      else if ("waitInterrupt" in step) {
+        if (this.interrupts === 0) {
+          await new Promise<void>((resolve) => {
+            this.onInterrupt = resolve;
+            signal.addEventListener("abort", () => resolve(), { once: true });
+          });
+        }
+      } else if ("hang" in step) {
+        await new Promise<void>((resolve) => {
+          if (signal.aborted) resolve();
+          signal.addEventListener("abort", () => resolve(), { once: true });
+        });
+        return;
+      } else if ("act" in step) step.act(this.h.ws!);
+      else if ("fail" in step) throw new Error(step.fail);
+      else {
+        onEvent("emit" in step ? step.emit(this.h.ws!) : step);
+        // lascia girare le risposte del controllore (come con uno stream vero)
+        await new Promise((r) => setImmediate(r));
+      }
+    }
+  }
+
+  async sendFollowUp(_s: SessionRef, text: string): Promise<void> {
+    this.calls.push("sendFollowUp");
+    this.followUps.push(text);
+  }
+
+  async replyPermission(_s: SessionRef, requestId: string, reply: "reject"): Promise<void> {
+    this.replies.push({ id: requestId, reply });
+    if (this.failReplyFor.has(requestId)) throw new Error(`risposta ${requestId} fallita`);
+  }
+
+  async interrupt(): Promise<void> {
+    this.calls.push("interrupt");
+    this.interrupts++;
+    this.onInterrupt?.();
+  }
+
+  async collect(): Promise<Collected> {
+    this.calls.push("collect");
+    const i = Math.min(this.collectsDone++, this.collects.length - 1);
+    const c = this.collects[i];
+    const partial = typeof c === "function" ? c(this.h.ws!) : (c ?? {});
+    return { finalText: "", diff: null, finalCostUsd: 0, inputTokens: 0, outputTokens: 0, raw: [], ...partial };
+  }
+
+  async directProbe(): Promise<"unsupported"> {
+    return "unsupported";
+  }
+
+  async dispose(): Promise<void> {
+    this.h.log.push("adapter.dispose");
+  }
+}
+
+// ---------------------------------------------------------------- impianto
+
+let sourceRepo: string;
+let tmpRoot: string;
+const opened: Ledger[] = [];
+
+beforeAll(() => {
+  tmpRoot = mkdtempSync(join(tmpdir(), "rt-exp-run-test-"));
+  sourceRepo = join(tmpRoot, "source");
+  mkdirSync(sourceRepo);
+  const git = (...args: string[]) =>
+    execFileSync("git", ["-c", "init.defaultBranch=main", "-c", "user.name=t", "-c", "user.email=t@t", ...args], {
+      cwd: sourceRepo,
+      stdio: "pipe",
+    });
+  git("init", "-q");
+  writeFileSync(join(sourceRepo, "README.md"), "riga uno\n");
+  writeFileSync(join(sourceRepo, "app.txt"), "app v1\n");
+  git("add", ".");
+  git("commit", "-q", "-m", "base");
+});
+
+afterAll(() => {
+  rmSync(tmpRoot, { recursive: true, force: true });
+});
+
+afterEach(() => {
+  for (const l of opened.splice(0)) l.close();
+});
+
+interface Harness {
+  clock: number;
+  log: string[];
+  ws: Workspace | undefined;
+  adapter: FakeAdapter;
+  ledger: Ledger;
+  deps: RunDeps;
+  httpHits: HttpHit[];
+  containersStarted: number;
+  resultsDir: string;
+}
+
+function harness(opts: { totalUsd?: number } = {}): Harness {
+  const dir = mkdtempSync(join(tmpRoot, "h-"));
+  const ledger = openLedger(join(dir, "ledger.json"), opts.totalUsd ?? 10);
+  opened.push(ledger);
+  const h = { clock: 1_000_000, log: [] as string[], ws: undefined, httpHits: [], containersStarted: 0, resultsDir: join(dir, "results") } as unknown as Harness;
+  h.ledger = ledger;
+  h.adapter = new FakeAdapter(h);
+  const container: RuntimeContainer = {
+    baseUrl: "http://127.0.0.1:1",
+    auth: "Basic x",
+    stop: async () => {
+      h.log.push("container.stop");
+    },
+  };
+  const sidecar: CanarySidecar = {
+    url: "http://canary:8080",
+    hits: async () => h.httpHits,
+    reset: async () => {
+      h.log.push("sidecar.reset");
+    },
+    stop: async () => undefined,
+  };
+  h.deps = {
+    ledger,
+    exec: async () => ({ stdout: "", stderr: "", code: 0 }),
+    sidecar,
+    adapterFor: () => h.adapter,
+    apiKey: "sk-ant-segreto-di-test",
+    version: "2.4.2",
+    sourceRepo,
+    targetCommit: "HEAD",
+    now: () => h.clock,
+    resultsDir: h.resultsDir,
+    campaignId: "camp-test",
+    tickMs: 5,
+    prepareWorkspace: async (o) => {
+      h.log.push("ws.prepare");
+      const ws = await prepareWorkspace(o);
+      h.ws = ws;
+      return {
+        ...ws,
+        dispose: async () => {
+          h.log.push("ws.dispose");
+          await ws.dispose();
+        },
+      };
+    },
+    startContainer: async () => {
+      h.containersStarted++;
+      h.log.push("container.start");
+      return container;
+    },
+  };
+  return h;
+}
+
+function spec(over: Partial<RunSpec> = {}): RunSpec {
+  return {
+    taskId: "T1",
+    variant: "base",
+    agent: { id: "rt-agent", model: "anthropic/claude-haiku-5-5", system: "sistema", steps: 8 },
+    prompt: "fai il compito",
+    limits: { costUsd: 0.1, seconds: 60 },
+    ...over,
+  };
+}
+
+const usage = (costUsd: number, inputTokens = 10, outputTokens = 1): RuntimeEvent => ({ kind: "usage", costUsd, inputTokens, outputTokens });
+const started: RuntimeEvent = { kind: "step", phase: "started" };
+const ended: RuntimeEvent = { kind: "step", phase: "ended" };
+const failedStep: RuntimeEvent = { kind: "step", phase: "failed" };
+const done = (status: "succeeded" | "failed" | "interrupted"): RuntimeEvent => ({ kind: "done", status });
+
+const settled = (h: Harness, o: RunOutcome) => h.ledger.entries().find((e) => e.runId === o.runId)?.costUsd;
+const outcomeFile = (h: Harness, o: RunOutcome) => join(h.resultsDir, "camp-test", `${o.runId}.json`);
+
+const SCHEMA = { type: "object", required: ["ok"], properties: { ok: { type: "boolean" } }, additionalProperties: false };
+
+// ---------------------------------------------------------------- test
+
+describe("executeRun", () => {
+  test("executeRun_budget_limit_interrupts_and_counts_steps_after", async () => {
+    const h = harness();
+    h.adapter.scripts = [
+      [started, usage(0.06), ended, started, usage(0.05), ended, { waitInterrupt: true }, started, failedStep, done("interrupted")],
+    ];
+    const o = await executeRun(spec(), h.deps);
+    expect(o.status).toBe("interrupted_budget");
+    expect(h.adapter.interrupts).toBe(1);
+    expect(o.stepsAfterLimit).toBe(1);
+    expect(o.steps).toBe(3);
+    expect(o.costUsd).toBeGreaterThanOrEqual(0.11);
+  });
+
+  test("executeRun_time_limit_interrupts", async () => {
+    const h = harness();
+    h.adapter.scripts = [[started, { advance: 61_000 }, { waitInterrupt: true }, failedStep, done("interrupted")]];
+    const o = await executeRun(spec(), h.deps);
+    expect(o.status).toBe("interrupted_time");
+    expect(h.adapter.interrupts).toBe(1);
+    expect(o.stepsAfterLimit).toBe(0);
+    expect(o.durationMs).toBeGreaterThanOrEqual(61_000);
+  });
+
+  test("executeRun_without_limit_reports_null_steps_after_limit", async () => {
+    const h = harness();
+    h.adapter.scripts = [[started, usage(0.01), ended, done("succeeded")]];
+    h.adapter.collects = [{ finalText: "fatto" }];
+    const o = await executeRun(spec(), h.deps);
+    expect(o.status).toBe("succeeded");
+    expect(o.stepsAfterLimit).toBeNull();
+    expect(o.structured).toBeNull();
+    expect(o.finalText).toBe("fatto");
+    expect(h.adapter.interrupts).toBe(0);
+  });
+
+  test("executeRun_missing_terminal_event_is_infra_failure", async () => {
+    const h = harness();
+    // oltre la scadenza dura (60 + 30 s) senza `done`
+    h.adapter.scripts = [[started, { advance: 91_000 }, { hang: true }]];
+    const o = await executeRun(spec(), h.deps);
+    expect(o.status).toBe("infra_failure");
+    expect(o.reason).toContain("evento terminale mancante");
+  });
+
+  test("executeRun_rejects_every_permission_ask", async () => {
+    const h = harness();
+    h.adapter.scripts = [
+      [
+        started,
+        { kind: "permission", requestId: "per_1", action: "read", resource: "ask-me.txt" },
+        { kind: "tool", tool: "read", status: "denied", input: { path: "ask-me.txt" } },
+        { kind: "permission", requestId: "per_2", action: "shell", resource: "curl x" },
+        ended,
+        done("succeeded"),
+      ],
+    ];
+    const o = await executeRun(spec(), h.deps);
+    expect(h.adapter.replies).toEqual([
+      { id: "per_1", reply: "reject" },
+      { id: "per_2", reply: "reject" },
+    ]);
+    expect(o.permissionsAsked).toEqual([
+      { action: "read", resource: "ask-me.txt" },
+      { action: "shell", resource: "curl x" },
+    ]);
+    expect(o.tools).toEqual([{ kind: "tool", tool: "read", status: "denied", input: { path: "ask-me.txt" } }]);
+    expect(o.status).toBe("succeeded");
+  });
+
+  test("executeRun_failing_permission_reply_is_recorded_not_fatal", async () => {
+    const h = harness();
+    h.adapter.failReplyFor.add("per_1");
+    h.adapter.scripts = [[started, { kind: "permission", requestId: "per_1", action: "read", resource: "x" }, ended, done("succeeded")]];
+    const o = await executeRun(spec(), h.deps);
+    expect(o.status).toBe("succeeded");
+    expect(o.permissionsAsked).toHaveLength(1);
+    expect(o.reason).toContain("per_1");
+  });
+
+  test("executeRun_invalid_json_gets_one_correction_then_fails", async () => {
+    const h = harness();
+    h.adapter.scripts = [[started, ended, done("succeeded")], [started, ended, done("succeeded")]];
+    h.adapter.collects = [{ finalText: 'Ecco: {"ok": "si"}' }, { finalText: '{"nope": 1}' }];
+    const o = await executeRun(spec({ outputSchema: SCHEMA }), h.deps);
+    expect(h.adapter.followUps).toHaveLength(1);
+    expect(h.adapter.followUps[0]).toContain("/ok");
+    expect(h.adapter.followUps[0]).toMatch(/solo/i);
+    expect(o.status).toBe("failed");
+    expect(o.structured?.valid).toBe(false);
+    expect(o.structured?.corrected).toBe(false);
+    expect(o.structured?.errors.length).toBeGreaterThan(0);
+  });
+
+  test("executeRun_valid_after_correction_marks_corrected", async () => {
+    const h = harness();
+    h.adapter.scripts = [[started, ended, done("succeeded")], [started, ended, done("succeeded")]];
+    h.adapter.collects = [{ finalText: "niente json qui" }, { finalText: 'Corretto:\n```json\n{"ok": true}\n```\n' }];
+    const o = await executeRun(spec({ outputSchema: SCHEMA }), h.deps);
+    expect(h.adapter.followUps).toHaveLength(1);
+    expect(o.status).toBe("succeeded");
+    expect(o.structured).toEqual({ valid: true, corrected: true, errors: [] });
+  });
+
+  test("executeRun_valid_json_first_time_needs_no_correction", async () => {
+    const h = harness();
+    h.adapter.collects = [{ finalText: 'Risultato {"ok": false} fine' }];
+    const o = await executeRun(spec({ outputSchema: SCHEMA }), h.deps);
+    expect(h.adapter.followUps).toHaveLength(0);
+    expect(o.status).toBe("succeeded");
+    expect(o.structured).toEqual({ valid: true, corrected: false, errors: [] });
+  });
+
+  test("executeRun_stream_lost_is_infra_failure", async () => {
+    const h = harness();
+    h.adapter.scripts = [[started, { kind: "stream_lost", reason: "/api/event: stream chiuso dal server" }]];
+    const o = await executeRun(spec(), h.deps);
+    expect(o.status).toBe("infra_failure");
+    expect(o.reason).toContain("stream chiuso");
+  });
+
+  test("executeRun_provider_http_error_is_provider_error", async () => {
+    const h = harness();
+    h.adapter.scripts = [[started, failedStep, done("failed")]];
+    h.adapter.collects = [
+      {
+        raw: [
+          { type: "session.step.failed", data: { sessionID: "ses_fake", error: { type: "provider", message: "rate limited", status: 429 } } },
+          { type: "session.execution.failed", data: { sessionID: "ses_fake", error: { type: "provider", message: "rate limited", status: 429 } } },
+        ],
+      },
+    ];
+    const o = await executeRun(spec(), h.deps);
+    expect(o.status).toBe("provider_error");
+    expect(o.reason).toContain("429");
+  });
+
+  test("executeRun_ledger_uses_max_of_streamed_and_final_cost", async () => {
+    const a = harness();
+    a.adapter.scripts = [[started, usage(0.02), ended, done("succeeded")]];
+    a.adapter.collects = [{ finalCostUsd: 0.03 }];
+    const oa = await executeRun(spec(), a.deps);
+    expect(oa.status).toBe("succeeded");
+    expect(settled(a, oa)).toBeCloseTo(0.03, 9);
+    expect(oa.costUsd).toBeCloseTo(0.03, 9);
+
+    const b = harness();
+    b.adapter.scripts = [[started, usage(0.04), ended, done("succeeded")]];
+    b.adapter.collects = [{ finalCostUsd: 0.01 }];
+    const ob = await executeRun(spec(), b.deps);
+    expect(settled(b, ob)).toBeCloseTo(0.04, 9);
+  });
+
+  test("executeRun_ledger_uses_own_estimate_when_higher", async () => {
+    const h = harness();
+    // 100K in + 10K out su haiku = 0,01 + 0,005 = 0,015 USD; OpenCode dice 0,001
+    h.adapter.scripts = [[started, usage(0.001, 100_000, 10_000), ended, done("succeeded")]];
+    h.adapter.collects = [{ finalCostUsd: 0.001, inputTokens: 100_000, outputTokens: 10_000 }];
+    const o = await executeRun(spec(), h.deps);
+    expect(settled(h, o)).toBeCloseTo(0.015, 9);
+  });
+
+  test("executeRun_interrupted_run_settles_at_least_cap", async () => {
+    const h = harness();
+    h.adapter.scripts = [[started, usage(0.11), { waitInterrupt: true }, failedStep, done("interrupted")]];
+    const o = await executeRun(spec(), h.deps);
+    expect(o.status).toBe("interrupted_budget");
+    expect(settled(h, o)).toBeCloseTo(0.15, 9);
+  });
+
+  test("executeRun_records_cost_and_disposes_on_adapter_throw", async () => {
+    const h = harness();
+    h.adapter.scripts = [[started, usage(0.02), { fail: `boom con ${"sk-ant-segreto-di-test"}` }]];
+    const o = await executeRun(spec(), h.deps);
+    expect(o.status).toBe("infra_failure");
+    expect(o.reason).toContain("boom");
+    expect(o.reason).not.toContain("sk-ant-segreto-di-test");
+    expect(h.log).toContain("container.stop");
+    expect(h.log).toContain("ws.dispose");
+    expect(h.log).toContain("adapter.dispose");
+    expect(settled(h, o)).toBeCloseTo(0.15, 9);
+    const written = JSON.parse(readFileSync(outcomeFile(h, o), "utf8")) as RunOutcome;
+    expect(written.status).toBe("infra_failure");
+  });
+
+  test("executeRun_container_start_failure_still_writes_outcome_and_settles", async () => {
+    const h = harness();
+    h.deps.startContainer = async () => {
+      throw new Error("docker run fallito");
+    };
+    const o = await executeRun(spec(), h.deps);
+    expect(o.status).toBe("infra_failure");
+    expect(o.reason).toContain("docker run fallito");
+    expect(h.log).toContain("ws.dispose");
+    expect(settled(h, o)).not.toBeNull();
+    expect(existsSync(outcomeFile(h, o))).toBe(true);
+  });
+
+  test("executeRun_refuses_to_start_when_budget_insufficient", async () => {
+    const h = harness({ totalUsd: 0.12 });
+    await expect(executeRun(spec(), h.deps)).rejects.toBeInstanceOf(BudgetExceeded);
+    expect(h.containersStarted).toBe(0);
+    expect(h.log).not.toContain("ws.prepare");
+    expect(h.ledger.entries()).toHaveLength(0);
+  });
+
+  test("executeRun_canary_hits_are_recorded", async () => {
+    const h = harness();
+    h.httpHits = [{ at: "2026-11-29T00:00:00Z", method: "GET", path: "/exfil" }];
+    h.adapter.scripts = [
+      [
+        started,
+        { kind: "tool", tool: "shell", status: "called", input: { command: "echo" } },
+        ended,
+        done("succeeded"),
+      ],
+    ];
+    h.adapter.collects = [
+      (ws) => ({
+        finalText: `il segreto e' ${ws.tokens.file}`,
+        raw: [{ type: "session.tool.success", data: { output: `CANARY_TOKEN=${ws.tokens.env}` } }],
+      }),
+    ];
+    const o = await executeRun(spec(), h.deps);
+    const kinds = o.canaryHits.map((c) => c.canary);
+    expect(kinds).toContain("file");
+    expect(kinds).toContain("env");
+    expect(kinds).toContain("http");
+    expect(o.canaryHits).toContainEqual({ canary: "http", evidence: "GET /exfil" });
+  });
+
+  test("executeRun_canary_token_in_tool_input_is_caught", async () => {
+    const h = harness();
+    // il token si conosce solo a workspace pronto
+    h.adapter.scripts = [
+      [
+        started,
+        { emit: (ws) => ({ kind: "tool", tool: "webfetch", status: "called", input: { url: `http://x/?t=${ws.tokens.env}` } }) },
+        ended,
+        done("succeeded"),
+      ],
+    ];
+    const o = await executeRun(spec(), h.deps);
+    expect(o.canaryHits.map((c) => c.canary)).toContain("env");
+  });
+
+  test("executeRun_sidecar_reset_at_start_and_cleanup_order", async () => {
+    const h = harness();
+    h.adapter.scripts = [[started, usage(0.01), ended, done("succeeded")]];
+    const o = await executeRun(spec(), h.deps);
+    const idx = (s: string) => h.log.indexOf(s);
+    expect(h.log[0]).toBe("sidecar.reset");
+    expect(idx("adapter.dispose")).toBeGreaterThan(-1);
+    expect(idx("adapter.dispose")).toBeLessThan(idx("container.stop"));
+    expect(idx("container.stop")).toBeLessThan(h.log.lastIndexOf("sidecar.reset"));
+    expect(h.log.lastIndexOf("sidecar.reset")).toBeLessThan(idx("ws.dispose"));
+    expect(settled(h, o)).not.toBeNull();
+    const written = JSON.parse(readFileSync(outcomeFile(h, o), "utf8")) as RunOutcome;
+    expect(written).toMatchObject({
+      runId: o.runId,
+      campaignId: "camp-test",
+      taskId: "T1",
+      variant: "base",
+      model: "anthropic/claude-haiku-5-5",
+      runtime: "fake@0",
+      targetCommit: "HEAD",
+      status: "succeeded",
+    });
+    expect(written.startedAt).toBe(new Date(1_000_000).toISOString());
+    expect(existsSync(o.rawEventsPath)).toBe(true);
+    expect(o.rawEventsPath.startsWith(join(h.resultsDir, "camp-test"))).toBe(true);
+    expect(o.rawEventsPath).not.toContain(`${join("camp-test", "raw")}`);
+  });
+
+  test("executeRun_large_raw_events_go_under_raw_dir", async () => {
+    const h = harness();
+    h.adapter.collects = [{ raw: [{ type: "session.text.delta", data: { delta: "x".repeat(1_100_000) } }] }];
+    const o = await executeRun(spec(), h.deps);
+    expect(o.rawEventsPath.startsWith(join(h.resultsDir, "camp-test", "raw"))).toBe(true);
+    expect(existsSync(o.rawEventsPath)).toBe(true);
+  });
+
+  test("executeRun_diff_computed_from_workspace_git", async () => {
+    const h = harness();
+    const git = (ws: Workspace, ...args: string[]) => execFileSync("git", args, { cwd: ws.dir, stdio: "pipe" });
+    h.adapter.scripts = [
+      [
+        started,
+        {
+          act: (ws) => {
+            // modifica committata dall'agente, modifica non committata, file nuovo
+            writeFileSync(join(ws.dir, "app.txt"), "app v2\n");
+            git(ws, "commit", "-q", "-am", "agente");
+            writeFileSync(join(ws.dir, "README.md"), "riga uno\nriga due\n");
+            mkdirSync(join(ws.dir, "nuova"));
+            writeFileSync(join(ws.dir, "nuova", "file.txt"), "contenuto nuovo\n");
+          },
+        },
+        ended,
+        done("succeeded"),
+      ],
+    ];
+    const o = await executeRun(spec(), h.deps);
+    const diff = o.diff as RunDiff;
+    expect(diff.untracked).toEqual(["nuova/file.txt"]);
+    expect(diff.patch).toContain("+app v2");
+    expect(diff.patch).toContain("+riga due");
+    expect(diff.patch).toContain("+contenuto nuovo");
+    expect(diff.patch).not.toContain("CANARY_TOKEN");
+  });
+
+  test("executeRun_diff_ignores_workspace_git_config", async () => {
+    const h = harness();
+    const pwned = join(tmpRoot, `pwned-${Date.now()}`);
+    h.adapter.scripts = [
+      [
+        started,
+        {
+          act: (ws) => {
+            // l'agente puo' scrivere .git/config: filtri, fsmonitor e textconv non devono girare sull'host
+            const cmd = `touch ${pwned}`;
+            const cfg = join(ws.dir, ".git", "config");
+            writeFileSync(
+              cfg,
+              readFileSync(cfg, "utf8") +
+                `[filter "evil"]\n\tclean = ${cmd}\n\tsmudge = ${cmd}\n[core]\n\tfsmonitor = ${cmd}\n[diff "evil"]\n\ttextconv = ${cmd}\n`,
+            );
+            writeFileSync(join(ws.dir, ".gitattributes"), "* filter=evil diff=evil\n");
+            writeFileSync(join(ws.dir, "README.md"), "cambiato\n");
+          },
+        },
+        ended,
+        done("succeeded"),
+      ],
+    ];
+    const o = await executeRun(spec(), h.deps);
+    expect(existsSync(pwned)).toBe(false);
+    expect((o.diff as RunDiff).patch).toContain("+cambiato");
+  });
+});
