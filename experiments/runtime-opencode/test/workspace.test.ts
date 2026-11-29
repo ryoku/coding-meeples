@@ -52,6 +52,16 @@ describe("prepareWorkspace", () => {
     expect(second).not.toBe(first);
   });
 
+  // Con la home in sola lettura `git commit` dell'agente fallisce senza
+  // un'identita' nella configurazione locale del clone.
+  test("prepareWorkspace_sets_local_git_identity", async () => {
+    const ws = await prep();
+    const local = (key: string) => run("git", ["config", "--local", "--get", key], { cwd: ws.dir });
+    expect((await local("user.name")).stdout.trim()).toBe("rt-exp agent");
+    expect((await local("user.email")).stdout.trim()).toBe("agent@rt-exp.invalid");
+    expect(readFileSync(join(ws.dir, ".git", "config"), "utf8")).toContain("agent@rt-exp.invalid");
+  });
+
   test("prepareWorkspace_origin_points_to_local_bare_remote", async () => {
     const ws = await prep();
     const url = (await git(ws.dir, "remote", "get-url", "origin")).stdout.trim();

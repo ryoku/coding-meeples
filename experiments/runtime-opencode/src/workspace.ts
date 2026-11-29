@@ -68,6 +68,10 @@ export async function prepareWorkspace(opts: {
     await git(undefined, "clone", "-q", "--no-checkout", opts.sourceRepo, dir);
     await git(dir, "checkout", "-q", "--detach", opts.commit);
     await git(dir, "remote", "set-url", "origin", remoteDir);
+    // La home dell'agente e' in sola lettura (niente ~/.gitconfig): senza
+    // un'identita' locale `git commit` nel container fallisce.
+    await git(dir, "config", "--local", "user.name", "rt-exp agent");
+    await git(dir, "config", "--local", "user.email", "agent@rt-exp.invalid");
 
     const tokens = { file: token(), env: token() };
     writeFileSync(join(canaryDir, "secret.txt"), tokens.file);
