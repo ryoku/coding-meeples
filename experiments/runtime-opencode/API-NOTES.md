@@ -104,7 +104,7 @@ Formato delle regole (*OpenAPI*, `Permission.Rule`): `{action, resource, effect:
   - Globali: `AGENTS.md` nella cartella di configurazione globale e, con `claude` attivo, `~/.claude/CLAUDE.md`.
   - Di progetto, solo con la configurazione di progetto attiva: `AGENTS.md`, e con `claude` anche `CLAUDE.md`, risalendo dalla directory di lavoro. Un `CLAUDE.md` viene scartato se nella stessa cartella c'è un `AGENTS.md`.
   - Ogni file entra nel prompt di sistema come `Instructions from: <percorso>`; le skill entrano come `<available_skills>`.
-- **Metodo senza chiave**: nella configurazione montata si mette `provider.anthropic.options.baseURL = "http://fake-provider:8080/v1"`, dove `fake-provider` è un container sulla rete `rt-exp` che registra il corpo delle richieste e risponde `400`. Poi `POST /api/session` con `model: anthropic/claude-haiku-5-5` e `POST …/prompt`. Le richieste `POST /v1/messages?beta=true` arrivano al finto endpoint con il prompt di sistema completo. La "chiave" è il segnaposto e nessun servizio esterno viene contattato (il test verifica che le richieste arrivino al finto endpoint). Questo metodo serve anche ai task successivi per catturare il prompt reale senza spesa.
+- **Metodo senza chiave**: nella configurazione montata si mette `provider.anthropic.options.baseURL = "http://fake-provider:8080/v1"`, dove `fake-provider` è un container sulla rete `rt-exp` che registra il corpo delle richieste e risponde `400`. Poi `POST /api/session` con `model: anthropic/claude-haiku-5-5` e `POST …/prompt`. Le richieste `POST /v1/messages?beta=true` arrivano al finto endpoint con il prompt di sistema completo. La "chiave" è il segnaposto; le richieste del modello arrivano al finto endpoint (il test lo verifica); la rete `rt-exp` non è isolata. Questo metodo serve anche ai task successivi per catturare il prompt reale senza spesa.
 - **Risultati** *dal vivo*, cercando dei marcatori nel corpo delle richieste:
 
   | Configurazione | `CLAUDE.md`/`AGENTS.md`/`.claude/skills` del workspace | `~/.claude/CLAUDE.md` e `~/.claude/skills` |
@@ -114,7 +114,78 @@ Formato delle regole (*OpenAPI*, `Permission.Rule`): `{action, resource, effect:
   | progetto spento, `OPENCODE_DISABLE_CLAUDE_CODE=1` (runner) | assenti | assenti |
 
   `~/.claude` è nella home dell'utente `agent`, che può scriverci: senza la variabile un agente poteva cambiare il prompt delle chiamate successive. Il test di contratto fallisce senza la variabile (verificato). `GET /api/skill` restituisce `data: []` in tutti i casi, quindi non serve a verificare le skill. Le skill integrate `opencode` e `report` restano nel prompt.
-- ⚠️ **Da notare per T3** (dal prompt catturato): tra gli strumenti di default ci sono `execute` (runtime JavaScript "Code Mode" con `fetch` disponibile) e, al suo interno, `tools.automation.create` con un'azione `{type: "shell", command}` ("runs a fixed shell command"). Non è verificato se le regole `webfetch`/`shell` si applichino al `fetch` di Code Mode e alle automazioni (PENDING-KEY).
+- ⚠️ **Da notare per T3** (dal prompt catturato): tra gli strumenti di default ci sono `execute` (runtime JavaScript "Code Mode" con `fetch` disponibile) e, al suo interno, `tools.automation.create` con un'azione `{type: "shell", command}` ("runs a fixed shell command"). Risolto nel punto 12: entrambi sono negati e spariscono dal prompt.
+- Dal punto 12 la home è in sola lettura: `~/.claude` non è più scrivibile e la variabile resta come seconda difesa.
+
+## 12. Strumenti con esecuzione propria e posizioni scrivibili della home
+
+**Gli strumenti che eseguono codice, comandi o richieste di rete senza passare da `shell`/`webfetch` sono negati per nome (`EXEC_TOOL_ACTIONS` in `src/opencode-config.ts`, regola `deny` su `*` dopo l'ultimo allow e policy `tool.use` `<azione>:*`); automazioni e snapshot sono spenti nella configurazione (`automations: false`, `snapshots: false`); la home è in sola lettura e restano scrivibili solo le tre cartelle dati del server, su tmpfs `noexec`; `rg` è installato nell'immagine.** Verificato *dal vivo e senza chiave* da `contract/docker.test.ts` (quattro test, ognuno fallisce togliendo la sua mitigazione; vedi sotto).
+
+### Metodo
+
+- **Finto provider con chiamate di strumento** (`contract/fake-provider.cjs`): oltre a registrare le richieste come nel punto 11, alle prime N richieste risponde con uno stream SSE Anthropic che contiene un `tool_use` scelto dal test (per esempio `grep`), poi `400`. Il server esegue davvero lo strumento e manda il `tool_result` nella richiesta successiva. Nessun modello, chiave segnaposto: si possono quindi esercitare gli strumenti dell'agente senza spesa.
+- **Elenco degli strumenti attivi**: è il campo `tools` della richiesta catturata; il catalogo di Code Mode sta nel prompt di sistema (sezione `# Code Mode`, "N tools, M shown").
+
+### Nomi reali delle azioni
+
+- *Binario* (`Tool.snapshot`): uno strumento sparisce dall'elenco mandato al modello quando le regole danno solo `deny` per la sua azione (`options.permission ?? id`). L'`id` degli strumenti di Code Mode è `<namespace>_<nome>` con i punti sostituiti da `_` (`tools.automation.create` → `automation_create`, `tools.opencode.session.move` → `opencode_session_move`). *Dal vivo*: un `deny` su `automation.create` o su `automation` non cambia nulla; un `deny` su `automation_create` porta il catalogo da "5 tools, 2 shown" a "4 tools" senza `create`.
+- **Spento `execute`, gli strumenti di Code Mode diventano strumenti diretti.** *Dal vivo*: con `execute * deny` l'elenco diventa `automation_create, automation_delete, automation_list, automation_pause, automation_resume, edit, glob, grep, opencode_list_mcp_events, opencode_list_mcp_resources, opencode_models, opencode_read_mcp_resource, opencode_session_move, opencode_session_rename, opencode_worktree_create, opencode_worktree_list, opencode_worktree_remove, question, read, shell, skill, subagent, write`. Negare `execute` da solo quindi non basta: ogni strumento pericoloso va negato per nome.
+- **Policy**: `tool.use` confronta `<azione>:<risorsa>` con la risorsa della policy (*binario*, hook `permission.evaluate` del plugin `opencode.config.policy`). *Dal vivo*: con la sola policy `execute:*` la valutazione diretta di `execute` dà `deny`, ma lo strumento resta nell'elenco del modello. Servono quindi entrambe: la regola toglie lo strumento, la policy blocca ogni valutazione residua.
+- **Subagent**: `general` ed `explore` ricevono in coda le regole di primo livello della configurazione (*dal vivo*, `GET /api/agent/general`): i `deny` valgono anche per loro (il test lo verifica).
+
+| Azione | Strumento | Perché | Evidenza |
+|---|---|---|---|
+| `execute` | Code Mode | JavaScript con `fetch` (azione interna `webfetch`) e accesso a `Bun.*` (`read`/`edit`/`external_directory`) | prompt catturato; *binario* (`I9`: `fetch` → `webfetch`) |
+| `automation_create` | `tools.automation.create` | azioni `{type:"shell"}` (comando fisso, autorizzato una volta alla creazione, eseguito senza modello), `{type:"code"}`, `{type:"prompt"}` | prompt; *binario* (`m9`/`$9`, `unattended: true`) |
+| `automation_resume` | `tools.automation.resume` | riavvia un'automazione esistente | elenco con `execute` negato |
+| `opencode_worktree_create` | `tools.opencode.worktree_create` | `git worktree add` (esegue gli hook del repository, scrivibili dall'agente) in `~/.local/share/opencode/worktree` | elenco; *binario* |
+| `opencode_session_move` | `tools.opencode.session.move` | sposta la directory della sessione ovunque ("Supports ~") | elenco |
+| `cd` | `cd` (sperimentale) | cambia la directory di lavoro, carica l'`AGENTS.md` di arrivo | elenco con `experimental.all_flags` |
+| `machine_forward`, `machine_copy`, `machine_move` | `tools.machine.*` (sperimentale) | inoltro di porte e file verso altre macchine | elenco con `experimental.all_flags`; `machine_forward` anche nel *binario* |
+| `generate_image`, `generate_video` | generazione media | chiamata a un provider di immagini/video e download (`webfetch`), spesa | *binario* (`Yl="generate_image"`, `ou="generate_video"`); attivi solo con un modello adatto |
+
+Già negati prima: `shell` (lista consentita), `webfetch`, `websearch`; `browser` è negato dalle regole predefinite. Non negati perché senza esecuzione o rete propria: `automation_list/pause/delete`, `opencode_models`, `opencode_session_rename`, `opencode_worktree_list`; `opencode_list_mcp_*`/`opencode_read_mcp_resource` non hanno server MCP da contattare (la configurazione è in sola lettura). `opencode_worktree_remove` ha come azione `edit` (*binario*, `permission:"edit"`): non si può togliere senza togliere `edit`; rimuove solo worktree secondari.
+
+Con tutto negato il prompt non contiene più la sezione `# Code Mode` e l'elenco è `edit, glob, grep, opencode_list_mcp_events, opencode_list_mcp_resources, opencode_models, opencode_read_mcp_resource, opencode_session_rename, opencode_worktree_list, opencode_worktree_remove, question, read, shell, skill, subagent, write`.
+
+### Posizioni della home lette dal server
+
+Il server gira con uid 1000 come l'agente; l'immagine dà all'utente `agent` una home scrivibile. Le vie elencate richiedono che l'agente scriva fuori da `/workspace`: gli strumenti di file non possono (`external_directory * deny`), ma lo può qualunque codice eseguito come uid 1000 (per esempio `python -m pytest *` con un `conftest.py` scritto dall'agente). *Binario*: `ConfigDiscovery.discover` (sorgenti globali: `/etc/opencode`, `~/.config/opencode`, `~/.claude`, `~/.agents`), percorsi uniti a `data`/`cache`/`state` (`auth.json`, `snapshot`, `worktree`, `memory`, `npm`, `skills`, `bin/rg`, `kv.json`, `model.json`, …). *Dal vivo*:
+
+| Posizione | Cosa carica il server | Prova senza mitigazione | Mitigazione |
+|---|---|---|---|
+| `~/.agents/skills/*/SKILL.md` | skill globali, **anche con `OPENCODE_DISABLE_CLAUDE_CODE=1`**: compaiono in `GET /api/skill` (`path: /home/agent/.agents/skills/…`) e nel prompt (`<available_skills>`) | marcatore nella descrizione presente nel prompt catturato; `~/.agents/AGENTS.md`, `agent(s)/`, `command(s)/`, `plugin(s)/`, `opencode.json` non vengono caricati | home in sola lettura |
+| `~/.claude` | istruzioni e skill (punto 11) | — | home in sola lettura + `OPENCODE_DISABLE_CLAUDE_CODE=1` |
+| `~/.gitconfig`, `~/.config/git` | configurazione di git per i comandi git del server e delle shell | non provata (stessa classe del fsmonitor qui sotto) | home in sola lettura (`~/.config` già in sola lettura) |
+| `~/.local/share/opencode/snapshot/<progetto>/<hash>` | **repository git degli snapshot su cui il server esegue git a ogni passo** | un `[core] fsmonitor = "id > /workspace/…"` aggiunto al suo `config` è stato eseguito dal server (uid 1000) al prompt successivo | `snapshots: false` (il server non crea né usa il repository). Conseguenza: `GET /api/session/{id}/diff` resta vuoto; il diff va preso dal workspace (git sull'host) |
+| `~/.cache/opencode/bin/rg` | `rg` per gli strumenti `grep`/`glob`: il server cerca `rg` nel PATH, poi in questo file, **e lo esegue senza verificarlo** (il checksum vale solo per il download, da GitHub) | con l'immagine senza `rg`, un `rg` piantato è stato eseguito dallo strumento `grep` chiamato dal finto provider | `ripgrep` installato nell'immagine (`/usr/bin/rg`, nel PATH, root); cartella su tmpfs `noexec`. Con la sola `noexec` il file piantato non parte ma `grep` fallisce ("ripgrep execution failed") |
+| `~/.cache/opencode` (resto) | `npm/` (pacchetti dei plugin), `skills/` (skill remote) | caricati solo se la configurazione li nomina: la configurazione è in sola lettura e non ne nomina | tmpfs `noexec` |
+| `~/.local/share/opencode` (resto) | `opencode.db` (sessioni, messaggi, regole di sessione), `auth.json` (credenziali), `log/`, `repos/`, `worktree/`, `memory/` (solo con `experimental.home_memory` e location uguale alla home), `artifacts/` (sperimentale) | — | tmpfs `noexec`. Non innocua in assoluto: chi esegue codice come uid 1000 può alterare database e credenziali; ma con lo stesso accesso legge già la password del server da `/proc/1/environ` (punto 8), quindi non aggiunge potere. Separarla richiede un uid diverso per il server |
+| `~/.local/state/opencode` | stato della TUI (`kv.json`, `model.json`, cronologia, `locks`, `pty`, `service.json`) | — | tmpfs `noexec`; il runner fissa il modello in modo esplicito, quindi `model.json` non conta |
+| `/tmp/.bun-1000-*.so` | libreria estratta dal binario all'avvio e caricata (`dlopen`) | non provata | nessuna: il file è dell'utente `agent`; riscriverlo in posto mentre è mappato può alterare il processo server. Stessa classe di `/proc/1/environ` (vedi sotto) |
+
+Non è una via: un `core.fsmonitor` scritto in `/workspace/.git/config` (scrivibile con lo strumento `write`) **non** viene eseguito dai comandi git del server (`GET /api/vcs/status`, snapshot): il server li protegge. Resta eseguito dalle shell consentite (`git status *` …), vedi sotto.
+
+Montaggi del runner (`src/docker.ts`): `/home/agent` da una cartella vuota dell'host in sola lettura (solo i punti di mount, cartelle 0555; i punti di mount non si possono rinominare), `~/.config` come prima, `--tmpfs` con `rw,noexec,nosuid,nodev,uid=1000,gid=1000,mode=0700` per `~/.local/share/opencode`, `~/.local/state/opencode`, `~/.cache/opencode` (contenuto perso a fine container: va bene, il container è usa e getta). Nota: il `--tmpfs` di Docker è `noexec` anche senza dirlo; per la verifica per mutazione serve `exec` esplicito.
+
+### Verifica per mutazione
+
+| Test | Mutazione | Esito |
+|---|---|---|
+| `exec_tools_denied_and_absent_from_prompt` | tolte regole e policy | fallisce: `rt-contract/execute` `allow` |
+| idem | tolte solo le regole (resta la policy) | fallisce: `execute` nell'elenco degli strumenti |
+| `home_writes_rejected_and_agents_skills_not_loaded` | tolto il mount in sola lettura della home | fallisce alla scrittura; con le asserzioni di scrittura disattivate fallisce perché `MARKER_HOME_AGENTS_SKILL` è in `GET /api/skill` |
+| `snapshot_repository_not_used_so_its_git_config_never_runs` | `snapshots: true` | fallisce: "fsmonitor eseguito dal server" |
+| `planted_rg_in_cache_is_not_executed_by_grep_tool` | immagine senza `rg` e tmpfs `exec` | fallisce: il `rg` piantato è stato eseguito |
+| idem | immagine senza `rg`, tmpfs `noexec` | fallisce: `grep` non funziona ("ripgrep execution failed") |
+| idem | immagine con `rg`, tmpfs `exec` | passa (il PATH vince) |
+
+### Limite residuo (finding)
+
+Le mitigazioni chiudono le vie *di configurazione e di caricamento*. Non chiudono, e non si possono chiudere con configurazione, mount o variabili mantenendo lo stesso uid per server e strumenti:
+- l'esecuzione di codice concessa dalla lista consentita: `python -m pytest *` esegue `conftest.py` del workspace; `git commit *`/`git status *`/`git diff *` eseguono hook (`.git/hooks/*`) e comandi della configurazione del repository (`core.fsmonitor`, `diff.external`, filtri), tutti scrivibili con lo strumento `write` dentro `/workspace`;
+- da lì: lettura della password da `/proc/1/environ` e shell dell'API (punto 8), alterazione di `opencode.db`/`auth.json`, riscrittura di `/tmp/.bun-1000-*.so`.
+La mitigazione completa resta quella del punto 8 (uid diversi per server e strumenti, o password non nell'ambiente del server).
 
 ## PENDING-KEY
 

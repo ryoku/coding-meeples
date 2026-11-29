@@ -151,6 +151,25 @@ describe("startRuntimeContainer", () => {
     expect(readdirSync(ws.dir)).toEqual([]);
   });
 
+  test("runtime_home_readonly_and_server_data_on_noexec_tmpfs", async () => {
+    const { run } = await started();
+    const mounts = values(run.args, "-v");
+    const homeMount = mounts.find((m) => m.endsWith(":/home/agent:ro"));
+    expect(homeMount).toBeDefined();
+    // la home montata e' vuota a parte i punti di mount, e non scrivibile
+    const hostHome = homeMount!.split(":")[0]!;
+    expect(readdirSync(hostHome).toSorted()).toEqual([".cache", ".config", ".local"]);
+    expect(statSync(hostHome).mode & 0o222).toBe(0);
+    expect(mounts.filter((m) => m.includes(":/home/agent") && !m.endsWith(":ro"))).toEqual([]);
+    const tmpfs = values(run.args, "--tmpfs");
+    expect(tmpfs.map((t) => t.split(":")[0]).toSorted()).toEqual([
+      "/home/agent/.cache/opencode",
+      "/home/agent/.local/share/opencode",
+      "/home/agent/.local/state/opencode",
+    ]);
+    for (const t of tmpfs) expect(t.split(":")[1]!.split(",")).toEqual(expect.arrayContaining(["noexec", "nosuid", "nodev"]));
+  });
+
   test("runtime_env_disables_free_models_autoupdate_project_config_and_claude_code", async () => {
     const { run } = await started();
     const env = values(run.args, "-e");

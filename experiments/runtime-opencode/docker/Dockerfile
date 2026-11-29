@@ -15,8 +15,11 @@ FROM python:3.12-slim
 ARG OPENCODE_VERSION=2.4.2
 
 # git per il workspace; ca-certificates per le chiamate HTTPS del provider.
+# ripgrep nel PATH di sistema: senza, gli strumenti grep/glob di OpenCode lo
+# scaricano da GitHub in ~/.cache/opencode/bin/rg e poi eseguono quel file,
+# che l'agente (stesso uid) puo' sostituire (API-NOTES, punto 12).
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends git ca-certificates \
+    && apt-get install -y --no-install-recommends git ca-certificates ripgrep \
     && rm -rf /var/lib/apt/lists/*
 
 # Node 24 copiato dall'immagine ufficiale (stessa architettura).

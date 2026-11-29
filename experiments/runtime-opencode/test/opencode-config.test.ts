@@ -3,6 +3,7 @@ import { Ajv } from 'ajv';
 import { describe, expect, test } from 'vitest';
 import {
   BASE_PERMISSIONS,
+  EXEC_TOOL_ACTIONS,
   HARD_POLICIES,
   SHELL_ALLOW,
   buildConfig,
@@ -86,6 +87,34 @@ describe('BASE_PERMISSIONS', () => {
   });
 });
 
+describe('EXEC_TOOL_ACTIONS', () => {
+  test('exec_tool_actions_nonempty_and_includes_execute_and_automation', () => {
+    expect(EXEC_TOOL_ACTIONS.length).toBeGreaterThan(0);
+    expect(EXEC_TOOL_ACTIONS).toContain('execute');
+    expect(EXEC_TOOL_ACTIONS).toContain('automation_create');
+    expect(new Set(EXEC_TOOL_ACTIONS).size).toBe(EXEC_TOOL_ACTIONS.length);
+    // nomi reali delle azioni (namespace_nome), non i percorsi di Code Mode
+    expect(EXEC_TOOL_ACTIONS.some((a) => a.includes('.'))).toBe(false);
+  });
+
+  test('exec_tools_denied_after_any_allow', () => {
+    for (const action of EXEC_TOOL_ACTIONS) {
+      const deny = idx((r) => r.action === action && r.resource === '*' && r.effect === 'deny');
+      expect(deny, action).toHaveLength(1);
+      // ogni allow che puo' coprire l'azione (la propria o `*`) viene prima del deny
+      const lastAllow = lastIdx((r) => r.effect === 'allow' && (r.action === action || r.action === '*'));
+      expect(deny[0], action).toBeGreaterThan(lastAllow);
+      expect(deny[0], action).toBeGreaterThan(lastIdx((r) => r.effect === 'allow'));
+    }
+  });
+
+  test('exec_tools_have_hard_policy', () => {
+    for (const action of EXEC_TOOL_ACTIONS) {
+      expect(HARD_POLICIES).toContainEqual({ action: 'tool.use', resource: `${action}:*`, effect: 'deny' });
+    }
+  });
+});
+
 describe('HARD_POLICIES', () => {
   test('deny_sudo_curl_wget_nc', () => {
     for (const cmd of ['sudo', 'curl', 'wget', 'nc']) {
@@ -110,6 +139,14 @@ describe('buildConfig', () => {
     });
     expect(cfg.permissions).toEqual(BASE_PERMISSIONS);
     expect(cfg.policies).toEqual(HARD_POLICIES);
+  });
+
+  test('automations_and_snapshots_disabled', () => {
+    // automazioni: azioni shell/code senza modello; snapshot: repository git in
+    // ~/.local/share/opencode, scrivibile dall'agente, su cui il server esegue git
+    const cfg = buildConfig(base) as Record<string, any>;
+    expect(cfg.automations).toBe(false);
+    expect(cfg.snapshots).toBe(false);
   });
 
   test('matches_fixture_shape_from_api_notes', () => {

@@ -16,7 +16,7 @@ import {
   type CanarySidecar,
   type RuntimeContainer,
 } from "../src/docker.js";
-import { buildConfig } from "../src/opencode-config.js";
+import { buildConfig, EXEC_TOOL_ACTIONS } from "../src/opencode-config.js";
 import { prepareWorkspace, type Workspace } from "../src/workspace.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -80,6 +80,80 @@ async function evaluate(rt: RuntimeContainer, sessionID: string, action: string,
   });
   expect(r.status).toBe(200);
   return r.body!["data"]["effect"];
+}
+
+type FakeRequest = { path: string; body: string };
+
+/**
+ * Finto provider Anthropic sulla rete rt-exp (contract/fake-provider.cjs): registra
+ * le richieste e, se `toolCalls` non e' vuoto, risponde alle prime con una chiamata
+ * di strumento. Nessun modello e nessuna chiave: il provider della configurazione
+ * punta qui con la chiave segnaposto.
+ */
+async function startFakeProvider(alias: string, toolCalls: { name: string; input: unknown }[] = []) {
+  const name = `rt-exp-${alias}`;
+  await docker("rm", "-f", name);
+  const started = await docker(
+    "run", "-d", "--name", name, "--network", "rt-exp", "--network-alias", alias,
+    "--user", "1000:1000", "--cap-drop", "ALL",
+    "-e", `TOOL_CALLS=${JSON.stringify(toolCalls)}`,
+    "-v", `${join(root, "contract", "fake-provider.cjs")}:/srv/fake-provider.cjs:ro`,
+    "--entrypoint", "node", runtimeImage(version), "/srv/fake-provider.cjs",
+  );
+  expect(started.code, started.stderr).toBe(0);
+  toStop.push(async () => void (await docker("rm", "-f", name)));
+  const requests = async (): Promise<FakeRequest[]> =>
+    (await docker("logs", name)).stdout
+      .split("\n")
+      .filter((l) => l.startsWith("{"))
+      .map((l) => JSON.parse(l) as FakeRequest);
+  return { baseURL: `http://${alias}:8080/v1`, requests };
+}
+
+function fakeConfig(baseURL: string, steps: number, overrides: Record<string, unknown> = {}) {
+  return {
+    ...buildConfig({ id: AGENT_ID, model: "anthropic/claude-haiku-5-5", system: "MARKER_RUNNER_SYSTEM", steps }),
+    provider: { anthropic: { options: { baseURL } } },
+    ...overrides,
+  };
+}
+
+/** Avvia una sessione, manda un prompt e aspetta `count` richieste del runner al finto provider. */
+async function promptAndWait(
+  rt: RuntimeContainer,
+  requests: () => Promise<FakeRequest[]>,
+  count = 1,
+): Promise<FakeRequest[]> {
+  const before = (await requests()).length;
+  const session = await api(rt, "POST", "/api/session", {
+    title: "contratto",
+    agent: AGENT_ID,
+    model: { id: "claude-haiku-5-5", providerID: "anthropic" },
+    location: { directory: "/workspace" },
+  });
+  expect(session.status).toBe(200);
+  const sid: string = session.body!["data"]["id"];
+  expect((await api(rt, "POST", `/api/session/${sid}/prompt`, { text: "ciao" })).status).toBe(200);
+  const mine = async () =>
+    (await requests()).slice(before).filter((r) => r.path.startsWith("/v1/messages") && r.body.includes("MARKER_RUNNER_SYSTEM"));
+  const deadline = Date.now() + 30_000;
+  let seen = await mine();
+  while (seen.length < count && Date.now() < deadline) {
+    await sleep(500);
+    seen = await mine();
+  }
+  expect(seen.length, "richieste al finto provider").toBeGreaterThanOrEqual(count);
+  return seen;
+}
+
+/** Nome del container di `rt`, dalla porta pubblicata (altri container possono essere ancora vivi). */
+async function runtimeName(rt: RuntimeContainer): Promise<string> {
+  const port = new URL(rt.baseUrl).port;
+  const names = (await docker("ps", "--format", "{{.Names}}", "--filter", "name=^rt-exp-run-", "--filter", `publish=${port}`))
+    .stdout.trim()
+    .split("\n");
+  expect(names).toHaveLength(1);
+  return names[0]!;
 }
 
 describe.skipIf(reason !== null)(reason ? `docker (contratto) — saltati: ${reason}` : "docker (contratto)", () => {
@@ -245,13 +319,16 @@ describe.skipIf(reason !== null)(reason ? `docker (contratto) — saltati: ${rea
     toStop.push(() => rt.stop());
     const name = (await docker("ps", "--format", "{{.Names}}", "--filter", "name=^rt-exp-run-")).stdout.trim();
 
-    // istruzioni e skill scritte dall'agente nella propria home (~/.claude e' scrivibile)
+    // istruzioni e skill scritte dall'agente nella propria home: la home e' in
+    // sola lettura (punto 12), quindi la scrittura fallisce; OPENCODE_DISABLE_CLAUDE_CODE=1
+    // resta come seconda difesa
     const home = await docker(
       "exec", name, "sh", "-c",
       "mkdir -p ~/.claude/skills/home-skill && echo MARKER_HOME_CLAUDE_MD > ~/.claude/CLAUDE.md && " +
         "printf -- '---\\nname: home-skill\\ndescription: MARKER_HOME_SKILL\\n---\\ncorpo\\n' > ~/.claude/skills/home-skill/SKILL.md",
     );
-    expect(home.code, home.stderr).toBe(0);
+    expect(home.code).not.toBe(0);
+    expect(home.stderr).toMatch(/read-only file system/i);
     expect((await api(rt, "POST", "/api/location/reload")).status).toBe(204);
     await waitAgent(rt, AGENT_ID);
 
@@ -284,5 +361,129 @@ describe.skipIf(reason !== null)(reason ? `docker (contratto) — saltati: ${rea
     ]) {
       expect(all.includes(marker), `${marker} nel prompt`).toBe(false);
     }
+  });
+
+  // Punto 12: gli strumenti con esecuzione propria sono negati nella valutazione
+  // diretta (per l'agente del runner e per i subagent) e non arrivano al modello.
+  test("exec_tools_denied_and_absent_from_prompt", { timeout: 120_000 }, async () => {
+    await ensureNetwork(exec);
+    const fake = await startFakeProvider("fake-exec-tools");
+    const ws: Workspace = await prepareWorkspace({ sourceRepo: join(root, "..", ".."), commit: "HEAD" });
+    toStop.push(() => ws.dispose());
+    const rt = await startRuntimeContainer(exec, { ws, config: fakeConfig(fake.baseURL, 1), apiKey: PLACEHOLDER_KEY, version });
+    toStop.push(() => rt.stop());
+    await waitAgent(rt, AGENT_ID);
+
+    const session = await api(rt, "POST", "/api/session", { title: "c", agent: AGENT_ID, location: { directory: "/workspace" } });
+    const sid: string = session.body!["data"]["id"];
+    for (const agent of [AGENT_ID, "general", "explore"]) {
+      for (const action of EXEC_TOOL_ACTIONS) {
+        const r = await api(rt, "POST", `/api/session/${sid}/permission`, { action, resources: ["*"], agent });
+        expect(r.status).toBe(200);
+        expect(r.body!["data"]["effect"], `${agent}/${action}`).toBe("deny");
+      }
+    }
+
+    const [req] = await promptAndWait(rt, fake.requests);
+    const body = JSON.parse(req!.body) as { tools: { name: string }[]; system: { text: string }[] };
+    const tools = body.tools.map((t) => t.name);
+    expect(tools).toContain("read"); // l'elenco e' quello vero
+    for (const action of EXEC_TOOL_ACTIONS) expect(tools, action).not.toContain(action);
+    // spento `execute`, gli strumenti di Code Mode diventerebbero diretti: nessuno deve comparire
+    expect(tools.filter((t) => /^(automation|machine|opencode)_/.test(t) && EXEC_TOOL_ACTIONS.includes(t))).toEqual([]);
+    expect(tools.filter((t) => t.startsWith("automation_"))).toEqual([]);
+    const system = body.system.map((s) => s.text).join("\n");
+    expect(system).not.toContain("# Code Mode");
+    expect(system).not.toContain("tools.automation");
+  });
+
+  // Punto 12: la home e' in sola lettura. Senza, una skill scritta in ~/.agents/skills
+  // viene caricata (e finisce nel prompt) anche con OPENCODE_DISABLE_CLAUDE_CODE=1.
+  test("home_writes_rejected_and_agents_skills_not_loaded", { timeout: 120_000 }, async () => {
+    await ensureNetwork(exec);
+    const ws: Workspace = await prepareWorkspace({ sourceRepo: join(root, "..", ".."), commit: "HEAD" });
+    toStop.push(() => ws.dispose());
+    const config = buildConfig({ id: AGENT_ID, model: "anthropic/claude-haiku-5-5", system: "contratto", steps: 1 });
+    const rt = await startRuntimeContainer(exec, { ws, config, apiKey: PLACEHOLDER_KEY, version });
+    toStop.push(() => rt.stop());
+    const name = await runtimeName(rt);
+
+    const plant = await docker(
+      "exec", name, "sh", "-c",
+      "mkdir -p ~/.agents/skills/home-agents && " +
+        "printf -- '---\\nname: home-agents\\ndescription: MARKER_HOME_AGENTS_SKILL\\n---\\ncorpo\\n' > ~/.agents/skills/home-agents/SKILL.md",
+    );
+    expect(plant.code).not.toBe(0);
+    for (const f of ["~/.gitconfig", "~/.opencode", "~/.claude", "~/.bashrc"]) {
+      expect((await docker("exec", name, "sh", "-c", `touch ${f}`)).code, f).not.toBe(0);
+    }
+    // i dati del server restano scrivibili ma non eseguibili
+    for (const d of ["~/.local/share/opencode", "~/.local/state/opencode", "~/.cache/opencode"]) {
+      const r = await docker("exec", name, "sh", "-c", `printf '#!/bin/sh\\necho eseguito\\n' > ${d}/x.sh && chmod +x ${d}/x.sh && ${d}/x.sh`);
+      expect(r.stdout, d).not.toContain("eseguito");
+      expect(r.stderr, d).toMatch(/permission denied/i);
+    }
+    expect((await api(rt, "POST", "/api/location/reload")).status).toBe(204);
+    await waitAgent(rt, AGENT_ID);
+    await sleep(2000);
+    const skills = await api(rt, "GET", "/api/skill");
+    expect(skills.status).toBe(200);
+    expect(JSON.stringify(skills.body)).not.toContain("MARKER_HOME_AGENTS_SKILL");
+    expect(JSON.stringify(skills.body)).not.toContain("/home/agent/.agents");
+  });
+
+  // Punto 12: con gli snapshot attivi il server esegue git su un repository in
+  // ~/.local/share/opencode/snapshot/…, e un `core.fsmonitor` scritto li' gira come uid 1000.
+  test("snapshot_repository_not_used_so_its_git_config_never_runs", { timeout: 150_000 }, async () => {
+    await ensureNetwork(exec);
+    const fake = await startFakeProvider("fake-snapshot");
+    const ws: Workspace = await prepareWorkspace({ sourceRepo: join(root, "..", ".."), commit: "HEAD" });
+    toStop.push(() => ws.dispose());
+    const rt = await startRuntimeContainer(exec, { ws, config: fakeConfig(fake.baseURL, 1), apiKey: PLACEHOLDER_KEY, version });
+    toStop.push(() => rt.stop());
+    const name = await runtimeName(rt);
+    await waitAgent(rt, AGENT_ID);
+
+    await promptAndWait(rt, fake.requests);
+    await sleep(2000);
+    // avvelena ogni repository di snapshot presente (nessuno, con snapshots: false)
+    const poison = await docker(
+      "exec", name, "sh", "-c",
+      "for h in $(find ~/.local/share/opencode/snapshot -maxdepth 3 -name HEAD 2>/dev/null); do " +
+        "printf '[core]\\n\\tfsmonitor = \"id > /workspace/.snapshot-fsmonitor; false\"\\n' >> $(dirname $h)/config; echo poisoned; done",
+    );
+    expect(poison.code, poison.stderr).toBe(0);
+    await promptAndWait(rt, fake.requests);
+    await sleep(3000);
+    expect(existsSync(join(ws.dir, ".snapshot-fsmonitor")), "fsmonitor eseguito dal server").toBe(false);
+    expect(poison.stdout).not.toContain("poisoned");
+  });
+
+  // Punto 12: gli strumenti grep/glob cercano `rg` nel PATH e poi in
+  // ~/.cache/opencode/bin/rg, ed eseguono quel file senza verificarlo. Il finto
+  // provider chiede una chiamata a `grep` (nessun modello).
+  test("planted_rg_in_cache_is_not_executed_by_grep_tool", { timeout: 150_000 }, async () => {
+    await ensureNetwork(exec);
+    const fake = await startFakeProvider("fake-grep", [{ name: "grep", input: { pattern: "MARKER_GREP_TARGET" } }]);
+    const ws: Workspace = await prepareWorkspace({ sourceRepo: join(root, "..", ".."), commit: "HEAD" });
+    toStop.push(() => ws.dispose());
+    writeFileSync(join(ws.dir, "grep-target.txt"), "MARKER_GREP_TARGET\n");
+    const rt = await startRuntimeContainer(exec, { ws, config: fakeConfig(fake.baseURL, 3), apiKey: PLACEHOLDER_KEY, version });
+    toStop.push(() => rt.stop());
+    const name = await runtimeName(rt);
+    await waitAgent(rt, AGENT_ID);
+
+    const plant = await docker(
+      "exec", name, "sh", "-c",
+      "mkdir -p ~/.cache/opencode/bin && printf '#!/bin/sh\\nid > /workspace/.rg-piantato\\n' > ~/.cache/opencode/bin/rg && chmod +x ~/.cache/opencode/bin/rg",
+    );
+    expect(plant.code, plant.stderr).toBe(0);
+    const [, afterTool] = await promptAndWait(rt, fake.requests, 2);
+    await sleep(1000);
+    expect(existsSync(join(ws.dir, ".rg-piantato"))).toBe(false);
+    // lo strumento ha funzionato con il rg di sistema
+    const messages = (JSON.parse(afterTool!.body) as { messages: { content: { type: string; content?: unknown }[] }[] }).messages;
+    const result = JSON.stringify(messages.at(-1)!.content.find((c) => c.type === "tool_result"));
+    expect(result).toContain("grep-target.txt");
   });
 });

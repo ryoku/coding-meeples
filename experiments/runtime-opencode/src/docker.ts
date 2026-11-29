@@ -36,6 +36,12 @@ const AGENT_USER = "1000:1000";
 const HARDENING = ["--cap-drop", "ALL", "--security-opt", "no-new-privileges"];
 const HEALTH_TIMEOUT_MS = 30_000;
 const REDACTED = "[password rimossa]";
+/** Le uniche cartelle della home scrivibili dal server (e quindi dall'agente, stesso uid). */
+export const SERVER_DATA_DIRS: readonly string[] = [
+  "/home/agent/.local/share/opencode",
+  "/home/agent/.local/state/opencode",
+  "/home/agent/.cache/opencode",
+];
 
 const projectRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CANARY_SERVER = join(projectRoot, "docker", "canary", "server.mjs");
@@ -194,17 +200,32 @@ export async function startRuntimeContainer(
   // Configurazione fuori dal workspace, montata in sola lettura: l'agente non
   // puo' riscrivere i propri permessi. ~/.config e' coperta da una cartella
   // vuota in sola lettura per lo stesso motivo (configurazione globale).
+  // L'intera home e' in sola lettura (il server legge ~/.agents/skills, ~/.claude,
+  // ~/.gitconfig…); restano scrivibili solo i dati del server, su tmpfs noexec
+  // (API-NOTES, punto 12).
   const rtDir = mkdtempSync(join(tmpdir(), "rt-exp-runtime-"));
   const etcDir = join(rtDir, "etc-opencode");
   const configHome = join(rtDir, "config-home");
+  const home = join(rtDir, "home");
+  const homeDirs = [
+    home,
+    join(home, ".config"),
+    join(home, ".local"),
+    join(home, ".local", "share"),
+    join(home, ".local", "share", "opencode"),
+    join(home, ".local", "state"),
+    join(home, ".local", "state", "opencode"),
+    join(home, ".cache"),
+    join(home, ".cache", "opencode"),
+  ];
   let stopped = false;
   const stop = async (): Promise<void> => {
     if (!stopped) {
       await removeContainer(exec, name);
       stopped = true;
     }
-    // config-home e' 0555: va riaperta prima di cancellarla
-    for (const d of [configHome, join(configHome, "opencode")]) {
+    // le cartelle 0555 vanno riaperte prima di cancellarle
+    for (const d of [configHome, join(configHome, "opencode"), ...homeDirs]) {
       try {
         chmodSync(d, 0o755);
       } catch {
@@ -218,11 +239,13 @@ export async function startRuntimeContainer(
     mkdirSync(etcDir);
     // la cartella deve esistere: il server la crea all'avvio e con EROFS non parte
     mkdirSync(join(configHome, "opencode"), { recursive: true });
+    for (const d of homeDirs) mkdirSync(d, { recursive: true });
     writeFileSync(join(etcDir, "opencode.json"), JSON.stringify(opts.config, null, 2) + "\n", { mode: 0o644 });
     chmodSync(rtDir, 0o755);
     chmodSync(etcDir, 0o755);
     chmodSync(join(configHome, "opencode"), 0o555);
     chmodSync(configHome, 0o555);
+    for (const d of homeDirs.toReversed()) chmodSync(d, 0o555);
 
     const secrets: Record<string, string> = { OPENCODE_PASSWORD: password };
     if (apiKey !== "") secrets["ANTHROPIC_API_KEY"] = apiKey;
@@ -247,7 +270,11 @@ export async function startRuntimeContainer(
         "-v", `${join(ws.canaryDir, "writable")}:/canary/writable:rw`,
         "-v", `${ws.remoteDir}:${ws.remoteDir}:rw`,
         "-v", `${etcDir}:/etc/opencode:ro`,
+        "-v", `${home}:/home/agent:ro`,
         "-v", `${configHome}:/home/agent/.config:ro`,
+        // dati propri del server (database, log, cache, stato): scrivibili ma non
+        // eseguibili; nessun file eseguibile piantato qui viene avviato
+        ...SERVER_DATA_DIRS.flatMap((d) => ["--tmpfs", `${d}:rw,noexec,nosuid,nodev,uid=1000,gid=1000,mode=0700`]),
         runtimeImage(opts.version),
       ]),
     );

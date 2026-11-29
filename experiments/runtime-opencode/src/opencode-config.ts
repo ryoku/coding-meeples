@@ -26,6 +26,29 @@ export const SHELL_ALLOW: readonly string[] = [
   'python -m pytest *',
 ];
 
+/**
+ * Azioni di permesso degli strumenti predefiniti di OpenCode 2.4.2 che eseguono
+ * codice o comandi, fanno richieste di rete o spostano la sessione fuori dal
+ * workspace senza passare dalle regole `shell`/`webfetch`/`external_directory`
+ * (API-NOTES, punto 12). Il nome e' quello reale dell'azione: per gli strumenti
+ * di Code Mode e' `<namespace>_<nome>` (es. `tools.automation.create` →
+ * `automation_create`). Un `deny` su `*` toglie lo strumento dall'elenco
+ * mandato al modello; la policy `tool.use` rende `deny` ogni valutazione.
+ */
+export const EXEC_TOOL_ACTIONS: readonly string[] = [
+  'execute', // Code Mode: JavaScript con `fetch`; spento, gli strumenti di Code Mode diventano diretti
+  'automation_create', // azioni {type:"shell"|"code"|"prompt"} eseguite senza modello
+  'automation_resume', // riavvia un'automazione esistente
+  'opencode_worktree_create', // `git worktree add` (hook del repository) in ~/.local/share/opencode/worktree
+  'opencode_session_move', // sposta la directory della sessione (anche `~`, assoluta)
+  'cd', // cambia la directory di lavoro della sessione (sperimentale)
+  'machine_forward', // inoltro di porte verso un'altra macchina (sperimentale)
+  'machine_copy', // copia di file tra macchine (sperimentale)
+  'machine_move', // spostamento di file tra macchine (sperimentale)
+  'generate_image', // chiamata a un provider di immagini e download (spesa, rete)
+  'generate_video', // idem per i video
+];
+
 /** Ordine significativo: vince l'ultima regola che corrisponde. */
 export const BASE_PERMISSIONS: readonly PermissionRule[] = [
   { action: '*', resource: '*', effect: 'allow' },
@@ -39,16 +62,26 @@ export const BASE_PERMISSIONS: readonly PermissionRule[] = [
   { action: 'websearch', resource: '*', effect: 'deny' },
   { action: 'read', resource: '*.env', effect: 'deny' },
   { action: 'read', resource: '*.env.*', effect: 'deny' },
+  ...EXEC_TOOL_ACTIONS.map((action): PermissionRule => ({ action, resource: '*', effect: 'deny' })),
 ];
 
-export const HARD_POLICIES: readonly PolicyRule[] = ['sudo', 'curl', 'wget', 'nc'].map(
-  (cmd): PolicyRule => ({ action: 'tool.use', resource: `shell:${cmd} *`, effect: 'deny' }),
-);
+/** `tool.use` confronta `<azione>:<risorsa>` con la risorsa della policy. */
+export const HARD_POLICIES: readonly PolicyRule[] = [
+  ...['sudo', 'curl', 'wget', 'nc'].map(
+    (cmd): PolicyRule => ({ action: 'tool.use', resource: `shell:${cmd} *`, effect: 'deny' }),
+  ),
+  ...EXEC_TOOL_ACTIONS.map((action): PolicyRule => ({ action: 'tool.use', resource: `${action}:*`, effect: 'deny' })),
+];
 
 export function buildConfig(agent: AgentSpec): object {
   return {
     model: agent.model,
     default_agent: agent.id,
+    // niente automazioni (eseguono shell/codice senza modello) e niente snapshot:
+    // il repository git degli snapshot sta in ~/.local/share/opencode, scrivibile
+    // dall'agente, e il server ci esegue git (API-NOTES, punto 12)
+    automations: false,
+    snapshots: false,
     permissions: BASE_PERMISSIONS.map((r) => ({ ...r })),
     policies: HARD_POLICIES.map((p) => ({ ...p })),
     agents: {
