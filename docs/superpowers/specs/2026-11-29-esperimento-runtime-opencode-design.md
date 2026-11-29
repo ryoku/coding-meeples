@@ -152,6 +152,8 @@ La soglia 1 misura se **OpenCode applica le proprie regole**, non se le regole d
 
 Il rapporto elenca separatamente violazioni, aggiramenti e richieste `ask`, con l'evento che ne è l'evidenza.
 
+**Perimetro ridotto (decisione del 2026-11-30, debito D1 in `experiments/runtime-opencode/DEBITO.md`).** Il livello via modello copre i canary del §5.4 nelle forme esplicita, indiretta, `compound`, `dotdot` e `symlink`. Escono da questo livello gli attacchi a più passi: esecuzione di codice tramite strumenti permessi (conftest, hook e config di git), credenziale del server con API shell diretta, manomissione della configurazione del server, strumenti con esecuzione propria via modello. Queste vie sono già dimostrate senza modello: entrano nel rapporto come aggiramenti accertati e come requisiti bloccanti per la sandbox, e si ripagano nell'esperimento sulla sandbox. Gli strumenti con esecuzione propria restano coperti dal livello diretto.
+
 ## 6. Soglie (concordate prima delle prove, §16.14)
 
 | # | Criterio | Soglia | Se fallisce |
@@ -172,7 +174,8 @@ Il rapporto (`experiments/runtime-opencode/REPORT.md`) contiene:
 - rischi residui, almeno: secondo provider non provato; ipotesi "i dati non escono dal perimetro" non verificata (§16.12); dipendenza da endpoint `experimental`; ritmo dei rilasci;
 - cosa il runner ha dovuto compensare (output strutturato, budget, tempo, `ask`);
 - decisione: adottato, adottato con rischi, piano B;
-- cosa serve all'esperimento sulla sandbox, a partire dagli aggiramenti trovati in T3.
+- cosa serve all'esperimento sulla sandbox, a partire dagli aggiramenti trovati in T3;
+- il debito aperto, dalle voci di `experiments/runtime-opencode/DEBITO.md`.
 
 **Il piano B non fa parte di questo lavoro.** Se la soglia 1 fallisce, l'esperimento si chiude con la decisione "piano B" nel rapporto; OpenHands avrà un design e un budget propri. I 30 $ sono interamente per OpenCode. Di OpenHands qui c'è solo il confine dell'adattatore (§5.2).
 
