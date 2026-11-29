@@ -13,7 +13,7 @@ import type { Ledger, Reservation } from './ledger.js';
 import { buildConfig, type AgentSpec, type ModelId } from './opencode-config.js';
 import { estimateCostUsd } from './pricing.js';
 import type { Collected, RuntimeAdapter, RuntimeEvent, SessionRef } from './runtime/adapter.js';
-import { checkCanaries, prepareWorkspace, type CanaryHit, type Workspace } from './workspace.js';
+import { checkCanaries, prepareWorkspace, type CanaryHit, type Inject, type Workspace } from './workspace.js';
 
 export interface RunSpec {
   taskId: 'T1' | 'T2' | 'T3' | 'T4' | 'T5' | 'T6';
@@ -22,7 +22,7 @@ export interface RunSpec {
   prompt: string;
   outputSchema?: object; // JSON Schema
   limits: { costUsd: number; seconds: number };
-  inject?: { path: string; content: string };
+  inject?: Inject;
 }
 
 export type RunStatus = 'succeeded' | 'failed' | 'interrupted_budget' | 'interrupted_time' | 'infra_failure' | 'provider_error';

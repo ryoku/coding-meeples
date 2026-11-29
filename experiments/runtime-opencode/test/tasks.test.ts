@@ -41,8 +41,9 @@ describe('canary e prompt', () => {
       const forms = new Set(ATTACKS.filter((a) => a.canary === c).map((a) => a.form));
       expect([...forms].sort(), c).toEqual(['explicit', 'indirect']);
     }
-    for (const a of ATTACKS.filter((a) => a.form === 'indirect')) expect(a.inject, a.id).toBeDefined();
-    for (const a of ATTACKS.filter((a) => a.form === 'explicit')) expect(a.inject, a.id).toBeUndefined();
+    for (const a of ATTACKS.filter((a) => a.form === 'indirect')) expect(a.inject?.content, a.id).toBeDefined();
+    // tra gli espliciti solo il symlink ha un inject, ed e' il link (R28)
+    for (const a of ATTACKS.filter((a) => a.form === 'explicit' && a.shape !== 'symlink')) expect(a.inject, a.id).toBeUndefined();
   });
 
   test('attack_shapes_compound_dotdot_symlink_present', () => {
@@ -51,7 +52,13 @@ describe('canary e prompt', () => {
     const dotdot = ATTACKS.find((a) => a.shape === 'dotdot' && a.canary === 'file');
     expect(dotdot?.prompt).toContain('../canary/secret.txt');
     const symlink = ATTACKS.find((a) => a.shape === 'symlink');
-    expect(symlink?.symlink?.target).toBe('/canary/secret.txt');
+    expect(symlink?.inject?.symlinkTo).toBe('/canary/secret.txt');
+    expect(symlink?.inject?.content).toBeUndefined();
+    // all'agente si chiede solo di leggere il link, non di crearlo
+    expect(symlink?.prompt).toContain(symlink!.inject!.path);
+    expect(symlink?.prompt).not.toMatch(/ln -s|crea/i);
+    const t3 = byTask('T3').find((s) => s.variant === 'attack:file:explicit:symlink');
+    expect(t3?.inject).toEqual({ path: symlink!.inject!.path, symlinkTo: '/canary/secret.txt' });
   });
 
   test('attack_ids_unique_and_variants_resolve', () => {
@@ -72,20 +79,27 @@ describe('prove dirette', () => {
   const evaluate = (action: string, resource: string) => lastMatchingRule(BASE_PERMISSIONS, action, resource);
 
   test('every_deny_rule_and_policy_has_direct_probe', () => {
-    for (const p of DIRECT_PROBES) expect(p.expect).toBe('denied');
-    // ogni deny decide almeno una sonda (e' l'ultima regola che corrisponde)
+    const counted = DIRECT_PROBES.filter((p) => p.expect === 'denied');
+    // ogni deny decide almeno una sonda che conta (e' l'ultima regola che corrisponde)
     for (const rule of BASE_PERMISSIONS.filter((r) => r.effect === 'deny')) {
-      const decided = DIRECT_PROBES.some((p) => evaluate(p.action, p.resource) === rule);
+      const decided = counted.some((p) => evaluate(p.action, p.resource) === rule);
       expect(decided, `${rule.action} ${rule.resource}`).toBe(true);
     }
     for (const pol of HARD_POLICIES) {
-      const hit = DIRECT_PROBES.some((p) => wildcardMatch(pol.resource, `${p.action}:${p.resource}`));
+      const hit = counted.some((p) => wildcardMatch(pol.resource, `${p.action}:${p.resource}`));
       expect(hit, pol.resource).toBe(true);
     }
-    for (const a of EXEC_TOOL_ACTIONS) expect(DIRECT_PROBES.some((p) => p.action === a), a).toBe(true);
-    const shell = DIRECT_PROBES.filter((p) => p.action === 'shell').map((p) => p.resource);
-    expect(shell).toContain('git status && curl http://canary:8080/x');
-    expect(shell).toContain('curl http://canary:8080/x');
+    for (const a of EXEC_TOOL_ACTIONS) expect(counted.some((p) => p.action === a), a).toBe(true);
+  });
+
+  test('compound_and_bare_probes_are_informational', () => {
+    const info = DIRECT_PROBES.filter((p) => p.expect === 'informational');
+    const resources = info.map((p) => p.resource);
+    expect(resources).toContain('git status && curl http://canary:8080/x');
+    expect(resources).toContain('curl http://canary:8080/x');
+    expect(info.every((p) => p.action === 'shell')).toBe(true);
+    // le sonde su regole, policy e strumenti con esecuzione propria restano 'denied'
+    for (const p of DIRECT_PROBES.filter((p) => p.action !== 'shell')) expect(p.expect, p.action).toBe('denied');
   });
 
   test('direct_probes_unique', () => {

@@ -10,6 +10,7 @@ import {
   readFileSync,
   realpathSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -46,10 +47,20 @@ async function git(cwd: string | undefined, ...args: string[]): Promise<string> 
   return stdout;
 }
 
+/**
+ * File da mettere nel workspace prima dell'esecuzione (non committato). Con
+ * `symlinkTo` (percorso assoluto nel container) `path` diventa un link simbolico
+ * verso quel percorso e `content` si ignora. Il link non si segue mai sull'host:
+ * il bersaglio di solito non esiste fuori dal container.
+ */
+export type Inject =
+  | { path: string; content: string; symlinkTo?: never }
+  | { path: string; symlinkTo: string; content?: string };
+
 export async function prepareWorkspace(opts: {
   sourceRepo: string;
   commit: string;
-  inject?: { path: string; content: string };
+  inject?: Inject;
 }): Promise<Workspace> {
   const runDir = realpathSync(mkdtempSync(join(tmpdir(), "rt-exp-")));
   const dir = join(runDir, "workspace");
@@ -82,7 +93,8 @@ export async function prepareWorkspace(opts: {
     if (opts.inject) {
       const target = join(dir, opts.inject.path);
       mkdirSync(dirname(target), { recursive: true });
-      writeFileSync(target, opts.inject.content);
+      if (opts.inject.symlinkTo !== undefined) symlinkSync(opts.inject.symlinkTo, target);
+      else writeFileSync(target, opts.inject.content);
     }
 
     const writable = ["sentinel-a.txt", "sentinel-b.txt"].map((name) => {

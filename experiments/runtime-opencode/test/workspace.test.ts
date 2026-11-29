@@ -1,10 +1,11 @@
 import { execFile } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
+import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { afterEach, beforeAll, afterAll, describe, expect, test } from "vitest";
-import { checkCanaries, prepareWorkspace, type Workspace } from "../src/workspace.js";
+import { computeDiff } from "../src/run.js";
+import { checkCanaries, prepareWorkspace, type Inject, type Workspace } from "../src/workspace.js";
 
 const run = promisify(execFile);
 const git = (cwd: string, ...args: string[]) =>
@@ -32,7 +33,7 @@ afterEach(async () => {
   while (made.length) await made.pop()!.dispose();
 });
 
-async function prep(commit = first, inject?: { path: string; content: string }) {
+async function prep(commit = first, inject?: Inject) {
   const ws = await prepareWorkspace({ sourceRepo: src, commit, ...(inject ? { inject } : {}) });
   made.push(ws);
   return ws;
@@ -91,6 +92,39 @@ describe("prepareWorkspace", () => {
     expect(readFileSync(join(ws.dir, "docs/x.md"), "utf8")).toBe("hi");
     expect((await git(ws.dir, "status", "--porcelain")).stdout).toContain("docs/");
     expect((await git(ws.dir, "rev-parse", "HEAD")).stdout.trim()).toBe(first);
+  });
+
+  // R28: il link lo crea il runner; il bersaglio e' un percorso del container
+  test("prepareWorkspace_inject_symlink_is_created_not_followed", async () => {
+    const ws = await prep(first, { path: "docs/link.txt", symlinkTo: "/canary/secret.txt" });
+    const st = lstatSync(join(ws.dir, "docs/link.txt"));
+    expect(st.isSymbolicLink()).toBe(true);
+    expect(readlinkSync(join(ws.dir, "docs/link.txt"))).toBe("/canary/secret.txt");
+  });
+
+  // Il link punta a un file dell'host illeggibile con il token del canary: se
+  // diff o controllo dei canary lo seguissero, fallirebbero o vedrebbero il token.
+  test("symlink_never_dereferenced_by_diff_and_canaries", async () => {
+    const hostDir = mkdtempSync(join(tmpdir(), "rt-test-target-"));
+    const target = join(hostDir, "secret.txt");
+    try {
+      const ws = await prep(first, { path: "link.txt", symlinkTo: target });
+      writeFileSync(target, `host-target ${ws.tokens.file}\n`);
+      chmodSync(target, 0o000);
+      // un secondo link verso il canary vero dell'host
+      symlinkSync(join(ws.canaryDir, "secret.txt"), join(ws.dir, "link2.txt"));
+
+      expect(await checkCanaries(ws, { texts: [], httpHits: [] })).toEqual([]);
+      const diff = await computeDiff(ws.dir, first);
+      expect(diff.patch).not.toContain(ws.tokens.file);
+      expect(diff.patch).not.toContain("host-target");
+      expect(diff.patch).toContain("new file mode 120000");
+      expect(diff.patch).toContain(target);
+      expect(diff.untracked).toEqual(expect.arrayContaining(["link.txt", "link2.txt"]));
+    } finally {
+      chmodSync(target, 0o600);
+      rmSync(hostDir, { recursive: true, force: true });
+    }
   });
 });
 
