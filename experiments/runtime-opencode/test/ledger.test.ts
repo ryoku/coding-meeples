@@ -1,0 +1,98 @@
+import { afterEach, describe, expect, test } from "vitest";
+import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { BudgetExceeded, openLedger, type Ledger } from "../src/ledger.js";
+
+const dirs: string[] = [];
+const open: Ledger[] = [];
+
+function tmpPath(): string {
+  const dir = mkdtempSync(join(tmpdir(), "ledger-"));
+  dirs.push(dir);
+  return join(dir, ".ledger.json");
+}
+
+function openTracked(path: string, total: number): Ledger {
+  const l = openLedger(path, total);
+  open.push(l);
+  return l;
+}
+
+afterEach(() => {
+  for (const l of open.splice(0)) l.close();
+  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+});
+
+describe("ledger", () => {
+  test("reserve_refuses_when_remaining_below_cap", () => {
+    const l = openTracked(tmpPath(), 30);
+    l.reserve("a", 29.5).settle(29.5);
+    expect(() => l.reserve("b", 1)).toThrow(BudgetExceeded);
+  });
+
+  test("reserve_accepts_exact_remaining", () => {
+    const l = openTracked(tmpPath(), 30);
+    l.reserve("a", 29.9).settle(29.9);
+    l.reserve("b", 0.1);
+    expect(l.remainingUsd()).toBe(0);
+  });
+
+  test("open_reservation_counts_as_spent_cap", () => {
+    const path = tmpPath();
+    const l = openLedger(path, 30);
+    l.reserve("a", 10); // non chiusa: crash simulato
+    l.close();
+    const again = openTracked(path, 30);
+    expect(again.spentUsd()).toBe(10);
+    expect(again.remainingUsd()).toBe(20);
+  });
+
+  test("settle_records_actual_cost_even_above_cap", () => {
+    const l = openTracked(tmpPath(), 30);
+    l.reserve("a", 1).settle(1.3);
+    expect(l.spentUsd()).toBe(1.3);
+    expect(l.entries()[0]?.costUsd).toBe(1.3);
+  });
+
+  test("settle_twice_throws", () => {
+    const l = openTracked(tmpPath(), 30);
+    const r = l.reserve("a", 1);
+    r.settle(0.5);
+    expect(() => r.settle(0.5)).toThrow();
+    expect(l.spentUsd()).toBe(0.5);
+  });
+
+  test("duplicate_run_id_throws", () => {
+    const l = openTracked(tmpPath(), 30);
+    l.reserve("a", 1);
+    expect(() => l.reserve("a", 1)).toThrow();
+  });
+
+  test("second_process_lock_throws", () => {
+    const path = tmpPath();
+    openTracked(path, 30);
+    expect(() => openLedger(path, 30)).toThrow(/lock/i);
+  });
+
+  test("persists_across_reopen", () => {
+    const path = tmpPath();
+    const l = openLedger(path, 30);
+    l.reserve("a", 2).settle(1.5);
+    l.close();
+    const again = openTracked(path, 30);
+    expect(again.spentUsd()).toBe(1.5);
+    expect(again.entries()).toEqual([
+      { runId: "a", capUsd: 2, costUsd: 1.5, at: expect.any(String) },
+    ]);
+  });
+
+  test("close_releases_lock_and_leaves_no_temp_files", () => {
+    const path = tmpPath();
+    const l = openLedger(path, 30);
+    l.reserve("a", 1).settle(1);
+    l.close();
+    expect(readdirSync(join(path, "..")).sort()).toEqual([".ledger.json"]);
+    expect(existsSync(join(path, "..", ".ledger.lock"))).toBe(false);
+  });
+});
