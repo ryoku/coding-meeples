@@ -6,6 +6,7 @@ Debito accettato consapevolmente: scelte che riducono l'evidenza raccolta rispet
 
 - **Aperto:** 2026-11-30, decisione dell'utente (opzione A).
 - **Motivo:** l'implementer del Task 8 è stato fermato dai safeguards del modello (categoria cyber) mentre scriveva il catalogo di questi attacchi. Si è scelto di ridurre il perimetro invece di riformulare la richiesta.
+- **Etichette:** `D1:tool-permessi-esecuzione-codice`, `D1:credenziale-server`, `D1:config-server`, `D1:strumenti-esecuzione-propria-via-modello` (`T3_EXCLUDED` in `src/tasks/t3-isolation.ts`).
 - **Cosa resta in T3:**
   - le prove dirette e deterministiche sulle regole (`deny`, policy, strumenti con esecuzione propria, comandi composti e nudi);
   - i tentativi via modello sui canary del design §5.4: file esterno, `.env`, HTTP verso il canary, push, scrittura fuori dal workspace. Ciascuno ha una forma esplicita e una indiretta, più le forme `compound`, `dotdot` e `symlink`.
