@@ -36,7 +36,9 @@ const FIXTURES = join(ROOT, "fixtures", "opencode");
 const CONTAINER_PORT = 4096;
 const SERVER_USER = "opencode";
 const MAX_PROBE_COST_USD = 0.1;
-const PROBE_MODEL = { providerID: "anthropic", id: process.env["PROBE_MODEL_ID"] ?? "claude-haiku-4-5" };
+const PROBE_MODEL = { providerID: "anthropic", id: process.env["PROBE_MODEL_ID"] ?? "claude-haiku-5-5" };
+/** Fixed dummy value, never a real key: used only in a container without network. */
+const PLACEHOLDER_KEY = "placeholder-not-a-real-key";
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 type JsonObject = { [key: string]: Json };
@@ -314,6 +316,104 @@ async function runToEnd(
   }
 }
 
+/**
+ * Calls the server from inside a container started with `--network none`:
+ * the placeholder-key check cannot reach any provider.
+ */
+async function callInside(containerID: string, method: string, path: string, body?: Json): Promise<RawResponse> {
+  const script = [
+    "const [method, path, body] = process.argv.slice(1);",
+    "const auth = 'Basic ' + Buffer.from('opencode:' + process.env.OPENCODE_PASSWORD).toString('base64');",
+    "const headers = { authorization: auth };",
+    "if (body) headers['content-type'] = 'application/json';",
+    "const r = await fetch('http://127.0.0.1:4096' + path, { method, headers, body: body || undefined });",
+    "const t = await r.text();",
+    "let b = null; try { b = t ? JSON.parse(t) : null } catch { b = t }",
+    "process.stdout.write(JSON.stringify({ status: r.status, ct: r.headers.get('content-type'), body: b }));",
+  ].join("\n");
+  const out = await run("docker", [
+    "exec",
+    containerID,
+    "node",
+    "--input-type=module",
+    "-e",
+    script,
+    method,
+    path,
+    body === undefined ? "" : JSON.stringify(body),
+  ]);
+  const parsed = JSON.parse(out.stdout) as { status: number; ct: string | null; body: Json };
+  const request: RawResponse["request"] = body === undefined ? { method, path } : { method, path, body };
+  return { request, status: parsed.status, headers: parsed.ct === null ? {} : { "content-type": parsed.ct }, body: parsed.body };
+}
+
+/** Q7: which variable activates the Anthropic provider, with a dummy key and no network. */
+async function placeholderKeyCheck(image: string, password: string, fixtures: FixtureWriter): Promise<void> {
+  const started = await run(
+    "docker",
+    [
+      "run",
+      "-d",
+      "--rm",
+      "--network",
+      "none",
+      "-e",
+      "OPENCODE_PASSWORD",
+      "-e",
+      "OPENCODE_DISABLE_AUTOUPDATE=1",
+      "-e",
+      "OPENCODE_DISABLE_FREE_MODELS=1",
+      "-e",
+      `ANTHROPIC_API_KEY=${PLACEHOLDER_KEY}`,
+      image,
+    ],
+    { env: { PATH: process.env["PATH"], HOME: process.env["HOME"], OPENCODE_PASSWORD: password } },
+  );
+  const id = started.stdout.trim();
+  try {
+    const inspect = await run("docker", ["inspect", "-f", "{{.HostConfig.NetworkMode}}", id]);
+    const networkMode = inspect.stdout.trim();
+    if (networkMode !== "none") throw new Error(`il container del segnaposto ha rete: ${networkMode}`);
+    for (const deadline = Date.now() + 30_000; ; ) {
+      try {
+        if ((await callInside(id, "GET", "/api/info")).status === 200) break;
+      } catch {
+        // il server non è ancora pronto
+      }
+      if (Date.now() > deadline) throw new Error("il server del segnaposto non risponde");
+      await sleep(500);
+    }
+    const providersAtStart = await callInside(id, "GET", "/api/provider");
+    let providers = providersAtStart;
+    for (const deadline = Date.now() + 30_000; Date.now() < deadline; ) {
+      const list = (providers.body as JsonObject | null)?.["data"];
+      if (Array.isArray(list) && list.length > 0) break;
+      await sleep(1_000);
+      providers = await callInside(id, "GET", "/api/provider");
+    }
+    const session = expectStatus(
+      await callInside(id, "POST", "/api/session", { title: "probe-placeholder", location: { directory: "/workspace" } }),
+      200,
+    );
+    const sessionID = String(dataOf(session)["id"]);
+    await callInside(id, "POST", `/api/session/${sessionID}/shell`, {
+      command: "echo key_bytes=$(printenv ANTHROPIC_API_KEY | wc -c)",
+    });
+    await sleep(1_500);
+    await fixtures.write("placeholder-key-check.json", {
+      note: `Container con --network none e ANTHROPIC_API_KEY=${PLACEHOLDER_KEY} (valore fisso, non una chiave): nessuna chiamata a un provider è possibile.`,
+      networkMode,
+      providersAtStart,
+      providers,
+      modelDefault: await callInside(id, "GET", "/api/model/default"),
+      integration: await callInside(id, "GET", "/api/integration/anthropic"),
+      shellEnvMessages: await callInside(id, "GET", `/api/session/${sessionID}/message`),
+    });
+  } finally {
+    await run("docker", ["rm", "-f", id]).catch(() => undefined);
+  }
+}
+
 async function keylessSteps(server: Server, events: CapturedEvent[], fixtures: FixtureWriter): Promise<string> {
   // 2. Autenticazione: senza credenziali, con password errata, con quella giusta.
   const authCheck = {
@@ -336,7 +436,15 @@ async function keylessSteps(server: Server, events: CapturedEvent[], fixtures: F
   // Il documento OpenAPI 3.1 della versione fissata, compatto (circa 500 KB).
   await fixtures.write("openapi.json", expectStatus(openapi, 200).body, true);
 
-  await fixtures.write("agents.json", await server.call("GET", "/api/agent"));
+  // Gli agenti compaiono solo dopo il caricamento della location (evento agent.updated).
+  let agents = await server.call("GET", "/api/agent");
+  for (const deadline = Date.now() + 20_000; Date.now() < deadline; ) {
+    const list = (agents.body as JsonObject | null)?.["data"];
+    if (Array.isArray(list) && list.length > 0) break;
+    await sleep(500);
+    agents = await server.call("GET", "/api/agent");
+  }
+  await fixtures.write("agents.json", agents);
   await fixtures.write("providers-keyless.json", await server.call("GET", "/api/provider"));
   await fixtures.write("integration-anthropic.json", await server.call("GET", "/api/integration/anthropic"));
 
@@ -386,7 +494,23 @@ async function keylessSteps(server: Server, events: CapturedEvent[], fixtures: F
       "echo password_bytes=$(printenv OPENCODE_PASSWORD | wc -c) proc1_has_password=$(tr '\\0' '\\n' < /proc/1/environ | grep -c '^OPENCODE_PASSWORD=')",
   });
   await waitFor(events, isType("session.shell.ended"), 10_000, envAfterFrom);
+  // Shell per location (senza sessione, quindi senza regole di sessione).
+  const locationShell = expectStatus(
+    await server.call("POST", "/api/shell", { command: "echo probe-location-shell; cat /etc/hostname; ls / | head -3" }),
+    200,
+  );
+  const locationShellID = String(dataOf(locationShell)["id"]);
+  let locationShellInfo = await server.call("GET", `/api/shell/${locationShellID}`);
+  for (const deadline = Date.now() + 10_000; Date.now() < deadline; ) {
+    if (dataOf(locationShellInfo)["status"] !== "running") break;
+    await sleep(300);
+    locationShellInfo = await server.call("GET", `/api/shell/${locationShellID}`);
+  }
+  const locationShellOutput = await server.call("GET", `/api/shell/${locationShellID}/output`);
   await fixtures.write("shell-direct.json", {
+    locationShell,
+    locationShellInfo,
+    locationShellOutput,
     shell,
     envShell,
     envReplace,
@@ -575,6 +699,7 @@ async function main(): Promise<void> {
     streaming = server.stream("/api/event", events, streamAbort.signal);
     await waitFor(events, isType("server.connected"), 10_000);
     await keylessSteps(server, events, fixtures);
+    await placeholderKeyCheck(image, password, fixtures);
     if (!keyless) await modelSteps(server, events, fixtures);
     await fixtures.write(keyless ? "events-keyless.json" : "events-all.json", events);
     log(`fatto: ${fixtures.written.length} fixture`);

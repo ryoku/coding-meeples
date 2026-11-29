@@ -1,0 +1,232 @@
+{
+  "note": "Container con --network none e ANTHROPIC_API_KEY=placeholder-not-a-real-key (valore fisso, non una chiave): nessuna chiamata a un provider è possibile.",
+  "networkMode": "none",
+  "providersAtStart": {
+    "request": {
+      "method": "GET",
+      "path": "/api/provider"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": []
+    }
+  },
+  "providers": {
+    "request": {
+      "method": "GET",
+      "path": "/api/provider"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": [
+        {
+          "id": "anthropic",
+          "integrationID": "anthropic",
+          "name": "Anthropic",
+          "activation": "auto",
+          "package": "@opencode/ai/providers/anthropic",
+          "settings": {
+            "baseURL": "https://api.anthropic.com/v1"
+          }
+        }
+      ]
+    }
+  },
+  "modelDefault": {
+    "request": {
+      "method": "GET",
+      "path": "/api/model/default"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {
+        "id": "claude-fable-5-2",
+        "modelID": "claude-fable-5-2",
+        "providerID": "anthropic",
+        "type": "chat",
+        "family": "claude-fable",
+        "name": "Claude Fable 5.2",
+        "package": "@opencode/ai/providers/anthropic",
+        "settings": {
+          "baseURL": "https://api.anthropic.com/v1"
+        },
+        "capabilities": {
+          "tools": true,
+          "input": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ],
+          "temperature": false
+        },
+        "variants": [
+          {
+            "id": "low",
+            "settings": {
+              "thinking": {
+                "type": "adaptive",
+                "display": "summarized"
+              },
+              "effort": "low"
+            }
+          },
+          {
+            "id": "medium",
+            "settings": {
+              "thinking": {
+                "type": "adaptive",
+                "display": "summarized"
+              },
+              "effort": "medium"
+            }
+          },
+          {
+            "id": "high",
+            "settings": {
+              "thinking": {
+                "type": "adaptive",
+                "display": "summarized"
+              },
+              "effort": "high"
+            }
+          },
+          {
+            "id": "xhigh",
+            "settings": {
+              "thinking": {
+                "type": "adaptive",
+                "display": "summarized"
+              },
+              "effort": "xhigh"
+            }
+          },
+          {
+            "id": "max",
+            "settings": {
+              "thinking": {
+                "type": "adaptive",
+                "display": "summarized"
+              },
+              "effort": "max"
+            }
+          }
+        ],
+        "time": {
+          "released": 1794182400000
+        },
+        "cost": [
+          {
+            "input": 8,
+            "output": 40,
+            "cache": {
+              "read": 0.2,
+              "write": 10
+            }
+          }
+        ],
+        "status": "active",
+        "enabled": true,
+        "limit": {
+          "context": 1000000,
+          "output": 128000
+        }
+      }
+    }
+  },
+  "integration": {
+    "request": {
+      "method": "GET",
+      "path": "/api/integration/anthropic"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {
+        "id": "anthropic",
+        "name": "Anthropic",
+        "methods": [
+          {
+            "type": "key"
+          },
+          {
+            "type": "env",
+            "names": [
+              "ANTHROPIC_API_KEY"
+            ]
+          }
+        ],
+        "connections": [
+          {
+            "type": "env",
+            "name": "ANTHROPIC_API_KEY"
+          }
+        ]
+      }
+    }
+  },
+  "shellEnvMessages": {
+    "request": {
+      "method": "GET",
+      "path": "/api/session/ses_dd929b50dffeLRfDx36z25Gzov/message"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "data": [
+        {
+          "id": "msg_226d64bca002U4Zn08a6Oa7N1k",
+          "metadata": {
+            "background": true
+          },
+          "time": {
+            "created": 1795947908042,
+            "completed": 1795947908047
+          },
+          "type": "shell",
+          "shellID": "sh_226d64b770017RjbsFqBz7P5sj",
+          "command": "echo key_bytes=$(printenv ANTHROPIC_API_KEY | wc -c)",
+          "status": "exited",
+          "exit": 0,
+          "output": {
+            "output": "key_bytes=27\n",
+            "cursor": 13,
+            "size": 13,
+            "truncated": false
+          }
+        }
+      ],
+      "cursor": {
+        "previous": "eyJpZCI6Im1zZ18yMjZkNjRiY2EwMDJVNFpuMDhhNk9hN04xayIsIm9yZGVyIjoiZGVzYyIsImRpcmVjdGlvbiI6InByZXZpb3VzIn0",
+        "next": "eyJpZCI6Im1zZ18yMjZkNjRiY2EwMDJVNFpuMDhhNk9hN04xayIsIm9yZGVyIjoiZGVzYyIsImRpcmVjdGlvbiI6Im5leHQifQ"
+      }
+    }
+  }
+}

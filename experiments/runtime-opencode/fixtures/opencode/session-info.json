@@ -1,7 +1,7 @@
 {
   "request": {
     "method": "GET",
-    "path": "/api/session/ses_dd92e7c38ffeCoAAsklCgVCiM8"
+    "path": "/api/session/ses_dd929d94dffeb08hr5XQEyiEvl"
   },
   "status": 200,
   "headers": {
@@ -9,11 +9,11 @@
   },
   "body": {
     "data": {
-      "id": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
-      "projectID": "31cd6d8d93885b5139db732a45d91bdf88880322",
+      "id": "ses_dd929d94dffeb08hr5XQEyiEvl",
+      "projectID": "7bf492f14c283e7b4e67614b2f037eaff656b97f",
       "agent": "plan",
       "model": {
-        "id": "claude-haiku-4-5",
+        "id": "claude-haiku-5-5",
         "providerID": "anthropic",
         "variant": "default"
       },
@@ -28,8 +28,8 @@
         }
       },
       "time": {
-        "created": 1795947594698,
-        "updated": 1795947597567
+        "created": 1795947898572,
+        "updated": 1795947902158
       },
       "title": "probe",
       "permissions": [

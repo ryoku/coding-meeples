@@ -2,7 +2,7 @@
   "agent": {
     "request": {
       "method": "POST",
-      "path": "/api/session/ses_dd92e7c38ffeCoAAsklCgVCiM8/agent",
+      "path": "/api/session/ses_dd929d94dffeb08hr5XQEyiEvl/agent",
       "body": {
         "agent": "build"
       }
@@ -14,11 +14,11 @@
   "model": {
     "request": {
       "method": "POST",
-      "path": "/api/session/ses_dd92e7c38ffeCoAAsklCgVCiM8/model",
+      "path": "/api/session/ses_dd929d94dffeb08hr5XQEyiEvl/model",
       "body": {
         "model": {
           "providerID": "anthropic",
-          "id": "claude-haiku-4-5"
+          "id": "claude-haiku-5-5"
         }
       }
     },

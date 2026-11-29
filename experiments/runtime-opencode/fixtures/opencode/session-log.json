@@ -3,23 +3,23 @@
   "durableEventsOnStream": 13,
   "stored": [
     {
-      "receivedAt": 1795947596562,
+      "receivedAt": 1795947901154,
       "event": {
         "type": "log.synced",
-        "aggregateID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+        "aggregateID": "ses_dd929d94dffeb08hr5XQEyiEvl",
         "seq": 11
       }
     }
   ],
   "storedRaw": [
-    "data: {\"type\":\"log.synced\",\"aggregateID\":\"ses_dd92e7c38ffeCoAAsklCgVCiM8\",\"seq\":11}"
+    "data: {\"type\":\"log.synced\",\"aggregateID\":\"ses_dd929d94dffeb08hr5XQEyiEvl\",\"seq\":11}"
   ],
   "follow": [
     {
-      "receivedAt": 1795947596566,
+      "receivedAt": 1795947901159,
       "event": {
         "type": "log.synced",
-        "aggregateID": "ses_dd92e7c38ffeCoAAsklCgVCiM8",
+        "aggregateID": "ses_dd929d94dffeb08hr5XQEyiEvl",
         "seq": 11
       }
     }

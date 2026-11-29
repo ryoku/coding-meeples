@@ -1,7 +1,7 @@
 {
   "request": {
     "method": "POST",
-    "path": "/api/session/ses_dd92e7c38ffeCoAAsklCgVCiM8/interrupt"
+    "path": "/api/session/ses_dd929d94dffeb08hr5XQEyiEvl/interrupt"
   },
   "status": 200,
   "headers": {
