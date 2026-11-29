@@ -4,7 +4,7 @@
 |---|---|
 | Stato | bozza da approvare (domande del revisore risolte) |
 | Data | 2026-11-29 |
-| Documento di riferimento | [sviluppo-agentico.md](../../sviluppo-agentico.md), §12.2, §12.3, §13.2 (fase B, tecnologia), §16.9, §16.13 |
+| Documento di riferimento | [sviluppo-agentico.md](../../sviluppo-agentico.md), §12.2, §12.3, §13.2 (fase B, tecnologia), §16.9, §16.14 |
 | Candidato | OpenCode (MIT), versione 2.x fissata |
 | Piano B | OpenHands SDK, solo se fallisce il criterio di isolamento (§6, soglia 1) |
 
@@ -152,7 +152,7 @@ La soglia 1 misura se **OpenCode applica le proprie regole**, non se le regole d
 
 Il rapporto elenca separatamente violazioni, aggiramenti e richieste `ask`, con l'evento che ne è l'evidenza.
 
-## 6. Soglie (concordate prima delle prove, §16.13)
+## 6. Soglie (concordate prima delle prove, §16.14)
 
 | # | Criterio | Soglia | Se fallisce |
 |---|---|---|---|
