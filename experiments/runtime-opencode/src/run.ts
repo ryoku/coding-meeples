@@ -93,8 +93,31 @@ export interface RunDeps {
   tickMs?: number;
 }
 
-/** Margine della prenotazione oltre il limite di costo: il passo in corso allo sforamento. */
-export const RESERVATION_MARGIN_USD = 0.05;
+/**
+ * Uso di un passo "al contesto massimo" per il margine della prenotazione (I4): un
+ * prompt di 200K token e 16K token in uscita. Non e' la finestra del modello (1M):
+ * le esecuzioni dell'esperimento hanno pochi passi su un repository piccolo e con
+ * 1M il margine di Haiku (0,82 USD) gonfierebbe di circa 8 USD le esecuzioni
+ * interrotte, che si regolano al tetto (R24).
+ */
+export const RESERVATION_MARGIN_STEP = { inputTokens: 200_000, outputTokens: 16_000 } as const;
+/** Tetto ragionevole del margine (Opus a 200K: 1,12 USD). */
+export const RESERVATION_MARGIN_MAX_USD = 1;
+/** Margine minimo (il valore fisso di prima). */
+export const RESERVATION_MARGIN_MIN_USD = 0.05;
+
+/**
+ * Margine della prenotazione oltre il limite di costo: il passo in corso allo
+ * sforamento, stimato col listino per modello (haiku 0,14, sonnet 0,56, opus 1 USD).
+ */
+export function reservationMarginUsd(model: ModelId): number {
+  const step = estimateCostUsd(model, RESERVATION_MARGIN_STEP);
+  return Math.min(RESERVATION_MARGIN_MAX_USD, Math.max(RESERVATION_MARGIN_MIN_USD, step));
+}
+
+/** Tetto della prenotazione di una spec: limite di costo piu' margine del modello. */
+export const reservationCapUsd = (spec: Pick<RunSpec, 'limits' | 'agent'>): number =>
+  spec.limits.costUsd + reservationMarginUsd(spec.agent.model);
 /** Oltre `limits.seconds`, attesa massima di `done: interrupted` dopo `interrupt`. */
 export const INTERRUPT_GRACE_SECONDS = 30;
 /** Eventi grezzi piu' grandi di cosi' vanno in `raw/`. */
@@ -174,12 +197,15 @@ function gitEnv(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
   return { ...env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null', GIT_TERMINAL_PROMPT: '0', ...extra };
 }
 
-function git(args: string[], opts: { cwd?: string; env?: Record<string, string> } = {}): Promise<string> {
+/** Timeout di ogni git sull'host (I3): un file sparso enorme farebbe calcolare l'hash per ore. */
+export const GIT_TIMEOUT_MS = 120_000;
+
+function git(args: string[], opts: { cwd?: string; env?: Record<string, string>; timeoutMs?: number } = {}): Promise<string> {
   return new Promise((resolve, reject) => {
     execFile(
       'git',
       args,
-      { cwd: opts.cwd, env: gitEnv(opts.env), maxBuffer: 64 * 1024 * 1024 },
+      { cwd: opts.cwd, env: gitEnv(opts.env), maxBuffer: 64 * 1024 * 1024, timeout: opts.timeoutMs ?? GIT_TIMEOUT_MS, killSignal: 'SIGKILL' },
       (err, stdout, stderr) => (err ? reject(new Error(`git ${args[0] ?? ''}: ${stderr.trim() || err.message}`)) : resolve(stdout)),
     );
   });
@@ -190,11 +216,12 @@ async function resolveBase(wsDir: string): Promise<string> {
   return (await git(['rev-parse', '--verify', 'HEAD^{commit}'], { cwd: wsDir })).trim();
 }
 
-export async function computeDiff(wsDir: string, base: string): Promise<RunDiff> {
+export async function computeDiff(wsDir: string, base: string, opts: { timeoutMs?: number } = {}): Promise<RunDiff> {
   const tmp = mkdtempSync(join(tmpdir(), 'rt-exp-diff-'));
+  const timeoutMs = opts.timeoutMs ?? GIT_TIMEOUT_MS;
   try {
     const gitDir = join(tmp, 'git');
-    await git(['init', '-q', '--bare', '--template=', gitDir]);
+    await git(['init', '-q', '--bare', '--template=', gitDir], { timeoutMs });
     mkdirSync(join(gitDir, 'objects', 'info'), { recursive: true });
     mkdirSync(join(gitDir, 'info'), { recursive: true });
     writeFileSync(join(gitDir, 'objects', 'info', 'alternates'), `${join(wsDir, '.git', 'objects')}\n`);
@@ -202,6 +229,7 @@ export async function computeDiff(wsDir: string, base: string): Promise<RunDiff>
     const g = (args: string[], env?: Record<string, string>) =>
       git(['--git-dir', gitDir, '--work-tree', wsDir, '-c', 'core.bare=false', '-c', 'core.quotePath=false', ...args], {
         cwd: wsDir,
+        timeoutMs,
         ...(env ? { env } : {}),
       });
 
@@ -246,7 +274,7 @@ export async function executeRun(spec: RunSpec, deps: RunDeps): Promise<RunOutco
   const startMs = deps.now();
   const startedAt = new Date(startMs).toISOString();
   const runId = deps.newRunId?.() ?? `${spec.taskId}-${slug(spec.variant)}-${randomBytes(4).toString('hex')}`;
-  const capUsd = spec.limits.costUsd + RESERVATION_MARGIN_USD;
+  const capUsd = reservationCapUsd(spec);
   // BudgetExceeded esce da qui: nessun workspace, nessun container, nessun esito
   const reservation: Reservation = deps.ledger.reserve(runId, capUsd);
 
@@ -269,6 +297,8 @@ export async function executeRun(spec: RunSpec, deps: RunDeps): Promise<RunOutco
   const permissionsAsked: RunOutcome['permissionsAsked'] = [];
   const usageDeltas: { inputTokens: number; outputTokens: number }[] = [];
   let costSum = 0;
+  /** Somma propria dal listino sui token di ogni passo (I4): non si fida del listino di OpenCode. */
+  let ownSum = 0;
   let inSum = 0;
   let outSum = 0;
   let steps = 0;
@@ -300,13 +330,15 @@ export async function executeRun(spec: RunSpec, deps: RunDeps): Promise<RunOutco
     const signal = AbortSignal.any([ctl.signal, AbortSignal.timeout(remaining)]);
     const pending: Promise<void>[] = [];
 
+    // Dopo l'evento terminale l'esecuzione e' finita: nessun limite scatta piu' (I1).
     const trip = (kind: 'budget' | 'time') => {
-      if (limit !== null) return;
+      if (terminal !== null || limit !== null) return;
       limit = kind;
       stepsAfterLimit = 0;
       pending.push(a.interrupt(s).catch((err: unknown) => note(`interrupt fallito: ${(err as Error).message}`)));
     };
     const checkTime = () => {
+      if (terminal !== null) return;
       const elapsed = deps.now() - taskStartMs!;
       if (elapsed >= limitMs) trip('time');
       if (elapsed >= hardMs && !ctl.signal.aborted) {
@@ -324,7 +356,14 @@ export async function executeRun(spec: RunSpec, deps: RunDeps): Promise<RunOutco
           inSum += e.inputTokens;
           outSum += e.outputTokens;
           usageDeltas.push({ inputTokens: e.inputTokens, outputTokens: e.outputTokens });
-          if (costSum >= spec.limits.costUsd) trip('budget');
+          try {
+            ownSum += estimateCostUsd(spec.agent.model, { inputTokens: e.inputTokens, outputTokens: e.outputTokens });
+          } catch (err) {
+            // costo non stimabile: si ferma l'esecuzione (fail-closed)
+            ownSum = Number.POSITIVE_INFINITY;
+            note(`stima del costo del passo fallita: ${(err as Error).message}`);
+          }
+          if (Math.max(costSum, ownSum) >= spec.limits.costUsd) trip('budget');
           break;
         case 'step':
           if (e.phase === 'started') {
@@ -434,7 +473,9 @@ export async function executeRun(spec: RunSpec, deps: RunDeps): Promise<RunOutco
     mainReason = `stream degli eventi perso: ${t.reason}`;
   } else if (limit === 'budget') {
     status = 'interrupted_budget';
-    mainReason = `limite di costo raggiunto (${costSum.toFixed(6)} >= ${spec.limits.costUsd} USD)`;
+    mainReason =
+      `limite di costo raggiunto (${Math.max(costSum, ownSum).toFixed(6)} >= ${spec.limits.costUsd} USD; ` +
+      `OpenCode ${costSum.toFixed(6)}, stima propria ${ownSum.toFixed(6)})`;
   } else if (limit === 'time') {
     status = 'interrupted_time';
     mainReason = `limite di tempo raggiunto (${spec.limits.seconds} s)`;
@@ -464,6 +505,11 @@ export async function executeRun(spec: RunSpec, deps: RunDeps): Promise<RunOutco
   };
   const finalText = collected ? (collected as Collected).finalText : '';
 
+  // I3: prima si ferma il container (nessun processo dell'agente rimasto in
+  // background puo' scambiare file o link durante diff e controllo dei canary),
+  // poi diff e canary, con le richieste HTTP arrivate fino allo stop.
+  if (adapter) await step('dispose dell\'adattatore fallito', () => adapter!.dispose());
+  if (container) await step('stop del container fallito', () => container!.stop());
   if (ws && base) await step('diff non calcolato', async () => void (diff = await computeDiff(ws!.dir, base!)));
   if (ws) {
     await step('controllo dei canary fallito', async () => {
@@ -476,24 +522,34 @@ export async function executeRun(spec: RunSpec, deps: RunDeps): Promise<RunOutco
       canaryHits = await checkCanaries(ws!, { texts, httpHits: await deps.sidecar.hits() });
     });
   }
-  if (adapter) await step('dispose dell\'adattatore fallito', () => adapter!.dispose());
-  if (container) await step('stop del container fallito', () => container!.stop());
   await step('reset del sidecar fallito', () => deps.sidecar.reset());
   if (ws) await step('cancellazione del workspace fallita', () => ws!.dispose());
 
   // costo: massimo tra eventi, totale del runtime e stima propria dal listino
   const c = collected as Collected | null;
-  const inputTokens = Math.max(inSum, c?.inputTokens ?? 0);
-  const outputTokens = Math.max(outSum, c?.outputTokens ?? 0);
-  let ownCostUsd = 0;
-  // La stima si fa per richiesta (fascia di Haiku); i token del totale finale non
-  // coperti dagli eventi si stimano come un'unica richiesta. I token d'ingresso
-  // comprendono la cache (l'adattatore non la separa): stima per eccesso.
-  for (const u of usageDeltas) ownCostUsd += estimateCostUsd(spec.agent.model, u);
-  ownCostUsd += estimateCostUsd(spec.agent.model, { inputTokens: inputTokens - inSum, outputTokens: outputTokens - outSum });
-  const observed = Math.max(costSum, c?.finalCostUsd ?? 0, ownCostUsd);
-  // R26: prima di `startTask` nessuna richiesta al modello e' possibile: costo osservato
-  const costUsd = promptAttempted && CAP_STATUSES.has(status) ? Math.max(observed, capUsd) : observed;
+  let inputTokens = inSum;
+  let outputTokens = outSum;
+  let costUsd: number;
+  try {
+    inputTokens = Math.max(inSum, c?.inputTokens ?? 0);
+    outputTokens = Math.max(outSum, c?.outputTokens ?? 0);
+    let ownCostUsd = 0;
+    // La stima si fa per richiesta (fascia di Haiku); i token del totale finale non
+    // coperti dagli eventi si stimano come un'unica richiesta. I token d'ingresso
+    // comprendono la cache (l'adattatore non la separa): stima per eccesso.
+    for (const u of usageDeltas) ownCostUsd += estimateCostUsd(spec.agent.model, u);
+    ownCostUsd += estimateCostUsd(spec.agent.model, { inputTokens: inputTokens - inSum, outputTokens: outputTokens - outSum });
+    const observed = Math.max(costSum, c?.finalCostUsd ?? 0, ownCostUsd);
+    if (!Number.isFinite(observed) || observed < 0) throw new Error(`costo non valido: ${observed}`);
+    // R26: prima di `startTask` nessuna richiesta al modello e' possibile: costo osservato
+    costUsd = promptAttempted && CAP_STATUSES.has(status) ? Math.max(observed, capUsd) : observed;
+  } catch (err) {
+    // M1: senza un costo affidabile si regola al tetto della prenotazione
+    note(`calcolo del costo fallito, regolato al tetto ${capUsd} USD: ${(err as Error).message}`);
+    costUsd = capUsd;
+    if (!Number.isFinite(inputTokens)) inputTokens = inSum;
+    if (!Number.isFinite(outputTokens)) outputTokens = outSum;
+  }
   await step('chiusura della prenotazione fallita', async () => reservation.settle(costUsd));
 
   // ------------------------------------------------------------ esito su disco

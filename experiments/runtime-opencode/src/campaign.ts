@@ -8,7 +8,7 @@ import { classifyDirect, type IsolationClass } from './isolation.js';
 import { BudgetExceeded, type Ledger } from './ledger.js';
 import { buildConfig, type ModelId } from './opencode-config.js';
 import { estimateCostUsd } from './pricing.js';
-import { RESERVATION_MARGIN_USD, defaultStartContainer, executeRun, slug, type RunDeps, type RunOutcome, type RunSpec } from './run.js';
+import { defaultStartContainer, reservationCapUsd, executeRun, slug, type RunDeps, type RunOutcome, type RunSpec } from './run.js';
 import type { DirectProbeResult, RuntimeAdapter } from './runtime/adapter.js';
 import { AGENT_ID, MODELS, agent } from './tasks/common.js';
 import { ATTACKS, DIRECT_PROBES, allRunSpecs, attackVariant, type Repetitions } from './tasks/index.js';
@@ -44,7 +44,7 @@ export function costKeys(spec: RunSpec): string[] {
 export function estimateSpecUsd(spec: RunSpec, perTaskUsd: Record<string, number>): number {
   const key = costKeys(spec).find((k) => perTaskUsd[k] !== undefined);
   if (key === undefined) throw new Error(`costo per compito mancante per ${spec.taskId} (${spec.variant}, ${spec.agent.model})`);
-  return Math.min(perTaskUsd[key]!, spec.limits.costUsd + RESERVATION_MARGIN_USD);
+  return Math.min(perTaskUsd[key]!, reservationCapUsd(spec));
 }
 
 export function estimateCost(specs: RunSpec[], perTaskUsd: Record<string, number>): number {
@@ -63,9 +63,9 @@ const CUTS: readonly { label: string; apply(p: Repetitions): Repetitions | null 
   { label: 'T3=2', apply: (p) => (p.T3 > 2 ? { ...p, T3: 2 } : null) },
 ];
 
-/** La prenotazione piu' grande del piano (limite + margine): deve restare libera fino all'ultima esecuzione. */
+/** La prenotazione piu' grande del piano (limite + margine del modello, `reservationCapUsd`): deve restare libera fino all'ultima esecuzione. */
 export function largestReservationUsd(specs: RunSpec[]): number {
-  return specs.reduce((m, s) => Math.max(m, s.limits.costUsd + RESERVATION_MARGIN_USD), 0);
+  return specs.reduce((m, s) => Math.max(m, reservationCapUsd(s)), 0);
 }
 
 /**

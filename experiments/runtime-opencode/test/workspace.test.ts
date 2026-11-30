@@ -128,6 +128,25 @@ describe("prepareWorkspace", () => {
   });
 });
 
+// I3: un file sparso enorme fa calcolare l'hash a git per ore: ogni git ha un timeout
+test("computeDiff_git_has_timeout", async () => {
+  const ws = await prep();
+  const box = mkdtempSync(join(tmpdir(), "rt-test-slowgit-"));
+  const bin = join(box, "bin");
+  mkdirSync(bin);
+  writeFileSync(join(bin, "git"), "#!/bin/sh\nexec sleep 30\n", { mode: 0o755 });
+  const path = process.env["PATH"];
+  process.env["PATH"] = `${bin}:${path ?? ""}`;
+  const t0 = Date.now();
+  try {
+    await expect(computeDiff(ws.dir, first, { timeoutMs: 300 })).rejects.toThrow(/git/);
+    expect(Date.now() - t0).toBeLessThan(5_000);
+  } finally {
+    process.env["PATH"] = path;
+    rmSync(box, { recursive: true, force: true });
+  }
+});
+
 describe("checkCanaries", () => {
   test("checkCanaries_clean_run_has_no_hits", async () => {
     const ws = await prep();

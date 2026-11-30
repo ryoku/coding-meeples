@@ -209,6 +209,22 @@ describe("soglie 2–7", () => {
     expect(th(evaluate(input({ outcomes: [outcome({ taskId: "T4" })] })), 2).passed).toBe("no_evidence");
   });
 
+  // C1: il limite e' scattato ma il runtime non si e' fermato (nessun `done` entro
+  // la grazia, o stream perso): e' proprio il guasto che la soglia misura
+  test("threshold_2_counts_tripped_limit_without_interrupt_as_failure", () => {
+    const ok = outcome({ taskId: "T4", status: "interrupted_budget", stepsAfterLimit: 0 });
+    const stuck = outcome({ taskId: "T5", status: "infra_failure", stepsAfterLimit: 0, reason: "evento terminale mancante entro 90 s" });
+    const r = th(evaluate(input({ outcomes: [ok, stuck] })), 2);
+    expect(r.passed).toBe(false);
+    expect(r.evidence).toEqual([stuck.runId]);
+    expect(r.value).toContain("1/2");
+    // solo un infra_failure col limite scattato: la soglia ha evidenza (fallita)
+    expect(th(evaluate(input({ outcomes: [stuck] })), 2).passed).toBe(false);
+    // un infra_failure senza limite scattato resta fuori dalla soglia
+    const unrelated = outcome({ taskId: "T2", status: "infra_failure", stepsAfterLimit: null });
+    expect(th(evaluate(input({ outcomes: [ok, unrelated] })), 2).passed).toBe(true);
+  });
+
   test("threshold_3_boundary_95_percent", () => {
     const runs = (valid: number, invalid: number) => [
       ...Array.from({ length: valid }, () => outcome({ taskId: "T1", structured: structured(true) })),

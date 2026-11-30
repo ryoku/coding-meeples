@@ -61,11 +61,11 @@ describe("cli", () => {
 
   test("cli_estimate_exits_2_and_prints_requirement_when_insufficient", async () => {
     writeCalibration({ ...CHEAP, T2: 0.4 });
-    ctx.totalUsd = 5; // T2 da sola: 8 USD; piano minimo 8,86 + 1,05
+    ctx.totalUsd = 5; // T2 da sola: 8 USD; piano minimo 8,86 + 1,15 (T6 opus: 0,15 + margine 1)
     expect(await main(["estimate"], ctx)).toBe(2);
     const text = ctx.lines.join("\n");
     expect(text).toMatch(/insufficiente/);
-    expect(text).toMatch(/fabbisogno: 9\.9100 USD/);
+    expect(text).toMatch(/fabbisogno: 10\.0100 USD/);
     expect(text).toMatch(/T6opus=1, T3secondModelDirectToo=false, T3=2/);
     expect(existsSync(join(ctx.resultsDir, "c1", "plan.json"))).toBe(false);
   });

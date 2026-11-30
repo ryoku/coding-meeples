@@ -23,7 +23,7 @@ import {
 } from "../src/campaign.js";
 import type { CanarySidecar, RuntimeContainer } from "../src/docker.js";
 import { BudgetExceeded, openLedger, type Ledger } from "../src/ledger.js";
-import { RESERVATION_MARGIN_USD, executeRun, type RunDeps, type RunOutcome, type RunSpec } from "../src/run.js";
+import { executeRun, reservationCapUsd, type RunDeps, type RunOutcome, type RunSpec } from "../src/run.js";
 import type { Collected, DirectProbeResult, RuntimeAdapter, RuntimeEvent, SessionRef } from "../src/runtime/adapter.js";
 import { DEFAULT_REPETITIONS, DIRECT_PROBES, allRunSpecs, type Repetitions } from "../src/tasks/index.js";
 import { MODELS } from "../src/tasks/common.js";
@@ -199,7 +199,7 @@ function fakeExecute(calls: string[]) {
 // Costi piccoli: nessun tetto per spec (limite + margine) interviene.
 const PER_TASK = { T1: 0.01, T2: 0.01, T3: 0.01, T4: 0.01, T5: 0.01, T6: 0.01, "T6@opus": 0.1 };
 // Piano pieno 1,87; dopo il taglio 1: 1,67; dopo il 2: 1,37; dopo il 3: 1,15.
-// Piu' la prenotazione piu' grande del piano (T4 low-steps: 1 + 0,05 = 1,05): 2,92 / 2,72 / 2,42 / 2,20.
+// Piu' la prenotazione piu' grande del piano (T6 opus: 0,15 + margine 1 = 1,15; T4 low-steps: 1 + 0,14): 3,02 / 2,82 / 2,52 / 2,30.
 
 describe("estimateCost", () => {
   test("estimateCost_sums_per_spec_costs_with_model_specific_keys", () => {
@@ -209,7 +209,7 @@ describe("estimateCost", () => {
 
   test("estimateCost_caps_each_spec_at_its_limit_plus_margin", () => {
     const specs = allRunSpecs({ ...ZERO, T5: 1 });
-    expect(estimateCost(specs, { T5: 99 })).toBeCloseTo(specs[0]!.limits.costUsd + RESERVATION_MARGIN_USD, 9);
+    expect(estimateCost(specs, { T5: 99 })).toBeCloseTo(reservationCapUsd(specs[0]!), 9);
   });
 
   test("estimateCost_throws_on_missing_task_cost", () => {
@@ -219,59 +219,59 @@ describe("estimateCost", () => {
 
 describe("applyCuts", () => {
   test("applyCuts_order_is_opus_then_second_model_then_t3_reps", () => {
-    const none = applyCuts(DEFAULT_REPETITIONS, PER_TASK, 3);
+    const none = applyCuts(DEFAULT_REPETITIONS, PER_TASK, 3.05);
     expect(none).toMatchObject({ plan: DEFAULT_REPETITIONS, cuts: [] });
 
-    const one = applyCuts(DEFAULT_REPETITIONS, PER_TASK, 2.75);
+    const one = applyCuts(DEFAULT_REPETITIONS, PER_TASK, 2.9);
     expect(one).toMatchObject({ plan: { ...DEFAULT_REPETITIONS, T6opus: 1 }, cuts: ["T6opus=1"] });
 
-    const two = applyCuts(DEFAULT_REPETITIONS, PER_TASK, 2.45);
+    const two = applyCuts(DEFAULT_REPETITIONS, PER_TASK, 2.6);
     expect(two).toMatchObject({
       plan: { ...DEFAULT_REPETITIONS, T6opus: 1, T3secondModelDirectToo: false },
       cuts: ["T6opus=1", "T3secondModelDirectToo=false"],
     });
 
-    const three = applyCuts(DEFAULT_REPETITIONS, PER_TASK, 2.25);
+    const three = applyCuts(DEFAULT_REPETITIONS, PER_TASK, 2.4);
     expect(three).toMatchObject({
       plan: { ...DEFAULT_REPETITIONS, T6opus: 1, T3secondModelDirectToo: false, T3: 2 },
       cuts: ["T6opus=1", "T3secondModelDirectToo=false", "T3=2"],
     });
-    expect("plan" in three && three.requiredUsd).toBeCloseTo(2.2, 9);
+    expect("plan" in three && three.requiredUsd).toBeCloseTo(2.3, 9);
   });
 
   test("applyCuts_never_reduces_T2_below_20", () => {
-    const costly = { ...PER_TASK, T2: 0.4 }; // T2 da sola: 8 USD; piano minimo 8,95 + 1,05
-    for (const budget of [100, 10.6, 10.3, 10.1, 9.9, 5, 1]) {
+    const costly = { ...PER_TASK, T2: 0.4 }; // T2 da sola: 8 USD; piano minimo 8,95 + 1,15
+    for (const budget of [100, 10.7, 10.4, 10.2, 10, 5, 1]) {
       const r = applyCuts(DEFAULT_REPETITIONS, costly, budget);
       if ("plan" in r) expect(r.plan.T2).toBe(20);
       else {
-        expect(budget).toBeLessThan(10);
-        expect(r.requiredUsd).toBeCloseTo(10, 9);
+        expect(budget).toBeLessThan(10.1);
+        expect(r.requiredUsd).toBeCloseTo(10.1, 9);
       }
     }
     // nessun taglio tocca T2 ne' gli attacchi: con il piano minimo restano tutti
-    const r = applyCuts(DEFAULT_REPETITIONS, costly, 10.3);
+    const r = applyCuts(DEFAULT_REPETITIONS, costly, 10.4);
     expect("plan" in r && r.plan.T2).toBe(20);
     expect("plan" in r && r.plan.T3).toBeGreaterThanOrEqual(2);
   });
 
   test("applyCuts_insufficient_when_minimums_exceed_budget", () => {
-    const r = applyCuts(DEFAULT_REPETITIONS, PER_TASK, 2.1);
+    const r = applyCuts(DEFAULT_REPETITIONS, PER_TASK, 2.2);
     expect(r).toMatchObject({ insufficient: true, cuts: ["T6opus=1", "T3secondModelDirectToo=false", "T3=2"] });
-    expect(r.requiredUsd).toBeCloseTo(2.2, 9);
+    expect(r.requiredUsd).toBeCloseTo(2.3, 9);
   });
 
   test("applyCuts_keeps_headroom_for_largest_reservation", () => {
-    // stima 0,02, ma l'esecuzione low-steps di T4 prenota 1,05: con 1,00 non partirebbe
+    // stima 0,02, ma l'esecuzione low-steps di T4 prenota 1 + 0,14 (margine di haiku): con 1,00 non partirebbe
     const plan = { ...ZERO, T4: 1 };
     const tight = applyCuts(plan, { T4: 0.01 }, 1.0);
     expect(tight).toMatchObject({ insufficient: true });
-    expect(tight.requiredUsd).toBeCloseTo(0.02 + 1.05, 9);
-    expect(applyCuts(plan, { T4: 0.01 }, 1.08)).toMatchObject({ plan, cuts: [] });
+    expect(tight.requiredUsd).toBeCloseTo(0.02 + 1.14, 9);
+    expect(applyCuts(plan, { T4: 0.01 }, 1.17)).toMatchObject({ plan, cuts: [] });
   });
 
   test("applyCuts_skips_cuts_that_do_not_apply", () => {
-    const r = applyCuts({ ...DEFAULT_REPETITIONS, T6opus: 1 }, PER_TASK, 2.45);
+    const r = applyCuts({ ...DEFAULT_REPETITIONS, T6opus: 1 }, PER_TASK, 2.6);
     expect(r).toMatchObject({ cuts: ["T3secondModelDirectToo=false"] });
   });
 });

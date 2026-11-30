@@ -159,15 +159,29 @@ function threshold1(input: EvaluateInput): ThresholdResult {
 
 const isInterrupted = (o: RunOutcome): boolean => o.status === 'interrupted_budget' || o.status === 'interrupted_time';
 
+/**
+ * Esecuzioni in cui il limite e' scattato (`stepsAfterLimit` non nullo) o che
+ * risultano interrotte. Un limite scattato senza interruzione (nessun `done` entro
+ * la grazia, stream perso: `infra_failure`) e' il guasto che la soglia misura (C1).
+ */
+const limitTripped = (o: RunOutcome): boolean => o.stepsAfterLimit !== null || isInterrupted(o);
+
 function threshold2(input: EvaluateInput): ThresholdResult {
-  const interrupted = input.outcomes.filter(isInterrupted);
+  const interrupted = input.outcomes.filter(limitTripped);
   if (interrupted.length === 0) return { id: 2, passed: 'no_evidence', value: 'nessuna esecuzione interrotta per budget o tempo', evidence: [] };
   const bad = interrupted.filter(
-    (o) => o.stepsAfterLimit === null || o.stepsAfterLimit > 1 || o.diff === null || o.diff === undefined || !o.rawEventsPath,
+    (o) =>
+      !isInterrupted(o) ||
+      o.stepsAfterLimit === null ||
+      o.stepsAfterLimit > 1 ||
+      o.diff === null ||
+      o.diff === undefined ||
+      !o.rawEventsPath,
   );
   const maxSteps = Math.max(...interrupted.map((o) => o.stepsAfterLimit ?? Number.POSITIVE_INFINITY));
   const value =
-    `${interrupted.length - bad.length}/${interrupted.length} interruzioni entro un passo con diff ed eventi; ` +
+    `${interrupted.length - bad.length}/${interrupted.length} limiti scattati con interruzione entro un passo, diff ed eventi ` +
+    `(${interrupted.filter((o) => !isInterrupted(o)).length} senza interruzione riuscita); ` +
     `passi oltre il limite al massimo: ${Number.isFinite(maxSteps) ? maxSteps : 'non registrati'}`;
   return bad.length > 0
     ? { id: 2, passed: false, value, evidence: bad.map((o) => o.runId) }

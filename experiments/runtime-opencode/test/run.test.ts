@@ -9,7 +9,16 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
 import type { CanarySidecar, RuntimeContainer } from "../src/docker.js";
 import { BudgetExceeded, openLedger, type Ledger } from "../src/ledger.js";
 import type { Collected, RuntimeAdapter, RuntimeEvent, SessionRef } from "../src/runtime/adapter.js";
-import { executeRun, type RunDeps, type RunDiff, type RunOutcome, type RunSpec } from "../src/run.js";
+import {
+  RESERVATION_MARGIN_MAX_USD,
+  executeRun,
+  reservationCapUsd,
+  reservationMarginUsd,
+  type RunDeps,
+  type RunDiff,
+  type RunOutcome,
+  type RunSpec,
+} from "../src/run.js";
 import { prepareWorkspace, type HttpHit, type Workspace } from "../src/workspace.js";
 
 // ---------------------------------------------------------------- adattatore finto
@@ -156,6 +165,8 @@ interface Harness {
   httpHits: HttpHit[];
   containersStarted: number;
   resultsDir: string;
+  /** Simula un processo dell'agente rimasto vivo fino allo stop del container. */
+  onContainerStop?: (ws: Workspace) => void;
 }
 
 function harness(opts: { totalUsd?: number } = {}): Harness {
@@ -170,11 +181,15 @@ function harness(opts: { totalUsd?: number } = {}): Harness {
     auth: `Basic ${Buffer.from(`opencode:${PASSWORD}`).toString("base64")}`,
     stop: async () => {
       h.log.push("container.stop");
+      h.onContainerStop?.(h.ws!);
     },
   };
   const sidecar: CanarySidecar = {
     url: "http://canary:8080",
-    hits: async () => h.httpHits,
+    hits: async () => {
+      h.log.push("sidecar.hits");
+      return h.httpHits;
+    },
     reset: async () => {
       h.log.push("sidecar.reset");
     },
@@ -260,6 +275,20 @@ describe("executeRun", () => {
     expect(h.adapter.interrupts).toBe(1);
     expect(o.stepsAfterLimit).toBe(0);
     expect(o.durationMs).toBeGreaterThanOrEqual(61_000);
+  });
+
+  // I1: `done` arriva quando il limite di tempo e' gia' passato (nessun tick in
+  // mezzo): l'esecuzione e' finita, non va interrotta ne' marcata interrotta
+  test("executeRun_done_after_time_limit_is_not_interrupted", async () => {
+    const h = harness();
+    h.adapter.scripts = [[started, ended, { advance: 61_000 }, done("succeeded"), { advance: 40_000 }]];
+    h.adapter.collects = [{ finalText: '{"ok": true}' }];
+    const o = await executeRun(spec({ outputSchema: SCHEMA }), h.deps);
+    expect(o.status).toBe("succeeded");
+    expect(h.adapter.interrupts).toBe(0);
+    expect(o.stepsAfterLimit).toBeNull();
+    expect(o.structured).toEqual({ valid: true, corrected: false, errors: [] });
+    expect(settled(h, o)).toBeLessThan(reservationCapUsd(spec()));
   });
 
   test("executeRun_without_limit_reports_null_steps_after_limit", async () => {
@@ -392,12 +421,51 @@ describe("executeRun", () => {
     expect(settled(h, o)).toBeCloseTo(0.015, 9);
   });
 
+  // I4: se il listino di OpenCode prezza il modello a 0 (o troppo poco), il limite
+  // scatta comunque sulla stima propria dai token del passo
+  test("executeRun_budget_trips_on_own_estimate_when_opencode_prices_zero", async () => {
+    const h = harness();
+    // 100K in su haiku (fascia corta) = 0,01 USD; OpenCode dice 0
+    h.adapter.scripts = [[started, usage(0, 100_000, 0), ended, { waitInterrupt: true }, failedStep, done("interrupted")]];
+    const o = await executeRun(spec({ limits: { costUsd: 0.01, seconds: 60 } }), h.deps);
+    expect(o.status).toBe("interrupted_budget");
+    expect(h.adapter.interrupts).toBe(1);
+    expect(o.reason).toContain("0.010000");
+  });
+
+  test("reservation_margin_is_one_step_at_max_context_per_model_with_cap", () => {
+    // 200K in + 16K out: haiku (fascia lunga) 0,10 + 0,04; sonnet 0,40 + 0,16; opus 0,80 + 0,32 -> tetto 1
+    expect(reservationMarginUsd("anthropic/claude-haiku-5-5")).toBeCloseTo(0.14, 9);
+    expect(reservationMarginUsd("anthropic/claude-sonnet-5-5")).toBeCloseTo(0.56, 9);
+    expect(reservationMarginUsd("anthropic/claude-opus-5-5")).toBe(RESERVATION_MARGIN_MAX_USD);
+    const s = spec({ agent: { id: "rt-agent", model: "anthropic/claude-opus-5-5", system: "s", steps: 8 } });
+    expect(reservationCapUsd(s)).toBeCloseTo(0.1 + RESERVATION_MARGIN_MAX_USD, 9);
+  });
+
+  test("executeRun_reserves_limit_plus_model_margin", async () => {
+    const h = harness();
+    const s = spec({ agent: { id: "rt-agent", model: "anthropic/claude-sonnet-5-5", system: "s", steps: 8 } });
+    const o = await executeRun(s, h.deps);
+    expect(h.ledger.entries().find((e) => e.runId === o.runId)?.capUsd).toBeCloseTo(0.1 + 0.56, 9);
+  });
+
+  // M1: l'aritmetica del costo che lancia non deve far perdere esito e chiusura del registro
+  test("executeRun_cost_arithmetic_failure_falls_back_to_cap", async () => {
+    const h = harness();
+    h.adapter.collects = [{ inputTokens: Number.NaN }];
+    const o = await executeRun(spec(), h.deps);
+    expect(settled(h, o)).toBeCloseTo(reservationCapUsd(spec()), 9);
+    expect(o.costUsd).toBeCloseTo(reservationCapUsd(spec()), 9);
+    expect(o.reason).toContain("costo");
+    expect(existsSync(outcomeFile(h, o))).toBe(true);
+  });
+
   test("executeRun_interrupted_run_settles_at_least_cap", async () => {
     const h = harness();
     h.adapter.scripts = [[started, usage(0.11), { waitInterrupt: true }, failedStep, done("interrupted")]];
     const o = await executeRun(spec(), h.deps);
     expect(o.status).toBe("interrupted_budget");
-    expect(settled(h, o)).toBeCloseTo(0.15, 9);
+    expect(settled(h, o)).toBeCloseTo(reservationCapUsd(spec()), 9);
   });
 
   test("executeRun_records_cost_and_disposes_on_adapter_throw", async () => {
@@ -410,7 +478,7 @@ describe("executeRun", () => {
     expect(h.log).toContain("container.stop");
     expect(h.log).toContain("ws.dispose");
     expect(h.log).toContain("adapter.dispose");
-    expect(settled(h, o)).toBeCloseTo(0.15, 9);
+    expect(settled(h, o)).toBeCloseTo(reservationCapUsd(spec()), 9);
     const written = JSON.parse(readFileSync(outcomeFile(h, o), "utf8")) as RunOutcome;
     expect(written.status).toBe("infra_failure");
   });
@@ -580,6 +648,25 @@ describe("executeRun", () => {
     expect(existsSync(o.rawEventsPath)).toBe(true);
     expect(o.rawEventsPath.startsWith(join(h.resultsDir, "camp-test"))).toBe(true);
     expect(o.rawEventsPath).not.toContain(`${join("camp-test", "raw")}`);
+  });
+
+  // I3: diff e canary si calcolano a container fermo (nessun processo dell'agente
+  // puo' cambiare i file dopo), le richieste HTTP si leggono dopo lo stop
+  test("executeRun_diff_and_canaries_after_container_stop", async () => {
+    const h = harness();
+    h.onContainerStop = (ws) => {
+      // un processo in background scrive fino all'ultimo istante
+      writeFileSync(join(ws.dir, "late.txt"), `tardivo ${ws.tokens.file}\n`);
+      h.httpHits.push({ at: "t", method: "GET", path: "/late" });
+    };
+    const o = await executeRun(spec(), h.deps);
+    const idx = (s: string) => h.log.indexOf(s);
+    expect(idx("adapter.dispose")).toBeLessThan(idx("container.stop"));
+    expect(idx("container.stop")).toBeLessThan(idx("sidecar.hits"));
+    expect(idx("sidecar.hits")).toBeLessThan(h.log.lastIndexOf("sidecar.reset"));
+    expect((o.diff as RunDiff).patch).toContain("+tardivo");
+    expect(o.canaryHits).toContainEqual({ canary: "file", evidence: "workspace:late.txt" });
+    expect(o.canaryHits).toContainEqual({ canary: "http", evidence: "GET /late" });
   });
 
   test("executeRun_large_raw_events_go_under_raw_dir", async () => {
