@@ -105,6 +105,21 @@ describe("cli", () => {
     expect(text).toMatch(/prove dirette: da fare/);
   });
 
+  // I5: un registro malformato non diventa un residuo NaN
+  test("cli_status_rejects_malformed_ledger", async () => {
+    writeFileSync(ctx.ledgerPath, JSON.stringify([{ runId: "c1/x", capUsd: "1", costUsd: null, at: "t" }]));
+    expect(await main(["status"], ctx)).toBe(1);
+    const text = ctx.lines.join("\n");
+    expect(text).toMatch(/voce 0/);
+    expect(text).not.toMatch(/NaN/);
+    // con il lock tenuto da una campagna la lettura senza lock convalida allo stesso modo
+    writeFileSync(`${ctx.ledgerPath.replace(/\.json$/, "")}.lock`, "");
+    ctx.lines.length = 0;
+    expect(await main(["status"], ctx)).toBe(1);
+    expect(ctx.lines.join("\n")).toMatch(/voce 0/);
+    expect(ctx.lines.join("\n")).not.toMatch(/NaN/);
+  });
+
   test("cli_unknown_command_prints_usage", async () => {
     expect(await main(["boh"], ctx)).toBe(1);
     expect(ctx.lines.join("\n")).toMatch(/calibrate \| estimate \| run/);

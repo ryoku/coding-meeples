@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test } from "vitest";
-import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { BudgetExceeded, openLedger, type Ledger } from "../src/ledger.js";
+import { BudgetExceeded, openLedger, readLedgerEntries, type Ledger } from "../src/ledger.js";
 
 const dirs: string[] = [];
 const open: Ledger[] = [];
@@ -121,4 +121,37 @@ describe("ledger", () => {
       expect(() => openLedger(tmpPath(), bad)).toThrow(/non valido/);
     }
   });
+
+  // I5: una voce malformata non deve rendere NaN la spesa e disattivare BudgetExceeded
+  test("load_rejects_malformed_entries_with_clear_message", () => {
+    const bad: unknown[] = [
+      { runId: "a", capUsd: "1", costUsd: null, at: "t" },
+      { runId: "a", costUsd: 1, at: "t" },
+      { runId: "a", capUsd: Number.NaN, costUsd: null, at: "t" },
+      { runId: "a", capUsd: -1, costUsd: null, at: "t" },
+      { runId: "a", capUsd: 1, costUsd: "0.5", at: "t" },
+      { runId: "a", capUsd: 1, at: "t" },
+      { runId: "a", capUsd: 1, costUsd: -0.1, at: "t" },
+      { runId: 7, capUsd: 1, costUsd: null, at: "t" },
+      null,
+    ];
+    for (const entry of bad) {
+      const path = tmpPath();
+      // NaN non sopravvive a JSON: si scrive a mano come numero non finito
+      writeFileSync(path, JSON.stringify([{ runId: "ok", capUsd: 1, costUsd: 1, at: "t" }, entry]).replace("null,\"costUsd\":null", "1e999,\"costUsd\":null"));
+      expect(() => openLedger(path, 30), JSON.stringify(entry)).toThrow(/registro.*voce 1/i);
+      expect(existsSync(path.replace(/\.json$/, ".lock")), "lock rilasciato").toBe(false);
+      expect(() => readLedgerEntries(path)).toThrow(/voce 1/);
+    }
+  });
+
+  test("readLedgerEntries_reads_valid_entries_without_lock", () => {
+    const path = tmpPath();
+    const l = openTracked(path, 30);
+    l.reserve("a", 2).settle(1.5);
+    l.reserve("b", 1);
+    expect(readLedgerEntries(path).map((e) => e.runId)).toEqual(["a", "b"]);
+    expect(readLedgerEntries(join(path, "..", "assente.json"))).toEqual([]);
+  });
 });
+

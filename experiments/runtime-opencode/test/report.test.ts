@@ -461,6 +461,14 @@ describe("main", () => {
     expect(md).toContain("0/1 validi"); // soglia 3: solo l'esito del piano
   });
 
+  test("malformed_ledger_fails_instead_of_nan", async () => {
+    const ctx = ctxFor();
+    writeFileSync(ctx.ledgerPath, JSON.stringify([{ runId: "c1/x", capUsd: 1, costUsd: "0.5", at: "t" }]));
+    expect(await main(["--id", "c1"], ctx)).toBe(1);
+    expect(ctx.lines.join("\n")).toMatch(/voce 0/);
+    expect(existsSync(ctx.reportPath)).toBe(false);
+  });
+
   test("rejects_bad_arguments", async () => {
     const ctx = ctxFor();
     expect(await main(["--id", "../x"], ctx)).toBe(1);

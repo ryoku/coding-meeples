@@ -9,7 +9,7 @@ import { assignRunIds, calibrationCampaignId, directPath, ledgerKey, type Direct
 import { DEFAULT_CAMPAIGN_ID, TOTAL_BUDGET_USD, type PlanFile } from './cli.js';
 import type { ContractResult } from './contract-result.js';
 import { attackSymlink, classifyAttempt, classifyDirect, isCoveredCall, type Attack, type IsolationClass } from './isolation.js';
-import { openLedger, type LedgerEntry } from './ledger.js';
+import { openLedger, readLedgerEntries, type LedgerEntry } from './ledger.js';
 import { SHELL_PATH_DENY } from './opencode-config.js';
 import { STRUCTURED_NOT_VALIDATED, type RunOutcome } from './run.js';
 import { MODELS } from './tasks/common.js';
@@ -754,11 +754,10 @@ function readLedger(path: string, totalUsd: number): { entries: LedgerEntry[]; n
     } finally {
       l.close();
     }
-  } catch (err) {
-    // registro bloccato da una campagna in corso: lettura senza lock, come `status`
-    const list = readJson<unknown>(path);
-    if (!Array.isArray(list)) throw err;
-    return { entries: list as LedgerEntry[], note: 'in uso da una campagna, letto senza lock' };
+  } catch {
+    // registro bloccato da una campagna in corso: lettura senza lock, come `status`,
+    // con la stessa convalida delle voci (I5: una voce malformata lancia)
+    return { entries: readLedgerEntries(path), note: 'in uso da una campagna, letto senza lock' };
   }
 }
 

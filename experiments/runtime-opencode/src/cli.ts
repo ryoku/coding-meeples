@@ -17,7 +17,7 @@ import {
   type StopReason,
 } from './campaign.js';
 import { defaultExec, ensureNetwork, startCanarySidecar } from './docker.js';
-import { BudgetExceeded, openLedger, type Ledger, type LedgerEntry } from './ledger.js';
+import { BudgetExceeded, openLedger, readLedgerEntries, type Ledger } from './ledger.js';
 import type { RunDeps, RunOutcome, RunSpec } from './run.js';
 import { createOpenCodeAdapter } from './runtime/opencode.js';
 import { AGENT_ID } from './tasks/common.js';
@@ -88,10 +88,12 @@ function parseArgs(argv: string[]): { cmd: string | undefined; only?: string[]; 
   return { cmd, ...(only ? { only } : {}), id };
 }
 
-/** Residuo per `status` anche con una campagna in corso (registro bloccato): lettura senza lock. */
+/**
+ * Residuo per `status` anche con una campagna in corso (registro bloccato): lettura
+ * senza lock, con la stessa convalida delle voci del registro (I5).
+ */
 function remainingWithoutLock(path: string, totalUsd: number): number {
-  if (!existsSync(path)) return totalUsd;
-  const list = readJson<LedgerEntry[]>(path);
+  const list = readLedgerEntries(path);
   return totalUsd - list.reduce((s, e) => s + (e.costUsd ?? e.capUsd), 0);
 }
 
@@ -111,12 +113,17 @@ export async function main(argv: string[], ctx: CliContext): Promise<number> {
   if (cmd === 'status') {
     let remaining: number;
     try {
-      const l = openLedger(ctx.ledgerPath, ctx.totalUsd);
-      remaining = l.remainingUsd();
-      l.close();
-    } catch {
-      remaining = remainingWithoutLock(ctx.ledgerPath, ctx.totalUsd);
-      ctx.out('registro in uso da una campagna: letto senza lock');
+      try {
+        const l = openLedger(ctx.ledgerPath, ctx.totalUsd);
+        remaining = l.remainingUsd();
+        l.close();
+      } catch {
+        remaining = remainingWithoutLock(ctx.ledgerPath, ctx.totalUsd);
+        ctx.out('registro in uso da una campagna: letto senza lock');
+      }
+    } catch (err) {
+      ctx.err(`registro non leggibile: ${(err as Error).message}`);
+      return 1;
     }
     ctx.out(`residuo del registro: ${usd(remaining)}`);
     return status(ctx, id);

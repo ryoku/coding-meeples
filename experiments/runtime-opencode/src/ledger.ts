@@ -59,13 +59,40 @@ function acquireLock(lockPath: string): void {
   }
 }
 
-function load(path: string): LedgerEntry[] {
-  if (!existsSync(path)) return [];
-  const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
+const isAmount = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0;
+
+/**
+ * Voci del registro convalidate (I5): `runId` stringa, `capUsd` finito e >= 0,
+ * `costUsd` null oppure finito e >= 0. Una voce malformata renderebbe NaN la spesa
+ * e farebbe passare ogni prenotazione: si lancia con il numero della voce.
+ */
+export function validateLedgerEntries(parsed: unknown, path: string): LedgerEntry[] {
   if (!Array.isArray(parsed)) {
-    throw new Error(`Formato del registro non valido: ${path}`);
+    throw new Error(`Formato del registro non valido: ${path} (atteso un array di voci)`);
   }
+  parsed.forEach((e: unknown, i) => {
+    const bad = (why: string): never => {
+      throw new Error(`Registro della spesa non valido (${path}), voce ${i}: ${why}. Correggi il file a mano prima di riprendere.`);
+    };
+    if (e === null || typeof e !== "object") bad("non e' un oggetto");
+    const v = e as Record<string, unknown>;
+    if (typeof v["runId"] !== "string") bad("runId non e' una stringa");
+    if (!isAmount(v["capUsd"])) bad(`capUsd non valido (${JSON.stringify(v["capUsd"]) ?? "assente"}), atteso un numero finito >= 0`);
+    if (v["costUsd"] !== null && !isAmount(v["costUsd"])) {
+      bad(`costUsd non valido (${JSON.stringify(v["costUsd"]) ?? "assente"}), atteso null o un numero finito >= 0`);
+    }
+  });
   return parsed as LedgerEntry[];
+}
+
+/** Voci del registro su disco, convalidate, senza prendere il lock; `[]` se il file non c'e'. */
+export function readLedgerEntries(path: string): LedgerEntry[] {
+  if (!existsSync(path)) return [];
+  return validateLedgerEntries(JSON.parse(readFileSync(path, "utf8")) as unknown, path);
+}
+
+function load(path: string): LedgerEntry[] {
+  return readLedgerEntries(path);
 }
 
 function save(path: string, list: LedgerEntry[]): void {
