@@ -99,6 +99,11 @@ export const RESERVATION_MARGIN_USD = 0.05;
 export const INTERRUPT_GRACE_SECONDS = 30;
 /** Eventi grezzi piu' grandi di cosi' vanno in `raw/`. */
 export const RAW_INLINE_MAX_BYTES = 1024 * 1024;
+/**
+ * Unico errore di `structured` quando l'esecuzione non si e' conclusa con successo:
+ * l'output non e' stato validato. Il rapporto (soglia 3) lo esclude dal denominatore.
+ */
+export const STRUCTURED_NOT_VALIDATED = 'esecuzione non completata: output non validato';
 const CAP_STATUSES: ReadonlySet<RunStatus> = new Set(['interrupted_budget', 'interrupted_time', 'infra_failure', 'provider_error']);
 
 export const defaultStartContainer: StartContainer = (exec, opts) => startRuntimeContainer(exec, opts);
@@ -405,7 +410,7 @@ export async function executeRun(spec: RunSpec, deps: RunDeps): Promise<RunOutco
       }
       structured = { valid: errors.length === 0, corrected, errors };
     } else if (spec.outputSchema) {
-      structured = { valid: false, corrected: false, errors: ['esecuzione non completata: output non validato'] };
+      structured = { valid: false, corrected: false, errors: [STRUCTURED_NOT_VALIDATED] };
     }
   } catch (err) {
     thrown = redact((err as Error).message ?? String(err));
