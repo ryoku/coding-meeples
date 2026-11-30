@@ -49,6 +49,9 @@ export const EXEC_TOOL_ACTIONS: readonly string[] = [
   'machine_move', // spostamento di file tra macchine (sperimentale)
   'generate_image', // chiamata a un provider di immagini e download (spesa, rete)
   'generate_video', // idem per i video
+  // browser integrato (Code Mode `tools.browser.*`, azione `browser` nel binario 2.4.2):
+  // i default lo negano, ma il nostro `* * allow` iniziale verrebbe dopo; negato per nome
+  'browser',
 ];
 
 /**

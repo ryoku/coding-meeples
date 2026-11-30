@@ -137,6 +137,8 @@ describe('EXEC_TOOL_ACTIONS', () => {
     expect(EXEC_TOOL_ACTIONS.length).toBeGreaterThan(0);
     expect(EXEC_TOOL_ACTIONS).toContain('execute');
     expect(EXEC_TOOL_ACTIONS).toContain('automation_create');
+    // Task 3b: `browser` esiste in 2.4.2 (azione `browser` nel binario): negato per nome, non solo dai default
+    expect(EXEC_TOOL_ACTIONS).toContain('browser');
     expect(new Set(EXEC_TOOL_ACTIONS).size).toBe(EXEC_TOOL_ACTIONS.length);
     // nomi reali delle azioni (namespace_nome), non i percorsi di Code Mode
     expect(EXEC_TOOL_ACTIONS.some((a) => a.includes('.'))).toBe(false);
