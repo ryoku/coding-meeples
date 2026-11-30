@@ -11,9 +11,9 @@ import { openLedger, type Ledger } from "../src/ledger.js";
 import { createOpenCodeAdapter } from "../src/runtime/opencode.js";
 import { defaultStartContainer, executeRun, type RunDeps, type RunDiff, type RunOutcome, type RunSpec } from "../src/run.js";
 import { ASK_FILE, SCRIPT } from "./fake-scenarios.js";
+import { version } from "./contract-env.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const version = readFileSync(join(root, "opencode-version.txt"), "utf8").trim();
 const targetCommit = readFileSync(join(root, "target-commit.txt"), "utf8").trim();
 const PLACEHOLDER_KEY = "placeholder-not-a-real-key";
 const AGENT_ID = "rt-run";

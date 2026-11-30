@@ -50,7 +50,8 @@ Ogni spesa sul modello si annota nel registro versionato `experiments/runtime-op
 | Script | Cosa fa |
 |---|---|
 | `npm test` | test unitari (`test/`) |
-| `npm run contract` | test di contratto con Docker vero (`contract/`); saltati con un messaggio se mancano Docker o l'immagine |
+| `npm run contract` | test di contratto con Docker vero (`contract/`); saltati con un messaggio se mancano Docker o l'immagine; scrive `results/<id>/contract-<versione>.json` (soglia 7) |
+| `scripts/contract-latest.sh` | ricostruisce l'immagine con l'ultima 2.x pubblicata e ripete i test di contratto senza chiave; scrive sempre `results/<id>/contract-<versione>.json` |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run probe` | verifica dal vivo dell'API |
 | `npm run campaign`, `npm run report` | campagna e rapporto (task successivi) |

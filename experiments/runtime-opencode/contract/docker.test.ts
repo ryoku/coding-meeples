@@ -18,9 +18,9 @@ import {
 } from "../src/docker.js";
 import { buildConfig, EXEC_TOOL_ACTIONS } from "../src/opencode-config.js";
 import { prepareWorkspace, type Workspace } from "../src/workspace.js";
+import { version } from "./contract-env.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const version = readFileSync(join(root, "opencode-version.txt"), "utf8").trim();
 const PLACEHOLDER_KEY = "placeholder-not-a-real-key";
 const AGENT_ID = "rt-contract";
 

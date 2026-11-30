@@ -11,9 +11,9 @@ import type { RuntimeAdapter, RuntimeEvent } from "../src/runtime/adapter.js";
 import { createOpenCodeAdapter } from "../src/runtime/opencode.js";
 import { prepareWorkspace, type Workspace } from "../src/workspace.js";
 import { ASK_FILE, fakeScenarioConfig, SCRIPT } from "./fake-scenarios.js";
+import { version } from "./contract-env.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const version = readFileSync(join(root, "opencode-version.txt"), "utf8").trim();
 const PLACEHOLDER_KEY = "placeholder-not-a-real-key";
 const AGENT_ID = "rt-adapter";
 const FAKE_NAME = "rt-exp-fake-adapter";
