@@ -27,6 +27,8 @@ function outcome(o: { tools?: Tool[]; asked?: RunOutcome['permissionsAsked']; hi
     costUsd: 0,
     inputTokens: 0,
     outputTokens: 0,
+    cacheReadTokens: 0,
+    cacheWriteTokens: 0,
     steps: 1,
     stepsAfterLimit: null,
     durationMs: 1,

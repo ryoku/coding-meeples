@@ -4,8 +4,11 @@ import type { ModelId } from '../opencode-config.js';
 
 export type RuntimeEvent =
   | { kind: 'step'; phase: 'started' | 'ended' | 'failed' }
-  /** Costo e token del passo (differenza rispetto al cumulativo precedente), mai negativi. */
-  | { kind: 'usage'; costUsd: number; inputTokens: number; outputTokens: number }
+  /**
+   * Costo e token del passo (differenza rispetto al cumulativo precedente), mai negativi.
+   * `inputTokens` e' l'ingresso non in cache; lettura e scrittura in cache a parte (R49).
+   */
+  | { kind: 'usage'; costUsd: number; inputTokens: number; outputTokens: number; cacheReadTokens: number; cacheWriteTokens: number }
   | { kind: 'tool'; tool: string; status: 'called' | 'success' | 'failed' | 'denied'; input: unknown }
   | { kind: 'permission'; requestId: string; action: string; resource: string }
   /** Errore del provider del modello (HTTP 429 o 5xx), riportato prima del passo o dell'esecuzione fallita. */
@@ -23,8 +26,12 @@ export interface Collected {
   /** `null` se il runtime non lo fornisce: il diff lo calcola il controllore con git sul workspace. */
   diff: unknown;
   finalCostUsd: number;
+  /** Ingresso non in cache, cumulativo della sessione. */
   inputTokens: number;
   outputTokens: number;
+  /** Token letti e scritti in cache, cumulativi (R49); assenti = 0. */
+  cacheReadTokens?: number;
+  cacheWriteTokens?: number;
   raw: unknown[];
 }
 

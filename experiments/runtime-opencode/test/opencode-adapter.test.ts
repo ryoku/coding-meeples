@@ -186,7 +186,7 @@ describe("opencode adapter", () => {
   test("translates_fixture_simple_run_events_in_order", async () => {
     const { events } = await runAll({ run: SIMPLE });
     expect(kinds(events)).toEqual(["step:started", "step:ended", "usage", "done:succeeded"]);
-    expect(events[2]).toEqual({ kind: "usage", costUsd: 0.000135, inputTokens: 1200, outputTokens: 30 });
+    expect(events[2]).toEqual({ kind: "usage", costUsd: 0.000135, inputTokens: 1200, outputTokens: 30, cacheReadTokens: 0, cacheWriteTokens: 0 });
   });
 
   test("tool_events_carry_name_and_input", async () => {
@@ -203,11 +203,30 @@ describe("opencode adapter", () => {
     const { events } = await runAll({ run: TOOLRUN });
     const usage = events.filter((e) => e.kind === "usage");
     expect(usage).toHaveLength(2);
-    expect(usage[0]).toEqual({ kind: "usage", costUsd: 0.00017, inputTokens: 1500, outputTokens: 40 });
+    expect(usage[0]).toEqual({ kind: "usage", costUsd: 0.00017, inputTokens: 1500, outputTokens: 40, cacheReadTokens: 0, cacheWriteTokens: 0 });
     expect(usage[1]!.costUsd).toBeCloseTo(0.00018, 12);
     expect(usage[1]).toMatchObject({ inputTokens: 1700, outputTokens: 20 });
     const sum = usage.reduce((a, e) => a + e.costUsd, 0);
     expect(sum).toBeCloseTo(0.00035, 12);
+  });
+
+  // R49: `tokens.input` di 2.4.2 e' l'ingresso non in cache (`nonCachedInputTokens`),
+  // cache.read/cache.write a parte: l'evento li porta separati, come differenze del passo
+  test("usage_separates_cache_read_and_write_from_input", async () => {
+    const evs = TOOLRUN.events.map((c) => c.event);
+    const terminal = evs.at(-1)!;
+    const upd = evs.find((e) => e["type"] === "session.usage.updated")!;
+    const at = (cost: number, input: number, read: number, write: number, output: number, reasoning = 0) => ({
+      ...upd,
+      data: { ...upd["data"], cost, tokens: { input, output, reasoning, cache: { read, write } } },
+    });
+    const events = [...evs.filter((e) => e["type"] !== "session.usage.updated" && e !== terminal), at(0.01, 100, 20_000, 5_000, 50), at(0.02, 150, 45_000, 5_000, 80, 10), terminal];
+    const { events: out } = await runAll({ run: TOOLRUN, events });
+    const usage = out.filter((e) => e.kind === "usage");
+    expect(usage).toEqual([
+      { kind: "usage", costUsd: 0.01, inputTokens: 100, outputTokens: 50, cacheReadTokens: 20_000, cacheWriteTokens: 5_000 },
+      { kind: "usage", costUsd: 0.01, inputTokens: 50, outputTokens: 40, cacheReadTokens: 25_000, cacheWriteTokens: 0 },
+    ]);
   });
 
   test("usage_repeated_or_decreasing_cumulative_emits_nothing", async () => {

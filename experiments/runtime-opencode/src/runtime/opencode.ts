@@ -172,11 +172,11 @@ class SessionStream {
 
 // ---------------------------------------------------------------- traduzione
 
-type Cumulative = { cost: number; input: number; output: number };
+type Cumulative = { cost: number; input: number; output: number; cacheRead: number; cacheWrite: number };
 
 /** Stato di traduzione di una sessione: ultimo cumulativo e strumenti per id. */
 class Translator {
-  private last: Cumulative = { cost: 0, input: 0, output: 0 };
+  private last: Cumulative = { cost: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
   private readonly tools = new Map<string, { name: string; input: unknown }>();
 
   translate(e: Json): RuntimeEvent[] {
@@ -239,9 +239,12 @@ class Translator {
     const dc = now.cost - this.last.cost;
     const di = now.input - this.last.input;
     const dout = now.output - this.last.output;
-    if (dc < 0 || di < 0 || dout < 0 || (dc === 0 && di === 0 && dout === 0)) return [];
+    const dcr = now.cacheRead - this.last.cacheRead;
+    const dcw = now.cacheWrite - this.last.cacheWrite;
+    const deltas = [dc, di, dout, dcr, dcw];
+    if (deltas.some((x) => x < 0) || deltas.every((x) => x === 0)) return [];
     this.last = now;
-    return [{ kind: 'usage', costUsd: dc, inputTokens: di, outputTokens: dout }];
+    return [{ kind: 'usage', costUsd: dc, inputTokens: di, outputTokens: dout, cacheReadTokens: dcr, cacheWriteTokens: dcw }];
   }
 }
 
@@ -256,13 +259,19 @@ function providerError(d: Json): RuntimeEvent[] {
   return [{ kind: 'provider_error', status, message: String(error?.['message'] ?? '') }];
 }
 
-/** Token di ingresso = input + cache (lettura e scrittura); di uscita = output + reasoning. */
+/**
+ * Token di 2.4.2 (binario: `input` = `nonCachedInputTokens`, `cache.read`/`cache.write`
+ * a parte; `output` = `visibleOutputTokens`, `reasoning` a parte): ingresso = `input`
+ * (non in cache), lettura e scrittura in cache separate (R49), uscita = output + reasoning.
+ */
 function cumulative(cost: unknown, tokens: Json | undefined): Cumulative {
-  const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+  const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0);
   return {
     cost: n(cost),
-    input: n(tokens?.['input']) + n(tokens?.['cache']?.['read']) + n(tokens?.['cache']?.['write']),
+    input: n(tokens?.['input']),
     output: n(tokens?.['output']) + n(tokens?.['reasoning']),
+    cacheRead: n(tokens?.['cache']?.['read']),
+    cacheWrite: n(tokens?.['cache']?.['write']),
   };
 }
 
@@ -456,6 +465,8 @@ export function createOpenCodeAdapter(
         finalCostUsd: total.cost,
         inputTokens: total.input,
         outputTokens: total.output,
+        cacheReadTokens: total.cacheRead,
+        cacheWriteTokens: total.cacheWrite,
         raw: [...rawOf(s.id)],
       };
     },

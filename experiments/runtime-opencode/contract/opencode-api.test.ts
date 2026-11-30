@@ -792,7 +792,12 @@ if (withModelTest) describe.skipIf(reason !== null)("API di OpenCode (contratto,
         );
         const c = await a.collect(s);
         // M3: mai sotto la stima dal listino (il listino di OpenCode potrebbe sottostimare)
-        cost = ledgerCostUsd(MODELS.haiku, c.finalCostUsd, { inputTokens: c.inputTokens, outputTokens: c.outputTokens });
+        cost = ledgerCostUsd(MODELS.haiku, c.finalCostUsd, {
+          inputTokens: c.inputTokens,
+          outputTokens: c.outputTokens,
+          cacheReadTokens: c.cacheReadTokens ?? 0,
+          cacheWriteTokens: c.cacheWriteTokens ?? 0,
+        });
         facts["haiku"] = { events, finalText: c.finalText, finalCostUsd: c.finalCostUsd, inputTokens: c.inputTokens, outputTokens: c.outputTokens };
         expect(events.at(-1)).toEqual({ kind: "done", status: "succeeded" });
         expect(c.finalText.trim()).not.toBe("");

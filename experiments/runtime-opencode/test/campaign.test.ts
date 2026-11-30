@@ -91,7 +91,7 @@ class FakeAdapter implements RuntimeAdapter {
   async followEvents(_s: SessionRef, onEvent: (e: RuntimeEvent) => void): Promise<void> {
     this.calls.push("followEvents");
     this.duringFollow();
-    onEvent({ kind: "usage", costUsd: 0.01, inputTokens: 10, outputTokens: 10 });
+    onEvent({ kind: "usage", costUsd: 0.01, inputTokens: 10, outputTokens: 10, cacheReadTokens: 0, cacheWriteTokens: 0 });
     onEvent({ kind: "done", status: "succeeded" });
   }
   async sendFollowUp(): Promise<void> {

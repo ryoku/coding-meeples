@@ -42,6 +42,8 @@ function outcome(p: Partial<RunOutcome> & Pick<RunOutcome, "taskId">): RunOutcom
     costUsd: 0.01,
     inputTokens: 10,
     outputTokens: 5,
+    cacheReadTokens: 0,
+    cacheWriteTokens: 0,
     steps: 2,
     stepsAfterLimit: null,
     durationMs: 1000,

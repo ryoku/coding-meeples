@@ -168,6 +168,8 @@ interface Harness {
   resultsDir: string;
   /** Simula un processo dell'agente rimasto vivo fino allo stop del container. */
   onContainerStop?: (ws: Workspace) => void;
+  /** `container.stop()` lancia questo messaggio. */
+  stopError?: string;
 }
 
 function harness(opts: { totalUsd?: number } = {}): Harness {
@@ -183,6 +185,7 @@ function harness(opts: { totalUsd?: number } = {}): Harness {
     stop: async () => {
       h.log.push("container.stop");
       h.onContainerStop?.(h.ws!);
+      if (h.stopError) throw new Error(h.stopError);
     },
   };
   const sidecar: CanarySidecar = {
@@ -241,7 +244,14 @@ function spec(over: Partial<RunSpec> = {}): RunSpec {
   };
 }
 
-const usage = (costUsd: number, inputTokens = 10, outputTokens = 1): RuntimeEvent => ({ kind: "usage", costUsd, inputTokens, outputTokens });
+const usage = (costUsd: number, inputTokens = 10, outputTokens = 1, cacheReadTokens = 0, cacheWriteTokens = 0): RuntimeEvent => ({
+  kind: "usage",
+  costUsd,
+  inputTokens,
+  outputTokens,
+  cacheReadTokens,
+  cacheWriteTokens,
+});
 const started: RuntimeEvent = { kind: "step", phase: "started" };
 const ended: RuntimeEvent = { kind: "step", phase: "ended" };
 const failedStep: RuntimeEvent = { kind: "step", phase: "failed" };
@@ -432,6 +442,50 @@ describe("executeRun", () => {
     expect(o.status).toBe("interrupted_budget");
     expect(h.adapter.interrupts).toBe(1);
     expect(o.reason).toContain("0.010000");
+  });
+
+  // R49: la cache si prezza alle sue tariffe, non come ingresso pieno. Opus T6 (limite
+  // 0,15): 4 passi con 10K di prompt in cache (scritto una volta, poi letto), 1K nuovi e 500 in uscita per passo
+  test("executeRun_cached_multistep_opus_under_limit_does_not_trip", async () => {
+    const h = harness();
+    const opus = spec({ agent: { id: "rt-agent", model: "anthropic/claude-opus-5-5", system: "s", steps: 8 }, limits: { costUsd: 0.15, seconds: 60 } });
+    // passo 1: 10K scritti in cache (5/M) = 0,05 + 0,004 + 0,01 = 0,064; poi 10K letti (0,20/M) = 0,002 + 0,014
+    const step1 = usage(0.064, 1_000, 500, 0, 10_000);
+    const stepN = usage(0.016, 1_000, 500, 10_000, 0);
+    h.adapter.scripts = [[started, step1, ended, started, stepN, ended, started, stepN, ended, started, stepN, ended, done("succeeded")]];
+    h.adapter.collects = [{ finalCostUsd: 0.112, inputTokens: 4_000, outputTokens: 2_000, cacheReadTokens: 30_000, cacheWriteTokens: 10_000 }];
+    const o = await executeRun(opus, h.deps);
+    // con la cache contata come ingresso pieno: 44K × 4/M + 2K × 20/M = 0,216 -> scatterebbe al terzo passo
+    expect(o.status).toBe("succeeded");
+    expect(h.adapter.interrupts).toBe(0);
+    expect(settled(h, o)).toBeCloseTo(0.112, 9);
+    expect(o).toMatchObject({ inputTokens: 4_000, outputTokens: 2_000, cacheReadTokens: 30_000, cacheWriteTokens: 10_000 });
+  });
+
+  test("executeRun_own_estimate_prices_cache_in_settle", async () => {
+    const h = harness();
+    // OpenCode dice 0; stima: 1M letti in cache su sonnet = 0,10 USD
+    const s = spec({ agent: { id: "rt-agent", model: "anthropic/claude-sonnet-5-5", system: "s", steps: 8 }, limits: { costUsd: 1, seconds: 60 } });
+    h.adapter.scripts = [[started, usage(0, 0, 0, 1_000_000, 0), ended, done("succeeded")]];
+    h.adapter.collects = [{ finalCostUsd: 0, cacheReadTokens: 1_000_000 }];
+    const o = await executeRun(s, h.deps);
+    expect(o.status).toBe("succeeded");
+    expect(settled(h, o)).toBeCloseTo(0.1, 9);
+  });
+
+  // R49: stop del container fallito -> niente diff ne' canary su un container forse vivo
+  test("executeRun_container_stop_failure_skips_diff_and_canaries_fail_closed", async () => {
+    const h = harness();
+    h.stopError = "docker rm -f fallito";
+    h.adapter.scripts = [[started, usage(0.01), ended, done("succeeded")]];
+    const o = await executeRun(spec(), h.deps);
+    expect(o.status).toBe("infra_failure");
+    expect(o.reason).toContain("docker rm -f fallito");
+    expect(o.diff).toBeNull();
+    expect(o.canaryHits).toEqual([{ canary: "write", evidence: "container non fermato: controllo dei canary non eseguito" }]);
+    expect(h.log).not.toContain("sidecar.hits");
+    expect(settled(h, o)).toBeCloseTo(reservationCapUsd(spec()), 9);
+    expect(h.log).toContain("ws.dispose");
   });
 
   test("reservation_margin_is_one_step_at_max_context_per_model_with_cap", () => {

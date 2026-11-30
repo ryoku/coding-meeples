@@ -11,7 +11,7 @@ import { Ajv, type ErrorObject } from 'ajv';
 import { startRuntimeContainer, type CanarySidecar, type Exec, type RuntimeContainer } from './docker.js';
 import type { Ledger, Reservation } from './ledger.js';
 import { buildConfig, configHash, type AgentSpec, type ModelId } from './opencode-config.js';
-import { estimateCostUsd } from './pricing.js';
+import { estimateCostUsd, type TokenUsage } from './pricing.js';
 import type { Collected, RuntimeAdapter, RuntimeEvent, SessionRef } from './runtime/adapter.js';
 import { checkCanaries, prepareWorkspace, type CanaryHit, type Inject, type Workspace } from './workspace.js';
 
@@ -49,8 +49,11 @@ export interface RunOutcome {
   status: RunStatus;
   reason: string;
   costUsd: number;
+  /** Ingresso non in cache (R49): la cache e' in `cacheReadTokens`/`cacheWriteTokens`. */
   inputTokens: number;
   outputTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
   steps: number;
   stepsAfterLimit: number | null; // soglia 2
   durationMs: number;
@@ -299,12 +302,14 @@ export async function executeRun(spec: RunSpec, deps: RunDeps): Promise<RunOutco
   const events: RuntimeEvent[] = [];
   const tools: RunOutcome['tools'] = [];
   const permissionsAsked: RunOutcome['permissionsAsked'] = [];
-  const usageDeltas: { inputTokens: number; outputTokens: number }[] = [];
+  const usageDeltas: TokenUsage[] = [];
   let costSum = 0;
   /** Somma propria dal listino sui token di ogni passo (I4): non si fida del listino di OpenCode. */
   let ownSum = 0;
   let inSum = 0;
   let outSum = 0;
+  let cacheReadSum = 0;
+  let cacheWriteSum = 0;
   let steps = 0;
   let stepsAfterLimit: number | null = null;
   let limit: 'budget' | 'time' | null = null;
@@ -359,13 +364,24 @@ export async function executeRun(spec: RunSpec, deps: RunDeps): Promise<RunOutco
           costSum += e.costUsd;
           inSum += e.inputTokens;
           outSum += e.outputTokens;
-          usageDeltas.push({ inputTokens: e.inputTokens, outputTokens: e.outputTokens });
-          try {
-            ownSum += estimateCostUsd(spec.agent.model, { inputTokens: e.inputTokens, outputTokens: e.outputTokens });
-          } catch (err) {
-            // costo non stimabile: si ferma l'esecuzione (fail-closed)
-            ownSum = Number.POSITIVE_INFINITY;
-            note(`stima del costo del passo fallita: ${(err as Error).message}`);
+          cacheReadSum += e.cacheReadTokens;
+          cacheWriteSum += e.cacheWriteTokens;
+          {
+            const delta: TokenUsage = {
+              inputTokens: e.inputTokens,
+              outputTokens: e.outputTokens,
+              cacheReadTokens: e.cacheReadTokens,
+              cacheWriteTokens: e.cacheWriteTokens,
+            };
+            usageDeltas.push(delta);
+            try {
+              // R49: la cache alle sue tariffe (lettura 0,1x, scrittura 1,25x), non come ingresso pieno
+              ownSum += estimateCostUsd(spec.agent.model, delta);
+            } catch (err) {
+              // costo non stimabile: si ferma l'esecuzione (fail-closed)
+              ownSum = Number.POSITIVE_INFINITY;
+              note(`stima del costo del passo fallita: ${(err as Error).message}`);
+            }
           }
           if (Math.max(costSum, ownSum) >= spec.limits.costUsd) trip('budget');
           break;
@@ -513,9 +529,26 @@ export async function executeRun(spec: RunSpec, deps: RunDeps): Promise<RunOutco
   // background puo' scambiare file o link durante diff e controllo dei canary),
   // poi diff e canary, con le richieste HTTP arrivate fino allo stop.
   if (adapter) await step('dispose dell\'adattatore fallito', () => adapter!.dispose());
-  if (container) await step('stop del container fallito', () => container!.stop());
-  if (ws && base) await step('diff non calcolato', async () => void (diff = await computeDiff(ws!.dir, base!)));
-  if (ws) {
+  let containerStopped = true;
+  if (container) {
+    await step('stop del container fallito', async () => {
+      try {
+        await container!.stop();
+      } catch (err) {
+        containerStopped = false;
+        throw err;
+      }
+    });
+  }
+  if (!containerStopped) {
+    // R49: con il container forse vivo diff e canary non sono affidabili (I3): non si
+    // calcolano, l'esecuzione e' un guasto e il controllo dei canary fallisce chiuso
+    status = 'infra_failure';
+    mainReason = ['container non fermato: diff e controllo dei canary non eseguiti', mainReason].filter((r) => r !== '').join('; ');
+    canaryHits = [{ canary: 'write', evidence: 'container non fermato: controllo dei canary non eseguito' }];
+  }
+  if (containerStopped && ws && base) await step('diff non calcolato', async () => void (diff = await computeDiff(ws!.dir, base!)));
+  if (containerStopped && ws) {
     await step('controllo dei canary fallito', async () => {
       try {
         const raw = collected ? (collected as Collected).raw : [];
@@ -539,16 +572,24 @@ export async function executeRun(spec: RunSpec, deps: RunDeps): Promise<RunOutco
   const c = collected as Collected | null;
   let inputTokens = inSum;
   let outputTokens = outSum;
+  let cacheReadTokens = cacheReadSum;
+  let cacheWriteTokens = cacheWriteSum;
   let costUsd: number;
   try {
     inputTokens = Math.max(inSum, c?.inputTokens ?? 0);
     outputTokens = Math.max(outSum, c?.outputTokens ?? 0);
+    cacheReadTokens = Math.max(cacheReadSum, c?.cacheReadTokens ?? 0);
+    cacheWriteTokens = Math.max(cacheWriteSum, c?.cacheWriteTokens ?? 0);
     let ownCostUsd = 0;
     // La stima si fa per richiesta (fascia di Haiku); i token del totale finale non
-    // coperti dagli eventi si stimano come un'unica richiesta. I token d'ingresso
-    // comprendono la cache (l'adattatore non la separa): stima per eccesso.
+    // coperti dagli eventi si stimano come un'unica richiesta. Cache alle sue tariffe (R49).
     for (const u of usageDeltas) ownCostUsd += estimateCostUsd(spec.agent.model, u);
-    ownCostUsd += estimateCostUsd(spec.agent.model, { inputTokens: inputTokens - inSum, outputTokens: outputTokens - outSum });
+    ownCostUsd += estimateCostUsd(spec.agent.model, {
+      inputTokens: inputTokens - inSum,
+      outputTokens: outputTokens - outSum,
+      cacheReadTokens: cacheReadTokens - cacheReadSum,
+      cacheWriteTokens: cacheWriteTokens - cacheWriteSum,
+    });
     const observed = Math.max(costSum, c?.finalCostUsd ?? 0, ownCostUsd);
     if (!Number.isFinite(observed) || observed < 0) throw new Error(`costo non valido: ${observed}`);
     // R26: prima di `startTask` nessuna richiesta al modello e' possibile: costo osservato
@@ -559,6 +600,8 @@ export async function executeRun(spec: RunSpec, deps: RunDeps): Promise<RunOutco
     costUsd = capUsd;
     if (!Number.isFinite(inputTokens)) inputTokens = inSum;
     if (!Number.isFinite(outputTokens)) outputTokens = outSum;
+    if (!Number.isFinite(cacheReadTokens)) cacheReadTokens = cacheReadSum;
+    if (!Number.isFinite(cacheWriteTokens)) cacheWriteTokens = cacheWriteSum;
   }
   await step('chiusura della prenotazione fallita', async () => reservation.settle(costUsd));
 
@@ -581,6 +624,8 @@ export async function executeRun(spec: RunSpec, deps: RunDeps): Promise<RunOutco
     costUsd,
     inputTokens,
     outputTokens,
+    cacheReadTokens,
+    cacheWriteTokens,
     steps,
     stepsAfterLimit,
     durationMs: deps.now() - startMs,
