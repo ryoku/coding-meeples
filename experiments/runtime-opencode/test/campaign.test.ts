@@ -438,6 +438,24 @@ describe("runCampaign", () => {
     expect(stops).toEqual(["signal"]);
   });
 
+  // I6: SIGTERM e SIGHUP come SIGINT
+  test("stop_signal_handles_sigterm_and_sighup_like_sigint", () => {
+    for (const name of ["SIGINT", "SIGTERM", "SIGHUP"]) {
+      const proc = new EventEmitter();
+      const seen: [string, boolean][] = [];
+      const sig = sigintSignal(proc, (first, signal) => seen.push([signal, first]));
+      proc.emit(name);
+      proc.emit(name);
+      expect(sig.signal.aborted, name).toBe(true);
+      expect(seen).toEqual([
+        [name, true],
+        [name, false],
+      ]);
+      sig.dispose();
+      for (const s of ["SIGINT", "SIGTERM", "SIGHUP"]) expect(proc.listenerCount(s)).toBe(0);
+    }
+  });
+
   test("runCampaign_does_not_start_when_already_aborted", async () => {
     const h = harness();
     const calls: string[] = [];

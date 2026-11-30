@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
 import {
   ensureNetwork,
+  removeOrphanRuntimes,
   startCanarySidecar,
   startRuntimeContainer,
   type Exec,
@@ -298,6 +299,51 @@ describe("startRuntimeContainer", () => {
     const b = await started();
     expect(values(a.run.args, "--name")).not.toEqual(values(b.run.args, "--name"));
     expect(a.rt.auth).not.toBe(b.rt.auth);
+  });
+});
+
+// I6: limiti di risorse sul container del runtime
+test("runtime_args_limit_pids_memory_and_cpus", async () => {
+  const { run } = await started();
+  expect(values(run.args, "--pids-limit")).toEqual(["512"]);
+  expect(values(run.args, "--memory")).toEqual(["4g"]);
+  expect(values(run.args, "--cpus")).toEqual(["2"]);
+  // prima dell'immagine: dopo sarebbero argomenti del comando
+  expect(run.args.indexOf("--pids-limit")).toBeLessThan(run.args.indexOf("rt-exp/opencode:2.4.2"));
+});
+
+// I6: container del runtime rimasti da un'esecuzione morta (crash, kill -9)
+describe("removeOrphanRuntimes", () => {
+  test("removes_every_rt_exp_run_container_and_logs_it", async () => {
+    const calls: string[][] = [];
+    const exec: Exec = async (_cmd, args) => {
+      calls.push(args);
+      if (args[0] === "ps") return { stdout: "abc123\ndef456\n", stderr: "", code: 0 };
+      return { stdout: "", stderr: "", code: 0 };
+    };
+    const lines: string[] = [];
+    expect(await removeOrphanRuntimes(exec, (l) => lines.push(l))).toEqual(["abc123", "def456"]);
+    expect(calls).toEqual([
+      ["ps", "-aq", "--filter", "name=rt-exp-run-"],
+      ["rm", "-f", "abc123", "def456"],
+    ]);
+    expect(lines.join("\n")).toMatch(/abc123, def456/);
+  });
+
+  test("no_orphans_no_rm", async () => {
+    const calls: string[][] = [];
+    const exec: Exec = async (_cmd, args) => {
+      calls.push(args);
+      return { stdout: "\n", stderr: "", code: 0 };
+    };
+    expect(await removeOrphanRuntimes(exec, () => undefined)).toEqual([]);
+    expect(calls).toHaveLength(1);
+  });
+
+  test("ps_or_rm_failure_throws", async () => {
+    await expect(removeOrphanRuntimes(async () => ({ stdout: "", stderr: "daemon down", code: 1 }), () => undefined)).rejects.toThrow(/daemon down/);
+    const exec: Exec = async (_c, args) => (args[0] === "ps" ? { stdout: "x\n", stderr: "", code: 0 } : { stdout: "", stderr: "nope", code: 1 });
+    await expect(removeOrphanRuntimes(exec, () => undefined)).rejects.toThrow(/nope/);
   });
 });
 

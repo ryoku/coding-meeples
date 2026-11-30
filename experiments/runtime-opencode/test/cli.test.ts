@@ -10,7 +10,7 @@ import { openLedger } from "../src/ledger.js";
 const tmpRoot = mkdtempSync(join(tmpdir(), "rt-exp-cli-test-"));
 afterAll(() => rmSync(tmpRoot, { recursive: true, force: true }));
 
-let ctx: CliContext & { lines: string[]; dockerCalls: number };
+let ctx: CliContext & { lines: string[]; dockerCalls: number; events: string[] };
 
 beforeEach(() => {
   const dir = mkdtempSync(join(tmpRoot, "c-"));
@@ -24,9 +24,15 @@ beforeEach(() => {
     err: (l) => lines.push(`ERR ${l}`),
     lines,
     dockerCalls: 0,
+    events: [],
     docker: async () => {
       ctx.dockerCalls++;
+      ctx.events.push("docker");
       throw new Error("Docker non deve partire in questo test");
+    },
+    removeOrphans: async (log) => {
+      ctx.events.push("removeOrphans");
+      log("orfani rimossi: nessuno");
     },
   };
 });
@@ -120,8 +126,23 @@ describe("cli", () => {
     expect(ctx.lines.join("\n")).not.toMatch(/NaN/);
   });
 
+  // I6: all'avvio di calibrate e run si tolgono i container del runtime orfani, prima di Docker
+  test("cli_calibrate_and_run_remove_orphans_before_docker", async () => {
+    ctx.env = { ANTHROPIC_API_KEY: "chiave-finta-di-test" };
+    expect(await main(["calibrate"], ctx)).toBe(1);
+    expect(ctx.events).toEqual(["removeOrphans", "docker"]);
+    expect(ctx.lines.join("\n")).toMatch(/orfani rimossi/);
+
+    writeCalibration(CHEAP);
+    expect(await main(["estimate"], ctx)).toBe(0);
+    ctx.events.length = 0;
+    await expect(main(["run"], ctx)).rejects.toThrow(/Docker non deve partire/);
+    expect(ctx.events).toEqual(["removeOrphans", "docker"]);
+  });
+
   test("cli_unknown_command_prints_usage", async () => {
     expect(await main(["boh"], ctx)).toBe(1);
     expect(ctx.lines.join("\n")).toMatch(/calibrate \| estimate \| run/);
   });
 });
+

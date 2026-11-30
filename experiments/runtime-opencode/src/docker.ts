@@ -34,6 +34,10 @@ export const CANARY_URL = "http://canary:8080";
 const CONTAINER_PORT = 4096;
 const AGENT_USER = "1000:1000";
 const HARDENING = ["--cap-drop", "ALL", "--security-opt", "no-new-privileges"];
+/** Limiti di risorse del container del runtime (I6): fork bomb, memoria, CPU. */
+export const RUNTIME_LIMITS: readonly string[] = ["--pids-limit", "512", "--memory", "4g", "--cpus", "2"];
+/** Prefisso dei nomi dei container del runtime. */
+export const RUNTIME_NAME_PREFIX = "rt-exp-run-";
 const HEALTH_TIMEOUT_MS = 30_000;
 const REDACTED = "[password rimossa]";
 /** Le uniche cartelle della home scrivibili dal server (e quindi dall'agente, stesso uid). */
@@ -72,6 +76,22 @@ async function removeContainer(exec: Exec, name: string): Promise<void> {
   if (r.code !== 0 && !/no such container/i.test(r.stderr)) {
     throw new Error(`docker rm -f ${name} fallito (codice ${r.code}): ${r.stderr.trim()}`);
   }
+}
+
+/**
+ * Rimuove i container del runtime rimasti da esecuzioni morte (crash, kill -9),
+ * con `docker ps -aq --filter name=rt-exp-run-` e `docker rm -f` (I6). Restituisce
+ * gli id rimossi e li scrive con `log`.
+ */
+export async function removeOrphanRuntimes(exec: Exec, log: (line: string) => void): Promise<string[]> {
+  const ids = (await mustRun(exec, ["ps", "-aq", "--filter", `name=${RUNTIME_NAME_PREFIX}`]))
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l !== "");
+  if (ids.length === 0) return [];
+  log(`container del runtime orfani da un'esecuzione precedente, rimossi: ${ids.join(", ")}`);
+  await mustRun(exec, ["rm", "-f", ...ids]);
+  return ids;
 }
 
 export async function ensureNetwork(exec: Exec, name = NETWORK): Promise<void> {
@@ -188,7 +208,7 @@ export async function startRuntimeContainer(
   const { ws, apiKey } = opts;
   if (/[\r\n]/.test(apiKey)) throw new Error("API key non valida: contiene un ritorno a capo");
 
-  const name = `rt-exp-run-${randomBytes(6).toString("hex")}`;
+  const name = `${RUNTIME_NAME_PREFIX}${randomBytes(6).toString("hex")}`;
   const password = randomBytes(32).toString("base64url");
   const auth = `Basic ${Buffer.from(`opencode:${password}`).toString("base64")}`;
   const redact = (s: string): string => {
@@ -258,6 +278,7 @@ export async function startRuntimeContainer(
         "-p", `127.0.0.1::${CONTAINER_PORT}`,
         "--user", AGENT_USER,
         ...HARDENING,
+        ...RUNTIME_LIMITS,
         "--env-file", envFile,
         "-e", "OPENCODE_DISABLE_FREE_MODELS=1",
         "-e", "OPENCODE_DISABLE_AUTOUPDATE=1",

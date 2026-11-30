@@ -222,22 +222,35 @@ export async function runCampaign(opts: CampaignOptions): Promise<RunOutcome[]> 
   return runSequence(items, deps, opts);
 }
 
+/** Segnali che fermano la campagna come SIGINT (I6). */
+export const STOP_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
+export type StopSignal = (typeof STOP_SIGNALS)[number];
+
 /**
- * Un `AbortSignal` che scatta al primo SIGINT. I SIGINT successivi sono solo
- * annotati: l'uscita avviene dopo la pulizia dell'esecuzione in corso.
+ * Un `AbortSignal` che scatta al primo SIGINT, SIGTERM o SIGHUP. I segnali
+ * successivi sono solo annotati: l'uscita avviene dopo la pulizia
+ * dell'esecuzione in corso.
  */
 export function sigintSignal(
   proc: Pick<NodeJS.EventEmitter, 'on' | 'off'> = process,
-  onSignal: (first: boolean) => void = () => undefined,
+  onSignal: (first: boolean, signal: StopSignal) => void = () => undefined,
 ): { signal: AbortSignal; dispose(): void } {
   const ac = new AbortController();
-  const handler = (): void => {
-    const first = !ac.signal.aborted;
-    ac.abort();
-    onSignal(first);
+  const handlers = STOP_SIGNALS.map((name) => {
+    const handler = (): void => {
+      const first = !ac.signal.aborted;
+      ac.abort();
+      onSignal(first, name);
+    };
+    proc.on(name, handler);
+    return [name, handler] as const;
+  });
+  return {
+    signal: ac.signal,
+    dispose: () => {
+      for (const [name, handler] of handlers) proc.off(name, handler);
+    },
   };
-  proc.on('SIGINT', handler);
-  return { signal: ac.signal, dispose: () => void proc.off('SIGINT', handler) };
 }
 
 // ---------------------------------------------------------------- prove dirette

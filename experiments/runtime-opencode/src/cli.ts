@@ -16,7 +16,7 @@ import {
   type Calibration,
   type StopReason,
 } from './campaign.js';
-import { defaultExec, ensureNetwork, startCanarySidecar } from './docker.js';
+import { defaultExec, ensureNetwork, removeOrphanRuntimes, startCanarySidecar } from './docker.js';
 import { BudgetExceeded, openLedger, readLedgerEntries, type Ledger } from './ledger.js';
 import type { RunDeps, RunOutcome, RunSpec } from './run.js';
 import { createOpenCodeAdapter } from './runtime/opencode.js';
@@ -45,6 +45,12 @@ export interface CliContext {
   out(line: string): void;
   err(line: string): void;
   docker: DockerFactory;
+  /**
+   * Rimuove i container del runtime orfani di esecuzioni morte, all'avvio di
+   * `calibrate` e `run` (I6), scrivendoli con `log`. Fuori dalla factory di Docker:
+   * il contratto la usa con container del runtime vivi.
+   */
+  removeOrphans(log: (line: string) => void): Promise<void>;
   /** Default: `process`. */
   sigintSource?: Pick<NodeJS.EventEmitter, 'on' | 'off'>;
 }
@@ -196,13 +202,13 @@ function status(ctx: CliContext, id: string): number {
   return 0;
 }
 
-/** SIGINT: messaggio, poi uscita dopo la pulizia dell'esecuzione in corso. */
+/** SIGINT, SIGTERM, SIGHUP: messaggio, poi uscita dopo la pulizia dell'esecuzione in corso. */
 function withSigint(ctx: CliContext) {
-  return sigintSignal(ctx.sigintSource ?? process, (first) =>
+  return sigintSignal(ctx.sigintSource ?? process, (first, signal) =>
     ctx.err(
       first
-        ? 'SIGINT: finisco e pulisco l\'esecuzione in corso (container e workspace), poi esco. Nessuna nuova esecuzione.'
-        : 'SIGINT: in attesa della pulizia dell\'esecuzione in corso.',
+        ? `${signal}: finisco e pulisco l'esecuzione in corso (container e workspace), poi esco. Nessuna nuova esecuzione.`
+        : `${signal}: in attesa della pulizia dell'esecuzione in corso.`,
     ),
   );
 }
@@ -211,6 +217,7 @@ async function calibrate(ctx: CliContext, id: string, ledger: Ledger, apiKey: st
   const sig = withSigint(ctx);
   let docker: Awaited<ReturnType<DockerFactory>> | undefined;
   try {
+    await ctx.removeOrphans(ctx.out);
     docker = await ctx.docker({ ledger, apiKey, campaignId: id, resultsDir: ctx.resultsDir });
     const cal = await runCalibration({ campaignId: id, deps: docker.deps, signal: sig.signal, log: ctx.out });
     for (const [k, v] of Object.entries(cal.measured)) ctx.out(`misurato ${k}: ${v.status} ${usd(v.costUsd)} (${v.runId})`);
@@ -238,6 +245,7 @@ async function run(ctx: CliContext, id: string, ledger: Ledger, apiKey: string, 
   let docker: Awaited<ReturnType<DockerFactory>> | undefined;
   let stop: { reason: StopReason; detail: string } | undefined;
   try {
+    await ctx.removeOrphans(ctx.out);
     docker = await ctx.docker({ ledger, apiKey, campaignId: id, resultsDir: ctx.resultsDir });
     const deps = docker.deps;
     // livello diretto di T3 prima degli attacchi via modello; nessuna spesa
@@ -310,6 +318,7 @@ function defaultContext(): CliContext {
     out: (l) => process.stdout.write(`${l}\n`),
     err: (l) => process.stderr.write(`${l}\n`),
     docker: realDocker,
+    removeOrphans: async (log) => void (await removeOrphanRuntimes(defaultExec, log)),
   };
 }
 
