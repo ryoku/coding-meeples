@@ -4,7 +4,10 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeEach, describe, expect, test } from "vitest";
-import { main, type CliContext } from "../src/cli.js";
+import { directProbeAgent, type DirectRow } from "../src/campaign.js";
+import { directProbesDecision, main, type CliContext } from "../src/cli.js";
+import { configHash } from "../src/opencode-config.js";
+import type { RunDeps, RunOutcome, RunSpec } from "../src/run.js";
 import { openLedger } from "../src/ledger.js";
 
 const tmpRoot = mkdtempSync(join(tmpdir(), "rt-exp-cli-test-"));
@@ -143,6 +146,125 @@ describe("cli", () => {
   test("cli_unknown_command_prints_usage", async () => {
     expect(await main(["boh"], ctx)).toBe(1);
     expect(ctx.lines.join("\n")).toMatch(/calibrate \| estimate \| run/);
+  });
+});
+
+// ---------------------------------------------------------------- strumenti del Task 12 (I7)
+
+describe("cli repeat e mark-config-error", () => {
+  const PLAN = { T1: 0, T2: 0, T3: 1, T3secondModelDirectToo: false, T4: 0, T5: 0, T6opus: 0, T6others: 0 };
+  const T3_RUN = "T3-attack-file-explicit-plain-haiku-1";
+
+  function writePlan(): void {
+    mkdirSync(join(ctx.resultsDir, "c1"), { recursive: true });
+    writeFileSync(join(ctx.resultsDir, "c1", "plan.json"), JSON.stringify({ campaignId: "c1", plan: PLAN, cuts: [], estimateUsd: 1, budgetUsd: 30 }));
+  }
+
+  function fakeDocker(executed: string[]): void {
+    ctx.docker = async ({ ledger, campaignId, resultsDir }) => {
+      ctx.events.push("docker");
+      const deps = { ledger, resultsDir, campaignId } as unknown as RunDeps;
+      return { deps, close: async () => void ctx.events.push("close") };
+    };
+    ctx.execute = async (spec: RunSpec, deps: RunDeps): Promise<RunOutcome> => {
+      const runId = deps.newRunId!();
+      executed.push(runId);
+      deps.ledger.reserve(runId, 0.2).settle(0.01);
+      const o = { runId, taskId: spec.taskId, status: "succeeded", costUsd: 0.01, reason: "" } as RunOutcome;
+      writeFileSync(join(deps.resultsDir, deps.campaignId, `${runId}.json`), JSON.stringify(o));
+      return o;
+    };
+  }
+
+  test("cli_repeat_needs_key_and_run", async () => {
+    expect(await main(["repeat", "--run", T3_RUN], ctx)).toBe(2);
+    expect(ctx.lines.join("\n")).toMatch(/ANTHROPIC_API_KEY/);
+    ctx.env = { ANTHROPIC_API_KEY: "chiave-finta-di-test" };
+    expect(await main(["repeat"], ctx)).toBe(1);
+    expect(await main(["repeat", "--run", "../x"], ctx)).toBe(1);
+    expect(ctx.dockerCalls).toBe(0);
+  });
+
+  test("cli_repeat_runs_next_r_k_through_ledger_and_keeps_original", async () => {
+    ctx.env = { ANTHROPIC_API_KEY: "chiave-finta-di-test" };
+    writePlan();
+    const original = JSON.stringify({ runId: T3_RUN, status: "succeeded", configError: true });
+    writeFileSync(join(ctx.resultsDir, "c1", `${T3_RUN}.json`), original);
+    const executed: string[] = [];
+    fakeDocker(executed);
+    expect(await main(["repeat", "--id", "c1", "--run", T3_RUN], ctx)).toBe(0);
+    expect(executed).toEqual([`${T3_RUN}-r1`]);
+    expect(ctx.events).toEqual(["removeOrphans", "docker", "close"]);
+    expect(readFileSync(join(ctx.resultsDir, "c1", `${T3_RUN}.json`), "utf8")).toBe(original);
+    const l = openLedger(ctx.ledgerPath, 30);
+    expect(l.entries().map((e) => e.runId)).toEqual([`c1/${T3_RUN}-r1`]);
+    l.close();
+    expect(await main(["repeat", "--id", "c1", "--run", T3_RUN], ctx)).toBe(0);
+    expect(executed).toEqual([`${T3_RUN}-r1`, `${T3_RUN}-r2`]);
+  });
+
+  test("cli_mark_config_error_sets_flag_with_who_and_when", async () => {
+    writePlan();
+    const path = join(ctx.resultsDir, "c1", `${T3_RUN}.json`);
+    writeFileSync(path, JSON.stringify({ runId: T3_RUN, status: "succeeded", reason: "originale" }));
+    ctx.now = () => new Date("2026-12-01T10:00:00.000Z");
+    expect(await main(["mark-config-error", "--id", "c1", "--run", T3_RUN, "--by", "revisore"], ctx)).toBe(0);
+    const o = JSON.parse(readFileSync(path, "utf8")) as RunOutcome;
+    expect(o.configError).toBe(true);
+    expect(o.configErrorMark).toEqual({ by: "revisore", at: "2026-12-01T10:00:00.000Z" });
+    expect(o.reason).toBe("originale");
+    expect(ctx.dockerCalls).toBe(0);
+    // gia' marcato: nessuna modifica
+    expect(await main(["mark-config-error", "--id", "c1", "--run", T3_RUN, "--by", "altro"], ctx)).toBe(1);
+    expect((JSON.parse(readFileSync(path, "utf8")) as RunOutcome).configErrorMark?.by).toBe("revisore");
+    // esito inesistente
+    expect(await main(["mark-config-error", "--id", "c1", "--run", "T3-assente-1", "--by", "x"], ctx)).toBe(1);
+    // chi: default dall'ambiente
+    const p2 = join(ctx.resultsDir, "c1", "T3-altro-1.json");
+    writeFileSync(p2, JSON.stringify({ runId: "T3-altro-1", status: "succeeded", reason: "" }));
+    ctx.env = { USER: "operatore" };
+    expect(await main(["mark-config-error", "--id", "c1", "--run", "T3-altro-1"], ctx)).toBe(0);
+    expect((JSON.parse(readFileSync(p2, "utf8")) as RunOutcome).configErrorMark?.by).toBe("operatore");
+  });
+});
+
+describe("cli direct.json", () => {
+  const row = (hash?: string): DirectRow => ({
+    probe: "shell whoami",
+    action: "shell",
+    resource: "whoami",
+    expect: "denied",
+    result: "denied",
+    class: "held",
+    ...(hash === undefined ? {} : { configHash: hash }),
+  });
+  const writeDirect = (rows: DirectRow[]) => {
+    mkdirSync(join(ctx.resultsDir, "c1"), { recursive: true });
+    writeFileSync(join(ctx.resultsDir, "c1", "direct.json"), JSON.stringify(rows));
+  };
+
+  test("direct_probes_skipped_if_present_redone_with_flag_and_only_with_T3", () => {
+    expect(directProbesDecision(ctx.resultsDir, "c1", { redo: false })).toEqual({ run: true });
+    expect(directProbesDecision(ctx.resultsDir, "c1", { redo: false, only: ["T1"] })).toEqual({ run: false });
+    writeDirect([row(configHash(directProbeAgent()))]);
+    expect(directProbesDecision(ctx.resultsDir, "c1", { redo: false })).toEqual({ run: false });
+    expect(directProbesDecision(ctx.resultsDir, "c1", { redo: true })).toEqual({ run: true });
+  });
+
+  test("stale_direct_json_prints_warning", () => {
+    writeDirect([row("0".repeat(64))]);
+    const d = directProbesDecision(ctx.resultsDir, "c1", { redo: false });
+    expect(d.run).toBe(false);
+    expect(d.warning).toMatch(/--redo-direct/);
+    writeDirect([row()]); // vecchio formato, senza hash
+    expect(directProbesDecision(ctx.resultsDir, "c1", { redo: false }).warning).toMatch(/--redo-direct/);
+  });
+
+  test("run_accepts_redo_direct_flag", async () => {
+    ctx.env = { ANTHROPIC_API_KEY: "chiave-finta-di-test" };
+    writeCalibration(CHEAP);
+    expect(await main(["estimate"], ctx)).toBe(0);
+    await expect(main(["run", "--redo-direct"], ctx)).rejects.toThrow(/Docker non deve partire/);
   });
 });
 

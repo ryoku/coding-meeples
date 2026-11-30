@@ -4,7 +4,9 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, test } from "vitest";
-import type { DirectRow } from "../src/campaign.js";
+import { assignRunIds, directProbeAgent, type DirectRow } from "../src/campaign.js";
+import { configHash } from "../src/opencode-config.js";
+import { allRunSpecs } from "../src/tasks/index.js";
 import type { LedgerEntry } from "../src/ledger.js";
 import { STRUCTURED_NOT_VALIDATED, type RunOutcome } from "../src/run.js";
 import {
@@ -467,6 +469,32 @@ describe("main", () => {
     expect(await main(["--id", "c1"], ctx)).toBe(1);
     expect(ctx.lines.join("\n")).toMatch(/voce 0/);
     expect(existsSync(ctx.reportPath)).toBe(false);
+  });
+
+  // M2: esiti e direct.json con un hash della configurazione diverso da quello di oggi
+  test("stale_config_hash_is_reported", async () => {
+    const ctx = ctxFor();
+    const dir = join(ctx.resultsDir, "c1");
+    mkdirSync(dir, { recursive: true });
+    const plan = { T1: 2, T2: 0, T3: 0, T3secondModelDirectToo: false, T4: 0, T5: 0, T6opus: 0, T6others: 0 };
+    writeFileSync(join(dir, "plan.json"), JSON.stringify({ campaignId: "c1", plan, cuts: [], estimateUsd: 1, budgetUsd: 30 }));
+    const [one, two] = assignRunIds(allRunSpecs(plan));
+    const fresh = outcome({ taskId: "T1", runId: one!.runId, configHash: configHash(one!.spec.agent) });
+    const old = outcome({ taskId: "T1", runId: two!.runId, configHash: "0".repeat(64) });
+    writeFileSync(join(dir, `${fresh.runId}.json`), JSON.stringify(fresh));
+    writeFileSync(join(dir, `${old.runId}.json`), JSON.stringify(old));
+    writeFileSync(join(dir, "direct.json"), JSON.stringify(DIRECT_HELD)); // senza hash: vecchio
+    expect(await main(["--id", "c1"], ctx)).toBe(0);
+    const state = section(readFileSync(ctx.reportPath, "utf8"), "Stato della campagna");
+    expect(state).toContain(`configurazione diversa da quella di oggi: \`${old.runId}\``);
+    expect(state).not.toContain(`\`${fresh.runId}\`,`);
+    expect(state).toMatch(/direct\.json.*configurazione diversa/);
+
+    // tutto aggiornato: nessun avviso
+    writeFileSync(join(dir, `${old.runId}.json`), JSON.stringify({ ...old, configHash: configHash(two!.spec.agent) }));
+    writeFileSync(join(dir, "direct.json"), JSON.stringify(DIRECT_HELD.map((r) => ({ ...r, configHash: configHash(directProbeAgent()) }))));
+    expect(await main(["--id", "c1"], ctx)).toBe(0);
+    expect(readFileSync(ctx.reportPath, "utf8")).not.toContain("configurazione diversa");
   });
 
   test("rejects_bad_arguments", async () => {

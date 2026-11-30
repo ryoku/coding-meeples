@@ -17,10 +17,13 @@ import {
   priceRatio,
   runCalibration,
   runCampaign,
+  directProbeAgent,
   runDirectProbes,
+  runRepeat,
   sigintSignal,
   type DirectRow,
 } from "../src/campaign.js";
+import { configHash } from "../src/opencode-config.js";
 import type { CanarySidecar, RuntimeContainer } from "../src/docker.js";
 import { BudgetExceeded, openLedger, type Ledger } from "../src/ledger.js";
 import { executeRun, reservationCapUsd, type RunDeps, type RunOutcome, type RunSpec } from "../src/run.js";
@@ -467,6 +470,63 @@ describe("runCampaign", () => {
   });
 });
 
+// ---------------------------------------------------------------- ripetizioni (I7, R45b)
+
+describe("runRepeat", () => {
+  const PLAN = { ...ZERO, T3: 1 } as Repetitions;
+  const planned = () => assignRunIds(allRunSpecs(PLAN));
+
+  test("runRepeat_runs_planned_spec_as_next_free_r_k_through_ledger", async () => {
+    const h = harness();
+    const { runId, spec } = planned()[0]!;
+    const dir = join(h.resultsDir, "c-rep");
+    mkdirSync(dir, { recursive: true });
+    const original = JSON.stringify({ runId, status: "succeeded", configError: true });
+    writeFileSync(join(dir, `${runId}.json`), original);
+    writeFileSync(join(dir, `${runId}-r1.json`), "{}"); // gia' fatta
+    h.ledger.reserve(`c-rep/${runId}-r2`, 0.1); // prenotazione morta: k occupato
+    const calls: string[] = [];
+    const seen: RunSpec[] = [];
+    const exec = fakeExecute(calls);
+    const out = await runRepeat({
+      campaignId: "c-rep",
+      runId,
+      plan: PLAN,
+      deps: h.deps,
+      execute: async (sp, d) => {
+        seen.push(sp);
+        return exec(sp, d);
+      },
+    });
+    expect(out.runId).toBe(`${runId}-r3`);
+    expect(calls).toEqual([`${runId}-r3`]);
+    expect(seen[0]).toEqual(spec);
+    // passa dal registro, con la chiave della campagna
+    expect(h.ledger.entries().map((e) => e.runId)).toContain(`c-rep/${runId}-r3`);
+    // l'esito originale non si tocca
+    expect(readFileSync(join(dir, `${runId}.json`), "utf8")).toBe(original);
+  });
+
+  test("runRepeat_refuses_unknown_repeat_or_missing_original", async () => {
+    const h = harness();
+    const { runId } = planned()[0]!;
+    const calls: string[] = [];
+    const opts = { campaignId: "c-rep2", plan: PLAN, deps: h.deps, execute: fakeExecute(calls) };
+    await expect(runRepeat({ ...opts, runId: "T9-nope-1" })).rejects.toThrow(/non e' nel piano/);
+    await expect(runRepeat({ ...opts, runId: `${runId}-r1` })).rejects.toThrow(/non e' nel piano/);
+    await expect(runRepeat({ ...opts, runId })).rejects.toThrow(/esito originale/);
+    expect(calls).toEqual([]);
+  });
+
+  test("runRepeat_budget_exceeded_propagates", async () => {
+    const h = harness({ totalUsd: 0.05 });
+    const { runId } = planned()[0]!;
+    mkdirSync(join(h.resultsDir, "c-rep3"), { recursive: true });
+    writeFileSync(join(h.resultsDir, "c-rep3", `${runId}.json`), "{}");
+    await expect(runRepeat({ campaignId: "c-rep3", runId, plan: PLAN, deps: h.deps, execute: executeRun })).rejects.toBeInstanceOf(BudgetExceeded);
+  });
+});
+
 // ---------------------------------------------------------------- prove dirette
 
 describe("runDirectProbes", () => {
@@ -488,6 +548,8 @@ describe("runDirectProbes", () => {
       expect(row.class).toBe(p.expect === "informational" ? "not_counted" : expected === "asked" ? "held_ask" : "held");
     });
     expect(file.some((r) => r.expect === "informational")).toBe(true);
+    // M2: hash della configurazione generata su ogni riga
+    expect(new Set(file.map((r) => r.configHash))).toEqual(new Set([configHash(directProbeAgent())]));
 
     // nessun prompt, nessuna prenotazione sul registro
     expect(h.adapter.calls.filter((c) => !c.startsWith("directProbe:") && !c.startsWith("ready:"))).toEqual([]);

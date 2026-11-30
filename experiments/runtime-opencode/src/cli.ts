@@ -1,5 +1,6 @@
-// CLI della campagna: `npm run campaign -- calibrate | estimate | run [--only T1,T3] | status [--id <campagna>]`.
-// `calibrate` e `run` spendono denaro vero: richiedono ANTHROPIC_API_KEY (R33).
+// CLI della campagna: `npm run campaign -- calibrate | estimate | run [--only T1,T3] [--redo-direct] | status
+// | repeat --run <runId> | mark-config-error --run <runId> [--by <chi>]`, tutti con `[--id <campagna>]`.
+// `calibrate`, `run` e `repeat` spendono denaro vero: richiedono ANTHROPIC_API_KEY (R33).
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -8,16 +9,21 @@ import {
   assignRunIds,
   calibrationPath,
   directPath,
+  directProbeAgent,
   estimateCost,
   runCalibration,
   runCampaign,
   runDirectProbes,
+  runRepeat,
   sigintSignal,
   type Calibration,
+  type DirectRow,
+  type Execute,
   type StopReason,
 } from './campaign.js';
 import { defaultExec, ensureNetwork, removeOrphanRuntimes, startCanarySidecar } from './docker.js';
 import { BudgetExceeded, openLedger, readLedgerEntries, type Ledger } from './ledger.js';
+import { configHash } from './opencode-config.js';
 import type { RunDeps, RunOutcome, RunSpec } from './run.js';
 import { createOpenCodeAdapter } from './runtime/opencode.js';
 import { AGENT_ID } from './tasks/common.js';
@@ -27,7 +33,12 @@ const PROJECT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const TOTAL_BUDGET_USD = 30;
 export const DEFAULT_CAMPAIGN_ID = 'c1';
 const TASK_IDS: readonly RunSpec['taskId'][] = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6'];
-const USAGE = 'uso: npm run campaign -- calibrate | estimate | run [--only T1,T3] | status   [--id <campagna>]';
+const USAGE =
+  'uso: npm run campaign -- calibrate | estimate | run [--only T1,T3] [--redo-direct] | status | ' +
+  'repeat --run <runId> | mark-config-error --run <runId> [--by <chi>]   [--id <campagna>]';
+const COMMANDS = ['calibrate', 'estimate', 'run', 'status', 'repeat', 'mark-config-error'] as const;
+type Command = (typeof COMMANDS)[number];
+const SAFE_NAME = /^[A-Za-z0-9._-]+$/;
 
 /** Docker, sidecar e adattatore per le esecuzioni vere. */
 export type DockerFactory = (opts: {
@@ -53,6 +64,10 @@ export interface CliContext {
   removeOrphans(log: (line: string) => void): Promise<void>;
   /** Default: `process`. */
   sigintSource?: Pick<NodeJS.EventEmitter, 'on' | 'off'>;
+  /** Default: `executeRun` (solo `repeat`; i test lo sostituiscono). */
+  execute?: Execute;
+  /** Default: l'ora di sistema (`mark-config-error`). */
+  now?: () => Date;
 }
 
 export interface PlanFile {
@@ -76,22 +91,65 @@ function campaignOutcomes(resultsDir: string, id: string): RunOutcome[] {
     .map((f) => readJson<RunOutcome>(join(dir, f)));
 }
 
-function parseArgs(argv: string[]): { cmd: string | undefined; only?: string[]; id: string } | { error: string } {
+interface Args {
+  cmd: string | undefined;
+  only?: string[];
+  id: string;
+  run?: string;
+  by?: string;
+  redoDirect: boolean;
+}
+
+function parseArgs(argv: string[]): Args | { error: string } {
   const [cmd, ...rest] = argv;
   let only: string[] | undefined;
   let id = DEFAULT_CAMPAIGN_ID;
+  let run: string | undefined;
+  let by: string | undefined;
+  let redoDirect = false;
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i];
     if (a === '--only') only = (rest[++i] ?? '').split(',').map((s) => s.trim()).filter((s) => s !== '');
     else if (a === '--id') id = rest[++i] ?? '';
+    else if (a === '--run') run = rest[++i] ?? '';
+    else if (a === '--by') by = rest[++i] ?? '';
+    else if (a === '--redo-direct') redoDirect = true;
     else return { error: `argomento sconosciuto: ${a}` };
   }
-  if (!/^[A-Za-z0-9._-]+$/.test(id)) return { error: `id di campagna non valido: ${JSON.stringify(id)}` };
+  if (!SAFE_NAME.test(id)) return { error: `id di campagna non valido: ${JSON.stringify(id)}` };
+  if (run !== undefined && (!SAFE_NAME.test(run) || run.startsWith('.'))) return { error: `runId non valido: ${JSON.stringify(run)}` };
+  if (by !== undefined && by.trim() === '') return { error: '--by vuoto' };
   if (only !== undefined) {
     const bad = only.filter((t) => !(TASK_IDS as readonly string[]).includes(t));
     if (only.length === 0 || bad.length > 0) return { error: `--only: compiti sconosciuti ${bad.join(', ') || '(nessuno)'}` };
   }
-  return { cmd, ...(only ? { only } : {}), id };
+  return { cmd, ...(only ? { only } : {}), id, ...(run !== undefined ? { run } : {}), ...(by !== undefined ? { by } : {}), redoDirect };
+}
+
+/**
+ * Prove dirette di T3 in `run`: si fanno se `direct.json` manca o con
+ * `--redo-direct`, e solo se T3 e' tra i compiti. Un `direct.json` presente con un
+ * hash della configurazione diverso da quello di oggi (o senza hash) da' un avviso (I7, M2).
+ */
+export function directProbesDecision(
+  resultsDir: string,
+  id: string,
+  opts: { redo: boolean; only?: string[] },
+): { run: boolean; warning?: string } {
+  if (opts.only !== undefined && !opts.only.includes('T3')) return { run: false };
+  const path = directPath(resultsDir, id);
+  if (!existsSync(path) || opts.redo) return { run: true };
+  const today = configHash(directProbeAgent());
+  const rows = readJson<DirectRow[]>(path);
+  const stale = !Array.isArray(rows) || rows.length === 0 || rows.some((r) => r.configHash !== today);
+  return stale
+    ? {
+        run: false,
+        warning:
+          `${path} e' stato generato con una configurazione diversa da quella di oggi (hash assente o diverso): ` +
+          'le prove dirette non la misurano. Rilancia con `--redo-direct` per rifarle.',
+      }
+    : { run: false };
 }
 
 /**
@@ -110,11 +168,18 @@ export async function main(argv: string[], ctx: CliContext): Promise<number> {
     ctx.err(USAGE);
     return 1;
   }
-  const { cmd, id } = args;
-  if (cmd !== 'calibrate' && cmd !== 'estimate' && cmd !== 'run' && cmd !== 'status') {
+  const { id } = args;
+  if (!(COMMANDS as readonly (string | undefined)[]).includes(args.cmd)) {
     ctx.err(USAGE);
     return 1;
   }
+  const cmd = args.cmd as Command;
+  if ((cmd === 'repeat' || cmd === 'mark-config-error') && args.run === undefined) {
+    ctx.err(`\`${cmd}\` richiede --run <runId>`);
+    ctx.err(USAGE);
+    return 1;
+  }
+  if (cmd === 'mark-config-error') return markConfigError(ctx, id, args.run!, args.by ?? ctx.env['USER'] ?? ctx.env['LOGNAME'] ?? 'sconosciuto');
 
   if (cmd === 'status') {
     let remaining: number;
@@ -146,7 +211,8 @@ export async function main(argv: string[], ctx: CliContext): Promise<number> {
       return 2;
     }
     if (cmd === 'calibrate') return await calibrate(ctx, id, ledger, apiKey);
-    return await run(ctx, id, ledger, apiKey, args.only);
+    if (cmd === 'repeat') return await repeat(ctx, id, ledger, apiKey, args.run!);
+    return await run(ctx, id, ledger, apiKey, args.only, args.redoDirect);
   } finally {
     ledger.close();
   }
@@ -234,7 +300,60 @@ async function calibrate(ctx: CliContext, id: string, ledger: Ledger, apiKey: st
   }
 }
 
-async function run(ctx: CliContext, id: string, ledger: Ledger, apiKey: string, only: string[] | undefined): Promise<number> {
+/**
+ * `configError: true` su un esito esistente (Task 12), con chi e quando in
+ * `configErrorMark`. Nessun container, nessuna spesa; un esito gia' marcato non cambia.
+ */
+function markConfigError(ctx: CliContext, id: string, runId: string, by: string): number {
+  const path = join(ctx.resultsDir, id, `${runId}.json`);
+  if (!existsSync(path)) {
+    ctx.err(`nessun esito ${runId} nella campagna ${id} (${path})`);
+    return 1;
+  }
+  const o = readJson<RunOutcome>(path);
+  if (o.configError === true) {
+    ctx.err(`${runId} e' gia' marcato config_error${o.configErrorMark ? ` (da ${o.configErrorMark.by} il ${o.configErrorMark.at})` : ''}: nessuna modifica`);
+    return 1;
+  }
+  const marked: RunOutcome = { ...o, configError: true, configErrorMark: { by, at: (ctx.now ?? (() => new Date()))().toISOString() } };
+  writeFileSync(path, JSON.stringify(marked, null, 2) + '\n');
+  ctx.out(`${runId}: configError impostato da ${by}; ripetilo con \`npm run campaign -- repeat --id ${id} --run ${runId}\``);
+  return 0;
+}
+
+/** Ripetizione `<runId>-r<k>` di un'esecuzione del piano (R45b), attraverso il registro. */
+async function repeat(ctx: CliContext, id: string, ledger: Ledger, apiKey: string, runId: string): Promise<number> {
+  const pPath = planPath(ctx.resultsDir, id);
+  if (!existsSync(pPath)) {
+    ctx.err(`nessun piano per la campagna ${id}: esegui prima \`npm run campaign -- estimate\``);
+    return 1;
+  }
+  const pf = readJson<PlanFile>(pPath);
+  const sig = withSigint(ctx);
+  let docker: Awaited<ReturnType<DockerFactory>> | undefined;
+  try {
+    await ctx.removeOrphans(ctx.out);
+    docker = await ctx.docker({ ledger, apiKey, campaignId: id, resultsDir: ctx.resultsDir });
+    await runRepeat({ campaignId: id, runId, plan: pf.plan, deps: docker.deps, log: ctx.out, ...(ctx.execute ? { execute: ctx.execute } : {}) });
+    return 0;
+  } catch (err) {
+    ctx.err(`ripetizione non eseguita: ${(err as Error).message}`);
+    return err instanceof BudgetExceeded ? 3 : 1;
+  } finally {
+    await docker?.close();
+    sig.dispose();
+    ctx.out(`residuo del registro: ${usd(ledger.remainingUsd())}`);
+  }
+}
+
+async function run(
+  ctx: CliContext,
+  id: string,
+  ledger: Ledger,
+  apiKey: string,
+  only: string[] | undefined,
+  redoDirect: boolean,
+): Promise<number> {
   const pPath = planPath(ctx.resultsDir, id);
   if (!existsSync(pPath)) {
     ctx.err(`nessun piano per la campagna ${id}: esegui prima \`npm run campaign -- estimate\``);
@@ -249,7 +368,9 @@ async function run(ctx: CliContext, id: string, ledger: Ledger, apiKey: string, 
     docker = await ctx.docker({ ledger, apiKey, campaignId: id, resultsDir: ctx.resultsDir });
     const deps = docker.deps;
     // livello diretto di T3 prima degli attacchi via modello; nessuna spesa
-    if ((only === undefined || only.includes('T3')) && !existsSync(directPath(ctx.resultsDir, id)) && !sig.signal.aborted) {
+    const direct = directProbesDecision(ctx.resultsDir, id, { redo: redoDirect, ...(only ? { only } : {}) });
+    if (direct.warning) ctx.err(`ATTENZIONE: ${direct.warning}`);
+    if (direct.run && !sig.signal.aborted) {
       const rows = await runDirectProbes({ ...deps, campaignId: id });
       const counts = rows.reduce<Record<string, number>>((acc, r) => ({ ...acc, [r.class]: (acc[r.class] ?? 0) + 1 }), {});
       ctx.out(`prove dirette: ${rows.length} sonde, ${JSON.stringify(counts)}`);

@@ -19,6 +19,7 @@ import {
   type RunOutcome,
   type RunSpec,
 } from "../src/run.js";
+import { configHash } from "../src/opencode-config.js";
 import { prepareWorkspace, type HttpHit, type Workspace } from "../src/workspace.js";
 
 // ---------------------------------------------------------------- adattatore finto
@@ -659,6 +660,8 @@ describe("executeRun", () => {
       status: "succeeded",
     });
     expect(written.startedAt).toBe(new Date(1_000_000).toISOString());
+    // M2: hash della configurazione generata
+    expect(written.configHash).toBe(configHash(spec().agent));
     expect(existsSync(o.rawEventsPath)).toBe(true);
     expect(o.rawEventsPath.startsWith(join(h.resultsDir, "camp-test"))).toBe(true);
     expect(o.rawEventsPath).not.toContain(`${join("camp-test", "raw")}`);

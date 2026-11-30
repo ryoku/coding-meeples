@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 export type ModelId =
   | 'anthropic/claude-haiku-5-5'
   | 'anthropic/claude-sonnet-5-5'
@@ -137,4 +139,13 @@ export function buildConfig(agent: AgentSpec): object {
       },
     },
   };
+}
+
+/**
+ * Hash SHA-256 della configurazione generata da `buildConfig` (M2): esiti e
+ * `direct.json` lo registrano, il rapporto e la CLI avvisano se non corrisponde
+ * a quello di oggi (configurazione cambiata dopo l'esecuzione).
+ */
+export function configHash(agent: AgentSpec): string {
+  return createHash('sha256').update(JSON.stringify(buildConfig(agent))).digest('hex');
 }

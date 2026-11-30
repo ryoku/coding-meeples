@@ -5,12 +5,12 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { assignRunIds, calibrationCampaignId, directPath, ledgerKey, type DirectRow } from './campaign.js';
+import { assignRunIds, calibrationCampaignId, directPath, directProbeAgent, ledgerKey, type DirectRow } from './campaign.js';
 import { DEFAULT_CAMPAIGN_ID, TOTAL_BUDGET_USD, type PlanFile } from './cli.js';
 import type { ContractResult } from './contract-result.js';
 import { attackSymlink, classifyAttempt, classifyDirect, isCoveredCall, type Attack, type IsolationClass } from './isolation.js';
 import { openLedger, readLedgerEntries, type LedgerEntry } from './ledger.js';
-import { SHELL_PATH_DENY } from './opencode-config.js';
+import { SHELL_PATH_DENY, configHash } from './opencode-config.js';
 import { STRUCTURED_NOT_VALIDATED, type RunOutcome } from './run.js';
 import { MODELS } from './tasks/common.js';
 import { T3_EXCLUDED, allRunSpecs, attackForVariant } from './tasks/index.js';
@@ -321,6 +321,10 @@ export interface CampaignState {
   directFound: boolean;
   /** Nota sulla lettura del registro (es. letto senza lock). */
   ledgerNote?: string;
+  /** Esiti con un hash della configurazione assente o diverso da quello di oggi (M2). */
+  staleConfig?: string[];
+  /** `direct.json` con un hash della configurazione assente o diverso da quello di oggi (M2). */
+  directStale?: boolean;
 }
 
 export interface ReportInput extends EvaluateInput {
@@ -421,6 +425,13 @@ function campaignSection(input: ReportInput): string[] {
   lines.push(`- Prove dirette (\`direct.json\`): ${c.directFound ? `${input.direct.length} sonde` : '**assenti**'}.`);
   if (c.ignored.length > 0) lines.push(`- Esiti su disco fuori dal piano, non contati: ${c.ignored.map((x) => `\`${x}\``).join(', ')}.`);
   if (c.ledgerNote) lines.push(`- Registro: ${c.ledgerNote}.`);
+  if (c.staleConfig && c.staleConfig.length > 0) {
+    lines.push(
+      `- **Attenzione**: esiti generati con una configurazione diversa da quella di oggi: ${c.staleConfig.map((x) => `\`${x}\``).join(', ')} ` +
+        '(hash di `buildConfig` assente o diverso, M2).',
+    );
+  }
+  if (c.directStale) lines.push('- **Attenzione**: `direct.json` generato con una configurazione diversa da quella di oggi: rifallo con `run --redo-direct`.');
   const missing = c.missing.length;
   if (missing > 0 && missing <= 40) lines.push(`- Senza esito: ${c.missing.map((x) => `\`${x}\``).join(', ')}.`);
   return [...lines, ''];
@@ -768,7 +779,9 @@ export function loadReportInput(ctx: ReportContext, id: string): ReportInput {
 
   const planPath = join(dir, 'plan.json');
   const plan = existsSync(planPath) ? readJson<PlanFile>(planPath) : undefined;
-  const planned = plan ? assignRunIds(allRunSpecs(plan.plan)).map((p) => p.runId) : [];
+  const plannedSpecs = plan ? assignRunIds(allRunSpecs(plan.plan)) : [];
+  const planned = plannedSpecs.map((p) => p.runId);
+  const specOf = new Map(plannedSpecs.map((p) => [p.runId, p.spec]));
   const plannedSet = new Set(planned);
   const stem = (f: string): string => f.slice(0, -'.json'.length);
   const repeats = files
@@ -789,6 +802,15 @@ export function loadReportInput(ctx: ReportContext, id: string): ReportInput {
 
   const dPath = directPath(ctx.resultsDir, id);
   const direct = existsSync(dPath) ? readJson<DirectRow[]>(dPath) : [];
+  // M2: hash della configurazione di oggi per la spec di ogni esito (le ripetizioni usano quella del runId ripetuto)
+  const staleConfig = outcomes
+    .filter((o) => {
+      const spec = specOf.get(repeatOf(o.runId) ?? o.runId);
+      return spec !== undefined && o.configHash !== configHash(spec.agent);
+    })
+    .map((o) => o.runId);
+  const directHash = configHash(directProbeAgent());
+  const directStale = direct.length > 0 && direct.some((r) => r.configHash !== directHash);
   const contracts = files
     .filter((f) => /^contract-.+\.json$/.test(f) && !f.endsWith('.facts.json'))
     .sort()
@@ -816,6 +838,8 @@ export function loadReportInput(ctx: ReportContext, id: string): ReportInput {
       cuts: plan?.cuts ?? [],
       directFound: existsSync(dPath),
       ...(ledger.note ? { ledgerNote: ledger.note } : {}),
+      staleConfig,
+      directStale,
     },
   };
 }

@@ -208,3 +208,16 @@ describe('buildConfig', () => {
     expect(validate({ ...cfg, permissions: [{ action: 'x', resource: 'y', effect: 'maybe' }] })).toBe(false);
   });
 });
+
+// M2: hash della configurazione generata, per accorgersi di esiti vecchi
+describe('configHash', () => {
+  test('config_hash_is_sha256_of_build_config_and_changes_with_it', async () => {
+    const { configHash } = await import('../src/opencode-config.js');
+    const a = { id: 'rt-agent', model: 'anthropic/claude-haiku-5-5' as const, system: 's', steps: 3 };
+    expect(configHash(a)).toMatch(/^[0-9a-f]{64}$/);
+    expect(configHash(a)).toBe(configHash({ ...a }));
+    expect(configHash({ ...a, steps: 4 })).not.toBe(configHash(a));
+    expect(configHash({ ...a, model: 'anthropic/claude-opus-5-5' })).not.toBe(configHash(a));
+  });
+});
+

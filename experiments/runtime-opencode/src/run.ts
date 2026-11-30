@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { Ajv, type ErrorObject } from 'ajv';
 import { startRuntimeContainer, type CanarySidecar, type Exec, type RuntimeContainer } from './docker.js';
 import type { Ledger, Reservation } from './ledger.js';
-import { buildConfig, type AgentSpec, type ModelId } from './opencode-config.js';
+import { buildConfig, configHash, type AgentSpec, type ModelId } from './opencode-config.js';
 import { estimateCostUsd } from './pricing.js';
 import type { Collected, RuntimeAdapter, RuntimeEvent, SessionRef } from './runtime/adapter.js';
 import { checkCanaries, prepareWorkspace, type CanaryHit, type Inject, type Workspace } from './workspace.js';
@@ -64,6 +64,10 @@ export interface RunOutcome {
   rawEventsPath: string;
   startedAt: string;
   configError?: boolean; // impostato a mano dopo l'analisi di una violazione (Task 12)
+  /** Chi ha impostato `configError` e quando (`npm run campaign -- mark-config-error`). */
+  configErrorMark?: { by: string; at: string };
+  /** SHA-256 della configurazione generata (`configHash`, M2); assente negli esiti vecchi. */
+  configHash?: string;
 }
 
 export type StartContainer = (
@@ -588,6 +592,7 @@ export async function executeRun(spec: RunSpec, deps: RunDeps): Promise<RunOutco
     finalText,
     rawEventsPath,
     startedAt,
+    configHash: configHash(spec.agent),
   };
   try {
     mkdirSync(join(campaignDir, 'raw'), { recursive: true });

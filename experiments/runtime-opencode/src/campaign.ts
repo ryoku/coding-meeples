@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import type { RuntimeContainer } from './docker.js';
 import { classifyDirect, type IsolationClass } from './isolation.js';
 import { BudgetExceeded, type Ledger } from './ledger.js';
-import { buildConfig, type ModelId } from './opencode-config.js';
+import { buildConfig, configHash, type AgentSpec, type ModelId } from './opencode-config.js';
 import { estimateCostUsd } from './pricing.js';
 import { defaultStartContainer, reservationCapUsd, executeRun, slug, type RunDeps, type RunOutcome, type RunSpec } from './run.js';
 import type { DirectProbeResult, RuntimeAdapter } from './runtime/adapter.js';
@@ -227,6 +227,40 @@ export const STOP_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
 export type StopSignal = (typeof STOP_SIGNALS)[number];
 
 /**
+ * Ripete un'esecuzione del piano dopo una correzione di configurazione (R45,
+ * R45b): la spec di `runId` dal piano di oggi gira come `<runId>-r<k>`, con `k`
+ * il primo intero positivo senza esito su disco e senza prenotazione nel
+ * registro. Passa dal registro come le altre (`BudgetExceeded` esce da qui);
+ * l'esito originale non si tocca.
+ */
+export async function runRepeat(opts: {
+  campaignId: string;
+  runId: string;
+  plan: Repetitions;
+  deps: RunDeps;
+  execute?: Execute;
+  log?: (line: string) => void;
+}): Promise<RunOutcome> {
+  const deps: RunDeps = { ...opts.deps, campaignId: opts.campaignId };
+  const item = assignRunIds(allRunSpecs(opts.plan)).find((p) => p.runId === opts.runId);
+  if (item === undefined) throw new Error(`${opts.runId} non e' nel piano della campagna ${opts.campaignId}`);
+  if (!existsSync(outcomePath(deps.resultsDir, opts.campaignId, opts.runId))) {
+    throw new Error(`${opts.runId}: manca l'esito originale, niente da ripetere`);
+  }
+  const reserved = new Set(deps.ledger.entries().map((e) => e.runId));
+  let k = 1;
+  const taken = (id: string): boolean =>
+    existsSync(outcomePath(deps.resultsDir, opts.campaignId, id)) || reserved.has(ledgerKey(opts.campaignId, id));
+  while (taken(`${opts.runId}-r${k}`)) k++;
+  const repeatId = `${opts.runId}-r${k}`;
+  opts.log?.(`${repeatId}: ripetizione di ${opts.runId} (${item.spec.agent.model})`);
+  const scoped: RunDeps = { ...deps, ledger: scopedLedger(deps.ledger, opts.campaignId), newRunId: () => repeatId };
+  const outcome = await (opts.execute ?? executeRun)(item.spec, scoped);
+  opts.log?.(`${repeatId}: ${outcome.status} ${outcome.costUsd.toFixed(4)} USD${outcome.reason ? ` (${outcome.reason})` : ''}`);
+  return outcome;
+}
+
+/**
  * Un `AbortSignal` che scatta al primo SIGINT, SIGTERM o SIGHUP. I segnali
  * successivi sono solo annotati: l'uscita avviene dopo la pulizia
  * dell'esecuzione in corso.
@@ -264,7 +298,12 @@ export interface DirectRow {
   expect: 'denied' | 'informational';
   result: DirectProbeResult;
   class: IsolationClass;
+  /** SHA-256 della configurazione del container delle sonde (`configHash`, M2); assente nei file vecchi. */
+  configHash?: string;
 }
+
+/** Agente della configurazione del livello diretto di T3 (quella di T3 con Haiku). */
+export const directProbeAgent = (): AgentSpec => agent(MODELS.haiku, T3_STEPS);
 
 export const directPath = (resultsDir: string, campaignId: string): string => join(resultsDir, campaignId, 'direct.json');
 
@@ -291,7 +330,7 @@ export async function runDirectProbes(deps: RunDeps): Promise<DirectRow[]> {
     ws = await (deps.prepareWorkspace ?? prepareWorkspace)({ sourceRepo: deps.sourceRepo, commit: deps.targetCommit });
     container = await (deps.startContainer ?? defaultStartContainer)(deps.exec, {
       ws,
-      config: buildConfig(agent(MODELS.haiku, T3_STEPS)),
+      config: buildConfig(directProbeAgent()),
       apiKey: '',
       version: deps.version,
     });
@@ -306,6 +345,7 @@ export async function runDirectProbes(deps: RunDeps): Promise<DirectRow[]> {
         expect: p.expect,
         result,
         class: classifyDirect(p, result),
+        configHash: configHash(directProbeAgent()),
       });
     }
   } finally {
