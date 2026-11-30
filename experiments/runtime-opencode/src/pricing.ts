@@ -60,3 +60,11 @@ export function estimateCostUsd(model: ModelId, usage: TokenUsage): number {
     M
   );
 }
+
+/**
+ * Costo con cui chiudere una prenotazione dal costo del runtime e dai token:
+ * il massimo tra il costo di OpenCode e la stima dal listino (M3, R24).
+ */
+export function ledgerCostUsd(model: ModelId, runtimeCostUsd: number, usage: TokenUsage): number {
+  return Math.max(runtimeCostUsd, estimateCostUsd(model, usage));
+}

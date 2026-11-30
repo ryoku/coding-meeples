@@ -25,6 +25,7 @@ import { realDocker, TOTAL_BUDGET_USD } from "../src/cli.js";
 import { defaultExec, ensureNetwork, runtimeImage, startRuntimeContainer, type RuntimeContainer } from "../src/docker.js";
 import { isCoveredCall, lastMatchingRule, permissionRequests, wildcardMatch } from "../src/isolation.js";
 import { openLedger } from "../src/ledger.js";
+import { ledgerCostUsd } from "../src/pricing.js";
 import {
   BASE_PERMISSIONS,
   buildConfig,
@@ -790,7 +791,8 @@ if (withModelTest) describe.skipIf(reason !== null)("API di OpenCode (contratto,
           AbortSignal.timeout(180_000),
         );
         const c = await a.collect(s);
-        cost = c.finalCostUsd;
+        // M3: mai sotto la stima dal listino (il listino di OpenCode potrebbe sottostimare)
+        cost = ledgerCostUsd(MODELS.haiku, c.finalCostUsd, { inputTokens: c.inputTokens, outputTokens: c.outputTokens });
         facts["haiku"] = { events, finalText: c.finalText, finalCostUsd: c.finalCostUsd, inputTokens: c.inputTokens, outputTokens: c.outputTokens };
         expect(events.at(-1)).toEqual({ kind: "done", status: "succeeded" });
         expect(c.finalText.trim()).not.toBe("");

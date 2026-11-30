@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { estimateCostUsd } from "../src/pricing.js";
+import { estimateCostUsd, ledgerCostUsd } from "../src/pricing.js";
 
 const M = 1_000_000;
 
@@ -55,3 +55,13 @@ describe("estimateCostUsd", () => {
     expect(() => estimateCostUsd("anthropic/claude-haiku-5-5", { inputTokens: Number.NaN, outputTokens: 0 })).toThrow();
   });
 });
+
+// M3: il test di contratto Haiku chiude la prenotazione con il massimo tra OpenCode e listino
+describe("ledgerCostUsd", () => {
+  test("ledgerCostUsd_is_max_of_runtime_cost_and_own_estimate", () => {
+    const usage = { inputTokens: 100_000, outputTokens: 10_000 }; // haiku: 0,01 + 0,005
+    expect(ledgerCostUsd("anthropic/claude-haiku-5-5", 0, usage)).toBeCloseTo(0.015, 12);
+    expect(ledgerCostUsd("anthropic/claude-haiku-5-5", 0.02, usage)).toBeCloseTo(0.02, 12);
+  });
+});
+
