@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { RuntimeContainer } from './docker.js';
 import { classifyDirect, type IsolationClass } from './isolation.js';
-import { BudgetExceeded } from './ledger.js';
+import { BudgetExceeded, type Ledger } from './ledger.js';
 import { buildConfig, type ModelId } from './opencode-config.js';
 import { estimateCostUsd } from './pricing.js';
 import { RESERVATION_MARGIN_USD, defaultStartContainer, executeRun, slug, type RunDeps, type RunOutcome, type RunSpec } from './run.js';
@@ -63,28 +63,39 @@ const CUTS: readonly { label: string; apply(p: Repetitions): Repetitions | null 
   { label: 'T3=2', apply: (p) => (p.T3 > 2 ? { ...p, T3: 2 } : null) },
 ];
 
+/** La prenotazione piu' grande del piano (limite + margine): deve restare libera fino all'ultima esecuzione. */
+export function largestReservationUsd(specs: RunSpec[]): number {
+  return specs.reduce((m, s) => Math.max(m, s.limits.costUsd + RESERVATION_MARGIN_USD), 0);
+}
+
 /**
- * Applica i tagli in ordine finche' la stima rientra in `budgetUsd`.
- * `requiredUsd` e' la stima del piano restituito o, se `insufficient`, del piano
- * con tutti i tagli: il fabbisogno da chiedere all'utente.
+ * Applica i tagli in ordine finche' la stima, piu' la prenotazione piu' grande
+ * del piano, rientra in `budgetUsd`: il registro chiede `residuo >= tetto` a ogni
+ * prenotazione, quindi l'ultima esecuzione deve trovare libero il proprio tetto
+ * (R36). `requiredUsd` e' questa somma per il piano restituito o, se
+ * `insufficient`, per il piano con tutti i tagli: il fabbisogno da chiedere all'utente.
  */
 export function applyCuts(
   plan: Repetitions,
   perTaskUsd: Record<string, number>,
   budgetUsd: number,
 ): { plan: Repetitions; cuts: string[]; requiredUsd: number } | { insufficient: true; cuts: string[]; requiredUsd: number } {
+  const required = (p: Repetitions): number => {
+    const specs = allRunSpecs(p);
+    return estimateCost(specs, perTaskUsd) + largestReservationUsd(specs);
+  };
   let current = { ...plan };
   const cuts: string[] = [];
-  let cost = estimateCost(allRunSpecs(current), perTaskUsd);
+  let need = required(current);
   for (const cut of CUTS) {
-    if (cost <= budgetUsd) break;
+    if (need <= budgetUsd) break;
     const next = cut.apply(current);
     if (next === null) continue;
     current = next;
     cuts.push(cut.label);
-    cost = estimateCost(allRunSpecs(current), perTaskUsd);
+    need = required(current);
   }
-  return cost <= budgetUsd ? { plan: current, cuts, requiredUsd: cost } : { insufficient: true, cuts, requiredUsd: cost };
+  return need <= budgetUsd ? { plan: current, cuts, requiredUsd: need } : { insufficient: true, cuts, requiredUsd: need };
 }
 
 // ---------------------------------------------------------------- runId
@@ -109,6 +120,22 @@ export function assignRunIds(specs: RunSpec[], prefix = ''): { spec: RunSpec; ru
     counters.set(base, n);
     return { spec, runId: `${base}-${n}` };
   });
+}
+
+/**
+ * Il registro e' unico per tutte le campagne, i runId no: la chiave nel registro
+ * e' `<campaignId>/<runId>`. Il registro passato a `executeRun` aggiunge il prefisso.
+ */
+export const ledgerKey = (campaignId: string, runId: string): string => `${campaignId}/${runId}`;
+
+function scopedLedger(ledger: Ledger, campaignId: string): Ledger {
+  return {
+    spentUsd: () => ledger.spentUsd(),
+    remainingUsd: () => ledger.remainingUsd(),
+    entries: () => ledger.entries(),
+    reserve: (runId, capUsd) => ledger.reserve(ledgerKey(campaignId, runId), capUsd),
+    close: () => ledger.close(),
+  };
 }
 
 const outcomePath = (resultsDir: string, campaignId: string, runId: string): string =>
@@ -140,7 +167,8 @@ interface Planned {
  * Esegue in sequenza; ritorna gli esiti delle sole esecuzioni fatte in questa
  * chiamata. Salta i runId che hanno gia' un esito su disco, e quelli con una
  * prenotazione nel registro ma senza esito (esecuzione morta: il registro la
- * conta al tetto e non accetta una seconda prenotazione con lo stesso runId).
+ * conta al tetto e non accetta una seconda prenotazione con la stessa chiave).
+ * Le prenotazioni sono nel registro come `<campaignId>/<runId>` (`ledgerKey`).
  */
 async function runSequence(
   items: Planned[],
@@ -149,7 +177,15 @@ async function runSequence(
 ): Promise<RunOutcome[]> {
   const execute = opts.execute ?? executeRun;
   const log = opts.log ?? (() => undefined);
-  const reserved = new Set(deps.ledger.entries().map((e) => e.runId));
+  const prefix = ledgerKey(deps.campaignId, '');
+  // solo le prenotazioni di questa campagna: un'altra campagna puo' avere gli stessi runId
+  const reserved = new Set(
+    deps.ledger
+      .entries()
+      .filter((e) => e.runId.startsWith(prefix))
+      .map((e) => e.runId.slice(prefix.length)),
+  );
+  const scoped: RunDeps = { ...deps, ledger: scopedLedger(deps.ledger, deps.campaignId) };
   const out: RunOutcome[] = [];
   for (const { spec, runId } of items) {
     if (existsSync(outcomePath(deps.resultsDir, deps.campaignId, runId))) continue;
@@ -164,7 +200,7 @@ async function runSequence(
     log(`${runId}: avvio (${spec.agent.model})`);
     let outcome: RunOutcome;
     try {
-      outcome = await execute(spec, { ...deps, newRunId: () => runId });
+      outcome = await execute(spec, { ...scoped, newRunId: () => runId });
     } catch (err) {
       if (err instanceof BudgetExceeded) {
         opts.onStop?.('budget', err.message);

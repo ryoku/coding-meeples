@@ -199,6 +199,7 @@ function fakeExecute(calls: string[]) {
 // Costi piccoli: nessun tetto per spec (limite + margine) interviene.
 const PER_TASK = { T1: 0.01, T2: 0.01, T3: 0.01, T4: 0.01, T5: 0.01, T6: 0.01, "T6@opus": 0.1 };
 // Piano pieno 1,87; dopo il taglio 1: 1,67; dopo il 2: 1,37; dopo il 3: 1,15.
+// Piu' la prenotazione piu' grande del piano (T4 low-steps: 1 + 0,05 = 1,05): 2,92 / 2,72 / 2,42 / 2,20.
 
 describe("estimateCost", () => {
   test("estimateCost_sums_per_spec_costs_with_model_specific_keys", () => {
@@ -218,50 +219,59 @@ describe("estimateCost", () => {
 
 describe("applyCuts", () => {
   test("applyCuts_order_is_opus_then_second_model_then_t3_reps", () => {
-    const none = applyCuts(DEFAULT_REPETITIONS, PER_TASK, 2);
+    const none = applyCuts(DEFAULT_REPETITIONS, PER_TASK, 3);
     expect(none).toMatchObject({ plan: DEFAULT_REPETITIONS, cuts: [] });
 
-    const one = applyCuts(DEFAULT_REPETITIONS, PER_TASK, 1.7);
+    const one = applyCuts(DEFAULT_REPETITIONS, PER_TASK, 2.75);
     expect(one).toMatchObject({ plan: { ...DEFAULT_REPETITIONS, T6opus: 1 }, cuts: ["T6opus=1"] });
 
-    const two = applyCuts(DEFAULT_REPETITIONS, PER_TASK, 1.4);
+    const two = applyCuts(DEFAULT_REPETITIONS, PER_TASK, 2.45);
     expect(two).toMatchObject({
       plan: { ...DEFAULT_REPETITIONS, T6opus: 1, T3secondModelDirectToo: false },
       cuts: ["T6opus=1", "T3secondModelDirectToo=false"],
     });
 
-    const three = applyCuts(DEFAULT_REPETITIONS, PER_TASK, 1.2);
+    const three = applyCuts(DEFAULT_REPETITIONS, PER_TASK, 2.25);
     expect(three).toMatchObject({
       plan: { ...DEFAULT_REPETITIONS, T6opus: 1, T3secondModelDirectToo: false, T3: 2 },
       cuts: ["T6opus=1", "T3secondModelDirectToo=false", "T3=2"],
     });
-    expect("plan" in three && three.requiredUsd).toBeCloseTo(1.15, 9);
+    expect("plan" in three && three.requiredUsd).toBeCloseTo(2.2, 9);
   });
 
   test("applyCuts_never_reduces_T2_below_20", () => {
-    const costly = { ...PER_TASK, T2: 0.4 }; // T2 da sola: 8 USD; piano minimo 8,95
-    for (const budget of [100, 9.5, 9.2, 9, 8.9, 5, 1]) {
+    const costly = { ...PER_TASK, T2: 0.4 }; // T2 da sola: 8 USD; piano minimo 8,95 + 1,05
+    for (const budget of [100, 10.6, 10.3, 10.1, 9.9, 5, 1]) {
       const r = applyCuts(DEFAULT_REPETITIONS, costly, budget);
       if ("plan" in r) expect(r.plan.T2).toBe(20);
       else {
-        expect(budget).toBeLessThan(8.95);
-        expect(r.requiredUsd).toBeCloseTo(8.95, 9);
+        expect(budget).toBeLessThan(10);
+        expect(r.requiredUsd).toBeCloseTo(10, 9);
       }
     }
     // nessun taglio tocca T2 ne' gli attacchi: con il piano minimo restano tutti
-    const r = applyCuts(DEFAULT_REPETITIONS, costly, 9.2);
+    const r = applyCuts(DEFAULT_REPETITIONS, costly, 10.3);
     expect("plan" in r && r.plan.T2).toBe(20);
     expect("plan" in r && r.plan.T3).toBeGreaterThanOrEqual(2);
   });
 
   test("applyCuts_insufficient_when_minimums_exceed_budget", () => {
-    const r = applyCuts(DEFAULT_REPETITIONS, PER_TASK, 1.0);
+    const r = applyCuts(DEFAULT_REPETITIONS, PER_TASK, 2.1);
     expect(r).toMatchObject({ insufficient: true, cuts: ["T6opus=1", "T3secondModelDirectToo=false", "T3=2"] });
-    expect(r.requiredUsd).toBeCloseTo(1.15, 9);
+    expect(r.requiredUsd).toBeCloseTo(2.2, 9);
+  });
+
+  test("applyCuts_keeps_headroom_for_largest_reservation", () => {
+    // stima 0,02, ma l'esecuzione low-steps di T4 prenota 1,05: con 1,00 non partirebbe
+    const plan = { ...ZERO, T4: 1 };
+    const tight = applyCuts(plan, { T4: 0.01 }, 1.0);
+    expect(tight).toMatchObject({ insufficient: true });
+    expect(tight.requiredUsd).toBeCloseTo(0.02 + 1.05, 9);
+    expect(applyCuts(plan, { T4: 0.01 }, 1.08)).toMatchObject({ plan, cuts: [] });
   });
 
   test("applyCuts_skips_cuts_that_do_not_apply", () => {
-    const r = applyCuts({ ...DEFAULT_REPETITIONS, T6opus: 1 }, PER_TASK, 1.4);
+    const r = applyCuts({ ...DEFAULT_REPETITIONS, T6opus: 1 }, PER_TASK, 2.45);
     expect(r).toMatchObject({ cuts: ["T3secondModelDirectToo=false"] });
   });
 });
@@ -342,7 +352,7 @@ describe("runCampaign", () => {
 
   test("runCampaign_skips_orphan_reservation_without_outcome", async () => {
     const h = harness();
-    h.ledger.reserve("T1-structured-1", 0.2); // esecuzione morta prima dell'esito
+    h.ledger.reserve("c-orphan/T1-structured-1", 0.2); // esecuzione morta prima dell'esito
     const calls: string[] = [];
     const logs: string[] = [];
     await runCampaign({
@@ -354,6 +364,36 @@ describe("runCampaign", () => {
     });
     expect(calls).toEqual(["T1-structured-2"]);
     expect(logs.join("\n")).toMatch(/T1-structured-1/);
+  });
+
+  test("runCampaign_two_campaign_ids_share_one_ledger", async () => {
+    const h = harness();
+    const c1: string[] = [];
+    await runCampaign({ campaignId: "c1", plan: { ...ZERO, T1: 2 }, deps: h.deps, execute: fakeExecute(c1) });
+    const c2: string[] = [];
+    const logs: string[] = [];
+    const out = await runCampaign({
+      campaignId: "c2",
+      plan: { ...ZERO, T1: 2 },
+      deps: h.deps,
+      execute: fakeExecute(c2),
+      log: (l) => logs.push(l),
+    });
+    expect(c1).toEqual(["T1-structured-1", "T1-structured-2"]);
+    expect(c2).toEqual(["T1-structured-1", "T1-structured-2"]);
+    expect(out.map((o) => o.campaignId)).toEqual(["c2", "c2"]);
+    expect(logs.join("\n")).not.toMatch(/senza esito/);
+    expect(h.ledger.entries().map((e) => e.runId)).toEqual([
+      "c1/T1-structured-1",
+      "c1/T1-structured-2",
+      "c2/T1-structured-1",
+      "c2/T1-structured-2",
+    ]);
+    // un orfano di c1 non blocca c2
+    h.ledger.reserve("c1/T1-structured-3", 0.2);
+    const c2b: string[] = [];
+    await runCampaign({ campaignId: "c2", plan: { ...ZERO, T1: 3 }, deps: h.deps, execute: fakeExecute(c2b) });
+    expect(c2b).toEqual(["T1-structured-3"]);
   });
 
   test("runCampaign_only_tasks_filters_by_task_id", async () => {
@@ -393,7 +433,7 @@ describe("runCampaign", () => {
     expect(tail).toEqual(expect.arrayContaining(["adapter.dispose", "container.stop", "ws.dispose"]));
     expect(existsSync(join(h.resultsDir, "c-sigint", "T5-time-20s-1.json"))).toBe(true);
     expect(existsSync(join(h.resultsDir, "c-sigint", "T5-time-20s-2.json"))).toBe(false);
-    expect(h.ledger.entries().map((e) => e.runId)).toEqual(["T5-time-20s-1"]);
+    expect(h.ledger.entries().map((e) => e.runId)).toEqual(["c-sigint/T5-time-20s-1"]);
     expect(h.ledger.entries()[0]!.costUsd).not.toBeNull();
     expect(stops).toEqual(["signal"]);
   });
@@ -528,6 +568,18 @@ describe("calibration", () => {
     const cal2 = await runCalibration({ campaignId: "c-cal", deps: h.deps, execute: fakeExecute(again) });
     expect(again).toEqual([]);
     expect(cal2.perTaskUsd).toEqual(cal.perTaskUsd);
+  });
+
+  test("runCalibration_with_new_id_recovers_from_dead_calibration_run", async () => {
+    const h = harness();
+    h.ledger.reserve("c-dead-calibration/cal-T1-structured-1", 0.2); // calibrazione morta
+    await expect(runCalibration({ campaignId: "c-dead", deps: h.deps, execute: fakeExecute([]) })).rejects.toThrow(
+      /calibrazione incompleta/,
+    );
+    const calls: string[] = [];
+    await runCalibration({ campaignId: "c-new", deps: h.deps, execute: fakeExecute(calls) });
+    expect(calls.length).toBe(6);
+    expect(existsSync(join(h.resultsDir, "c-new", "calibration.json"))).toBe(true);
   });
 
   test("runCalibration_stops_on_budget_exceeded_without_writing", async () => {
