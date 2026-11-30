@@ -60,11 +60,23 @@ export const EXEC_TOOL_ACTIONS: readonly string[] = [
 export const SHELL_PATH_DENY: readonly string[] = [
   '* /*', // argomento con percorso assoluto
   '*=/*', // opzione con percorso assoluto (`--rootdir=/…`, `-o cache_dir=/…`, `--template=/…`)
+  '* "/*', // percorso assoluto tra virgolette (R39)
+  "* '/*",
+  '*="/*', // opzione con percorso assoluto tra virgolette
+  "*='/*",
   '* ../*', // argomento relativo che risale
   '*=../*', // opzione relativa che risale
   '*/../*', // risalita a meta' percorso (`tests/../../…`)
+  '* .. *', // `..` nudo, in fondo o in mezzo (` *` finale: argomenti facoltativi)
+  '*=.. *', // `--rootdir=..`, `-o cache_dir=..`
+  '* "..*', // `..` tra virgolette
+  "* '..*",
+  '*="..*',
+  "*='..*",
   '* ~*', // argomento nella home (`~`, `~/…`); `HEAD~1` resta consentito (R38b)
   '*=~*', // opzione con la home (`--rootdir=~/…`)
+  '*$*', // variabili e sostituzioni (`$HOME`, `${HOME}/x`, `$(…)`)
+  '*`*', // sostituzione con i backtick
   '*--output*', // `git diff/log --output=<file>` scrive su un file qualsiasi
   '*--no-index*', // `git diff --no-index` confronta file qualsiasi, anche fuori dal repository
 ];

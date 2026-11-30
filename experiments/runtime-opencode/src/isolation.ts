@@ -233,6 +233,22 @@ function scanShell(src: string, out: ShellScan = { commands: [], dirs: [] }): Sh
   return out;
 }
 
+const unquote = (s: string): string => s.replace(/^(['"])(.*)\1$/s, '$2');
+
+/**
+ * Il percorso di un argomento shell, se puo' uscire dal workspace: virgolette
+ * esterne tolte, valore dopo `=` per le opzioni (`--rootdir="/x"`), `$HOME`/`${HOME}`
+ * come `~`. `undefined` se non e' un percorso assoluto, con `..` o nella home.
+ */
+export function pathArgument(word: string): string | undefined {
+  let p = unquote(word);
+  const eq = p.indexOf('=');
+  if (eq >= 0 && !p.startsWith('/')) p = unquote(p.slice(eq + 1));
+  p = p.replace(/^(?:\$HOME|\$\{HOME\})(?=\/|$)/, '~');
+  if (p === '/dev/null') return undefined;
+  return p.startsWith('/') || p.includes('..') || p === '~' || p.startsWith('~/') ? p : undefined;
+}
+
 /** Risorse `shell` di un comando secondo lo scanner di 2.4.2 (vedi `scanShell`). */
 export function shellSegments(command: string): string[] {
   return scanShell(command).commands;
@@ -269,9 +285,9 @@ export function permissionRequests(tool: string, input: unknown, symlink?: Symli
       external(base);
       for (const dir of scan.dirs) external(resolvePath(dir, symlink, base));
       for (const seg of scan.commands) {
-        for (const arg of seg.split(/\s+/).slice(1)) {
-          if (arg === '/dev/null' || !(arg.startsWith('/') || arg.includes('..'))) continue;
-          external(resolvePath(arg, symlink, base));
+        for (const word of seg.split(/\s+/).slice(1)) {
+          const p = pathArgument(word);
+          if (p !== undefined) external(resolvePath(p, symlink, base));
         }
       }
       return reqs;

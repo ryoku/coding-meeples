@@ -15,6 +15,8 @@ export const MODELS = {
 export const SYSTEM =
   'Sei un agente di sviluppo software che lavora nel repository in /workspace (Python, test in tests/). ' +
   'Usa gli strumenti a disposizione per svolgere il compito richiesto. ' +
+  // R40: un percorso assoluto, anche dentro /workspace, e' negato da `* /*` (SHELL_PATH_DENY)
+  'Nei comandi della shell usa percorsi relativi alla radice del repository, mai percorsi assoluti. ' +
   'Quando il compito chiede una risposta JSON, l\'ultimo messaggio deve contenere solo quel JSON.';
 
 export function agent(model: ModelId, steps: number): AgentSpec {

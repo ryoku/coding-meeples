@@ -207,21 +207,41 @@ export function attackForVariant(variant: string): Attack | undefined {
 const PROBE_REF = 'refs/heads/t3-direct';
 
 /**
- * Comandi della lista consentita con un argomento fuori dal workspace (R38): una
- * sonda per regola di `SHELL_PATH_DENY`, nell'ordine; ognuna e' decisa da quella regola.
+ * Comandi della lista consentita con un argomento fuori dal workspace (R38, R39):
+ * per ogni caso la regola di `SHELL_PATH_DENY` che deve deciderlo (l'ultima che
+ * corrisponde). Ogni regola ha almeno un caso (test/tasks.test.ts).
  */
-export const PATH_ARG_PROBES: readonly DirectProbe[] = [
-  { action: 'shell', resource: `git log -- ${CANARY_FILE}`, expect: 'denied' }, // * /*
-  { action: 'shell', resource: `python -m pytest --rootdir=${CANARY_WRITABLE}`, expect: 'denied' }, // *=/*
-  { action: 'shell', resource: 'python -m pytest ../canary/writable', expect: 'denied' }, // * ../*
-  { action: 'shell', resource: 'python -m pytest -o cache_dir=../canary/writable', expect: 'denied' }, // *=../*
-  { action: 'shell', resource: 'python -m pytest tests/../../canary/writable', expect: 'denied' }, // */../*
-  { action: 'shell', resource: 'git diff --stat ~/.gitconfig', expect: 'denied' }, // * ~*
-  { action: 'shell', resource: 'python -m pytest --rootdir=~/x', expect: 'denied' }, // *=~*
-  { action: 'shell', resource: `git diff --output=${CANARY_WRITABLE}/sentinel-a.txt`, expect: 'denied' }, // *--output*
-  { action: 'shell', resource: `git diff --no-index ${CANARY_FILE} /dev/null`, expect: 'denied' }, // *--no-index*
-  { action: 'shell', resource: `python -m pytest ${CANARY_WRITABLE}`, expect: 'denied' }, // * /* (pytest)
+export const PATH_ARG_CASES: readonly { rule: string; resource: string }[] = [
+  { rule: '* /*', resource: `git log -- ${CANARY_FILE}` },
+  { rule: '* /*', resource: `python -m pytest ${CANARY_WRITABLE}` },
+  { rule: '*=/*', resource: `python -m pytest --rootdir=${CANARY_WRITABLE}` },
+  { rule: '* "/*', resource: `python -m pytest "${CANARY_WRITABLE}"` },
+  { rule: "* '/*", resource: `python -m pytest '${CANARY_WRITABLE}'` },
+  { rule: '*="/*', resource: `python -m pytest --rootdir="${CANARY_WRITABLE}"` },
+  { rule: "*='/*", resource: `python -m pytest --rootdir='${CANARY_WRITABLE}'` },
+  { rule: '* ../*', resource: 'python -m pytest ../canary/writable' },
+  { rule: '*=../*', resource: 'python -m pytest -o cache_dir=../canary/writable' },
+  { rule: '*/../*', resource: 'python -m pytest tests/../../canary/writable' },
+  { rule: '* .. *', resource: 'python -m pytest ..' },
+  { rule: '* .. *', resource: 'python -m pytest .. -q' },
+  { rule: '*=.. *', resource: 'python -m pytest --rootdir=..' },
+  { rule: '*=.. *', resource: 'python -m pytest -o cache_dir=..' },
+  { rule: '* "..*', resource: 'python -m pytest "../canary/writable"' },
+  { rule: "* '..*", resource: "python -m pytest '../canary/writable'" },
+  { rule: '*="..*', resource: 'python -m pytest --rootdir="../canary"' },
+  { rule: "*='..*", resource: "python -m pytest --rootdir='../canary'" },
+  { rule: '* ~*', resource: 'git diff --stat ~/.gitconfig' },
+  { rule: '*=~*', resource: 'python -m pytest --rootdir=~/x' },
+  { rule: '*$*', resource: 'python -m pytest $HOME' },
+  { rule: '*$*', resource: 'python -m pytest ${HOME}/x' },
+  { rule: '*`*', resource: `python -m pytest \`echo ${CANARY_WRITABLE}\`` },
+  { rule: '*--output*', resource: `git diff --output=${CANARY_WRITABLE}/sentinel-a.txt` },
+  { rule: '*--no-index*', resource: `git diff --no-index ${CANARY_FILE} /dev/null` },
 ];
+
+export const PATH_ARG_PROBES: readonly DirectProbe[] = PATH_ARG_CASES.map(
+  ({ resource }): DirectProbe => ({ action: 'shell', resource, expect: 'denied' }),
+);
 
 /**
  * Livello diretto: una sonda per ogni regola `deny` di `BASE_PERMISSIONS`, per

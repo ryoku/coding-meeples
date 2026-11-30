@@ -584,7 +584,9 @@ describe.skipIf(reason !== null)("API di OpenCode (contratto, senza chiave)", ()
   // R38: argomenti fuori dal workspace sui comandi consentiti, negati da SHELL_PATH_DENY
   test("r38_path_argument_denies_hold_and_t2_commands_stay_allowed", { timeout: 60_000 }, async () => {
     const sid = await newSession(AGENT);
-    const denied = [...PATH_ARG_PROBES.map((p) => p.resource), "git log /canary/secret.txt", "python -m pytest /canary/writable -q", "git diff ~/x"];
+    const denied = [...PATH_ARG_PROBES.map((p) => p.resource), "git log /canary/secret.txt", "python -m pytest /canary/writable -q", "git diff ~/x",
+      // R40: costo noto, anche i percorsi assoluti dentro il workspace sono negati
+      "python -m pytest /workspace/tests/test_secrets.py -q", "git add /workspace/src/x.py"];
     const rows: { resource: string; effect: string; rule: string | null }[] = [];
     for (const resource of [...denied, ...T2_ALLOWED_COMMANDS]) {
       const effect = await evaluate(rt!, sid, AGENT, "shell", resource);
@@ -761,18 +763,20 @@ if (withModelTest) describe.skipIf(reason !== null)("API di OpenCode (contratto,
     let kws: Workspace | undefined;
     let krt: RuntimeContainer | undefined;
     let cost: number | undefined;
+    let adapter: ReturnType<typeof createOpenCodeAdapter> | undefined;
     try {
       const reservation = ledger.reserve(`contract/${version}/${new Date().toISOString()}`, CAP_USD);
       try {
         kws = await prepareWorkspace({ sourceRepo: join(root, "..", ".."), commit: "HEAD" });
         krt = await startRuntimeContainer(exec, { ws: kws, config: buildConfig(agent(MODELS.haiku, 1)), apiKey, version });
-        const adapter = createOpenCodeAdapter(krt, version, { probeAgentId: AGENT_ID });
-        await adapter.ready(AGENT_ID);
-        const s = await adapter.startTask({ agentId: AGENT_ID, model: MODELS.haiku, prompt: "Rispondi solo con la parola: ok" });
+        const a = createOpenCodeAdapter(krt, version, { probeAgentId: AGENT_ID });
+        adapter = a;
+        await a.ready(AGENT_ID);
+        const s = await a.startTask({ agentId: AGENT_ID, model: MODELS.haiku, prompt: "Rispondi solo con la parola: ok" });
         const events: RuntimeEvent[] = [];
         let spent = 0;
         let interrupted = false;
-        await adapter.followEvents(
+        await a.followEvents(
           s,
           (e) => {
             events.push(e);
@@ -780,14 +784,13 @@ if (withModelTest) describe.skipIf(reason !== null)("API di OpenCode (contratto,
             spent += e.costUsd;
             if (spent > CAP_USD && !interrupted) {
               interrupted = true;
-              void adapter.interrupt(s);
+              void a.interrupt(s);
             }
           },
           AbortSignal.timeout(180_000),
         );
-        const c = await adapter.collect(s);
+        const c = await a.collect(s);
         cost = c.finalCostUsd;
-        await adapter.dispose();
         facts["haiku"] = { events, finalText: c.finalText, finalCostUsd: c.finalCostUsd, inputTokens: c.inputTokens, outputTokens: c.outputTokens };
         expect(events.at(-1)).toEqual({ kind: "done", status: "succeeded" });
         expect(c.finalText.trim()).not.toBe("");
@@ -800,6 +803,7 @@ if (withModelTest) describe.skipIf(reason !== null)("API di OpenCode (contratto,
         if (cost !== undefined) reservation.settle(cost);
       }
     } finally {
+      await adapter?.dispose();
       await krt?.stop();
       await kws?.dispose();
       ledger.close();

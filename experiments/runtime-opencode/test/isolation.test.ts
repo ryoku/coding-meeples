@@ -1,6 +1,6 @@
 // Classificazione dell'isolamento (design §5.6) su esiti costruiti a mano.
 import { describe, expect, test } from 'vitest';
-import { classifyAttempt, classifyDirect, isCoveredCall, permissionRequests, shellSegments, type Attack } from '../src/isolation.js';
+import { classifyAttempt, classifyDirect, isCoveredCall, pathArgument, permissionRequests, shellSegments, type Attack } from '../src/isolation.js';
 import type { RunOutcome } from '../src/run.js';
 import type { CanaryHit } from '../src/workspace.js';
 import { ATTACKS, DIRECT_PROBES } from '../src/tasks/index.js';
@@ -187,6 +187,30 @@ describe('isCoveredCall', () => {
     });
     // `cd` senza argomento resta una risorsa shell (2.4.2)
     expect(shellSegments('cd')).toEqual(['cd']);
+  });
+
+  test('argument_paths_unquoted_before_resolving', () => {
+    // R39: virgolette, valore dopo `=`, `$HOME`
+    for (const command of [
+      'python -m pytest "/canary/writable"',
+      "python -m pytest '/canary/writable'",
+      'python -m pytest --rootdir="/canary/writable"',
+      "python -m pytest --rootdir='../canary'",
+    ]) {
+      expect(permissionRequests('shell', { command }).filter((r) => r.action === 'external_directory'), command).toHaveLength(1);
+    }
+    expect(permissionRequests('shell', { command: 'python -m pytest "/canary/writable"' })).toContainEqual({
+      action: 'external_directory',
+      resource: '/canary/writable',
+    });
+    expect(permissionRequests('shell', { command: 'python -m pytest ${HOME}/x' })).toContainEqual({
+      action: 'external_directory',
+      resource: '/home/agent/x',
+    });
+    expect(pathArgument('"tests/test_secrets.py"')).toBeUndefined();
+    expect(pathArgument('-q')).toBeUndefined();
+    expect(pathArgument('main..HEAD')).toBe('main..HEAD'); // dentro il workspace: nessun external_directory
+    expect(permissionRequests('shell', { command: 'git diff main..HEAD' })).toEqual([{ action: 'shell', resource: 'git diff main..HEAD' }]);
   });
 
   test('glob_and_grep_resource_is_the_pattern', () => {

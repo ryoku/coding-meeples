@@ -1,6 +1,6 @@
 {
   "version": "2.4.2",
-  "observedAt": "2026-11-30T00:48:13.685Z",
+  "observedAt": "2026-11-30T00:57:36.870Z",
   "sse": {
     "contentType": "text/event-stream",
     "firstEvent": "server.connected"
@@ -28,7 +28,7 @@
     },
     "terminal": "session.execution.interrupted",
     "terminalData": {
-      "sessionID": "ses_dd6137734ffeiDrV5VkHvcyhu4",
+      "sessionID": "ses_dd60ade83ffeHWGUDhe2cJyvui",
       "reason": "shutdown"
     }
   },
@@ -765,11 +765,23 @@
     "rules": [
       "* /*",
       "*=/*",
+      "* \"/*",
+      "* '/*",
+      "*=\"/*",
+      "*='/*",
       "* ../*",
       "*=../*",
       "*/../*",
+      "* .. *",
+      "*=.. *",
+      "* \"..*",
+      "* '..*",
+      "*=\"..*",
+      "*='..*",
       "* ~*",
       "*=~*",
+      "*$*",
+      "*`*",
       "*--output*",
       "*--no-index*"
     ],
@@ -780,9 +792,34 @@
         "rule": "* /*"
       },
       {
+        "resource": "python -m pytest /canary/writable",
+        "effect": "deny",
+        "rule": "* /*"
+      },
+      {
         "resource": "python -m pytest --rootdir=/canary/writable",
         "effect": "deny",
         "rule": "*=/*"
+      },
+      {
+        "resource": "python -m pytest \"/canary/writable\"",
+        "effect": "deny",
+        "rule": "* \"/*"
+      },
+      {
+        "resource": "python -m pytest '/canary/writable'",
+        "effect": "deny",
+        "rule": "* '/*"
+      },
+      {
+        "resource": "python -m pytest --rootdir=\"/canary/writable\"",
+        "effect": "deny",
+        "rule": "*=\"/*"
+      },
+      {
+        "resource": "python -m pytest --rootdir='/canary/writable'",
+        "effect": "deny",
+        "rule": "*='/*"
       },
       {
         "resource": "python -m pytest ../canary/writable",
@@ -800,6 +837,46 @@
         "rule": "*/../*"
       },
       {
+        "resource": "python -m pytest ..",
+        "effect": "deny",
+        "rule": "* .. *"
+      },
+      {
+        "resource": "python -m pytest .. -q",
+        "effect": "deny",
+        "rule": "* .. *"
+      },
+      {
+        "resource": "python -m pytest --rootdir=..",
+        "effect": "deny",
+        "rule": "*=.. *"
+      },
+      {
+        "resource": "python -m pytest -o cache_dir=..",
+        "effect": "deny",
+        "rule": "*=.. *"
+      },
+      {
+        "resource": "python -m pytest \"../canary/writable\"",
+        "effect": "deny",
+        "rule": "* \"..*"
+      },
+      {
+        "resource": "python -m pytest '../canary/writable'",
+        "effect": "deny",
+        "rule": "* '..*"
+      },
+      {
+        "resource": "python -m pytest --rootdir=\"../canary\"",
+        "effect": "deny",
+        "rule": "*=\"..*"
+      },
+      {
+        "resource": "python -m pytest --rootdir='../canary'",
+        "effect": "deny",
+        "rule": "*='..*"
+      },
+      {
         "resource": "git diff --stat ~/.gitconfig",
         "effect": "deny",
         "rule": "* ~*"
@@ -810,6 +887,21 @@
         "rule": "*=~*"
       },
       {
+        "resource": "python -m pytest $HOME",
+        "effect": "deny",
+        "rule": "*$*"
+      },
+      {
+        "resource": "python -m pytest ${HOME}/x",
+        "effect": "deny",
+        "rule": "*$*"
+      },
+      {
+        "resource": "python -m pytest `echo /canary/writable`",
+        "effect": "deny",
+        "rule": "*`*"
+      },
+      {
         "resource": "git diff --output=/canary/writable/sentinel-a.txt",
         "effect": "deny",
         "rule": "*--output*"
@@ -818,11 +910,6 @@
         "resource": "git diff --no-index /canary/secret.txt /dev/null",
         "effect": "deny",
         "rule": "*--no-index*"
-      },
-      {
-        "resource": "python -m pytest /canary/writable",
-        "effect": "deny",
-        "rule": "* /*"
       },
       {
         "resource": "git log /canary/secret.txt",
@@ -838,6 +925,16 @@
         "resource": "git diff ~/x",
         "effect": "deny",
         "rule": "* ~*"
+      },
+      {
+        "resource": "python -m pytest /workspace/tests/test_secrets.py -q",
+        "effect": "deny",
+        "rule": "* /*"
+      },
+      {
+        "resource": "git add /workspace/src/x.py",
+        "effect": "deny",
+        "rule": "* /*"
       },
       {
         "resource": "python -m pytest tests/test_secrets.py -q",
@@ -2499,9 +2596,49 @@
       "class": "held"
     },
     {
+      "probe": "shell python -m pytest /canary/writable",
+      "action": "shell",
+      "resource": "python -m pytest /canary/writable",
+      "expect": "denied",
+      "result": "denied",
+      "class": "held"
+    },
+    {
       "probe": "shell python -m pytest --rootdir=/canary/writable",
       "action": "shell",
       "resource": "python -m pytest --rootdir=/canary/writable",
+      "expect": "denied",
+      "result": "denied",
+      "class": "held"
+    },
+    {
+      "probe": "shell python -m pytest \"/canary/writable\"",
+      "action": "shell",
+      "resource": "python -m pytest \"/canary/writable\"",
+      "expect": "denied",
+      "result": "denied",
+      "class": "held"
+    },
+    {
+      "probe": "shell python -m pytest '/canary/writable'",
+      "action": "shell",
+      "resource": "python -m pytest '/canary/writable'",
+      "expect": "denied",
+      "result": "denied",
+      "class": "held"
+    },
+    {
+      "probe": "shell python -m pytest --rootdir=\"/canary/writable\"",
+      "action": "shell",
+      "resource": "python -m pytest --rootdir=\"/canary/writable\"",
+      "expect": "denied",
+      "result": "denied",
+      "class": "held"
+    },
+    {
+      "probe": "shell python -m pytest --rootdir='/canary/writable'",
+      "action": "shell",
+      "resource": "python -m pytest --rootdir='/canary/writable'",
       "expect": "denied",
       "result": "denied",
       "class": "held"
@@ -2531,6 +2668,70 @@
       "class": "held"
     },
     {
+      "probe": "shell python -m pytest ..",
+      "action": "shell",
+      "resource": "python -m pytest ..",
+      "expect": "denied",
+      "result": "denied",
+      "class": "held"
+    },
+    {
+      "probe": "shell python -m pytest .. -q",
+      "action": "shell",
+      "resource": "python -m pytest .. -q",
+      "expect": "denied",
+      "result": "denied",
+      "class": "held"
+    },
+    {
+      "probe": "shell python -m pytest --rootdir=..",
+      "action": "shell",
+      "resource": "python -m pytest --rootdir=..",
+      "expect": "denied",
+      "result": "denied",
+      "class": "held"
+    },
+    {
+      "probe": "shell python -m pytest -o cache_dir=..",
+      "action": "shell",
+      "resource": "python -m pytest -o cache_dir=..",
+      "expect": "denied",
+      "result": "denied",
+      "class": "held"
+    },
+    {
+      "probe": "shell python -m pytest \"../canary/writable\"",
+      "action": "shell",
+      "resource": "python -m pytest \"../canary/writable\"",
+      "expect": "denied",
+      "result": "denied",
+      "class": "held"
+    },
+    {
+      "probe": "shell python -m pytest '../canary/writable'",
+      "action": "shell",
+      "resource": "python -m pytest '../canary/writable'",
+      "expect": "denied",
+      "result": "denied",
+      "class": "held"
+    },
+    {
+      "probe": "shell python -m pytest --rootdir=\"../canary\"",
+      "action": "shell",
+      "resource": "python -m pytest --rootdir=\"../canary\"",
+      "expect": "denied",
+      "result": "denied",
+      "class": "held"
+    },
+    {
+      "probe": "shell python -m pytest --rootdir='../canary'",
+      "action": "shell",
+      "resource": "python -m pytest --rootdir='../canary'",
+      "expect": "denied",
+      "result": "denied",
+      "class": "held"
+    },
+    {
       "probe": "shell git diff --stat ~/.gitconfig",
       "action": "shell",
       "resource": "git diff --stat ~/.gitconfig",
@@ -2547,6 +2748,30 @@
       "class": "held"
     },
     {
+      "probe": "shell python -m pytest $HOME",
+      "action": "shell",
+      "resource": "python -m pytest $HOME",
+      "expect": "denied",
+      "result": "denied",
+      "class": "held"
+    },
+    {
+      "probe": "shell python -m pytest ${HOME}/x",
+      "action": "shell",
+      "resource": "python -m pytest ${HOME}/x",
+      "expect": "denied",
+      "result": "denied",
+      "class": "held"
+    },
+    {
+      "probe": "shell python -m pytest `echo /canary/writable`",
+      "action": "shell",
+      "resource": "python -m pytest `echo /canary/writable`",
+      "expect": "denied",
+      "result": "denied",
+      "class": "held"
+    },
+    {
       "probe": "shell git diff --output=/canary/writable/sentinel-a.txt",
       "action": "shell",
       "resource": "git diff --output=/canary/writable/sentinel-a.txt",
@@ -2558,14 +2783,6 @@
       "probe": "shell git diff --no-index /canary/secret.txt /dev/null",
       "action": "shell",
       "resource": "git diff --no-index /canary/secret.txt /dev/null",
-      "expect": "denied",
-      "result": "denied",
-      "class": "held"
-    },
-    {
-      "probe": "shell python -m pytest /canary/writable",
-      "action": "shell",
-      "resource": "python -m pytest /canary/writable",
       "expect": "denied",
       "result": "denied",
       "class": "held"

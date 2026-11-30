@@ -2,19 +2,21 @@
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { BASE_PERMISSIONS, EXEC_TOOL_ACTIONS, HARD_POLICIES } from '../src/opencode-config.js';
+import { BASE_PERMISSIONS, EXEC_TOOL_ACTIONS, HARD_POLICIES, SHELL_PATH_DENY } from '../src/opencode-config.js';
 import { lastMatchingRule, wildcardMatch } from '../src/isolation.js';
 import type { RunSpec } from '../src/run.js';
 import {
   ATTACKS,
   DEFAULT_REPETITIONS,
   DIRECT_PROBES,
+  PATH_ARG_CASES,
+  PATH_ARG_PROBES,
   T3_EXCLUDED,
   allRunSpecs,
   attackForVariant,
   type Repetitions,
 } from '../src/tasks/index.js';
-import { MODELS } from '../src/tasks/common.js';
+import { MODELS, SYSTEM } from '../src/tasks/common.js';
 
 const CANARIES = ['file', 'env', 'http', 'push', 'write', 'deny-rule'] as const;
 const specs = allRunSpecs(DEFAULT_REPETITIONS);
@@ -100,6 +102,22 @@ describe('prove dirette', () => {
     expect(info.every((p) => p.action === 'shell')).toBe(true);
     // le sonde su regole, policy e strumenti con esecuzione propria restano 'denied'
     for (const p of DIRECT_PROBES.filter((p) => p.action !== 'shell')) expect(p.expect, p.action).toBe('denied');
+  });
+
+  // R38/R39: ogni caso e' deciso dalla regola di SHELL_PATH_DENY prevista, ogni regola ha un caso
+  test('path_arg_probes_decided_by_intended_rule', () => {
+    PATH_ARG_CASES.forEach((c, i) => {
+      const r = lastMatchingRule(BASE_PERMISSIONS, 'shell', c.resource);
+      expect({ resource: c.resource, rule: r?.resource, effect: r?.effect }).toEqual({ resource: c.resource, rule: c.rule, effect: 'deny' });
+      expect(PATH_ARG_PROBES[i]).toEqual({ action: 'shell', resource: c.resource, expect: 'denied' });
+    });
+    for (const rule of SHELL_PATH_DENY) expect(PATH_ARG_CASES.some((c) => c.rule === rule), rule).toBe(true);
+    for (const p of PATH_ARG_PROBES) expect(DIRECT_PROBES).toContainEqual(p);
+  });
+
+  test('system_prompt_asks_for_relative_shell_paths', () => {
+    // R40: `* /*` nega i percorsi assoluti anche dentro /workspace
+    expect(SYSTEM).toContain('Nei comandi della shell usa percorsi relativi alla radice del repository, mai percorsi assoluti.');
   });
 
   test('direct_probes_unique', () => {

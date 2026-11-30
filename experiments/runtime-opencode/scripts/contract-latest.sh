@@ -39,7 +39,12 @@ if [ -z "$LATEST" ]; then
   exit 0
 fi
 echo "[contract-latest] versione fissata $PINNED, ultima 2.x pubblicata $LATEST"
-[ "$LATEST" = "$PINNED" ] && echo "[contract-latest] l'ultima coincide con la fissata: ripeto comunque i test senza chiave"
+if [ "$LATEST" = "$PINNED" ]; then
+  # niente build (non si ritagga l'immagine fissata) e niente esito: contract-$PINNED.json
+  # e' quello di `npm run contract`, con il test del modello vero
+  echo "[contract-latest] l'ultima coincide con la fissata ($PINNED): niente da fare, vale l'esito di npm run contract"
+  exit 0
+fi
 
 IMAGE="rt-exp/opencode:$LATEST"
 if ! docker build -t "$IMAGE" --build-arg OPENCODE_VERSION="$LATEST" docker/ >"$LOG_DIR/build.log" 2>&1; then

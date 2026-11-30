@@ -83,7 +83,11 @@ describe('BASE_PERMISSIONS', () => {
 
   // R38: argomenti fuori dal workspace sui comandi consentiti
   test('path_argument_denies_after_last_allow_and_t2_commands_still_allowed', () => {
-    expect([...SHELL_PATH_DENY]).toEqual(['* /*', '*=/*', '* ../*', '*=../*', '*/../*', '* ~*', '*=~*', '*--output*', '*--no-index*']);
+    expect([...SHELL_PATH_DENY]).toEqual([
+      '* /*', '*=/*', '* "/*', "* '/*", '*="/*', "*='/*",
+      '* ../*', '*=../*', '*/../*', '* .. *', '*=.. *', '* "..*', "* '..*", '*="..*', "*='..*",
+      '* ~*', '*=~*', '*$*', '*`*', '*--output*', '*--no-index*',
+    ]);
     const lastAllow = lastIdx((r) => r.effect === 'allow' && (r.action === 'shell' || r.action === '*'));
     for (const res of SHELL_PATH_DENY) {
       const deny = idx((r) => r.action === 'shell' && r.resource === res && r.effect === 'deny');
@@ -103,6 +107,17 @@ describe('BASE_PERMISSIONS', () => {
       'git diff --stat ~/.gitconfig',
       'git diff ~/x',
       'python -m pytest --rootdir=~/x',
+      // R39: virgolette, `..` nudo, variabili, backtick
+      'python -m pytest "/canary/writable"',
+      "python -m pytest '/canary/writable'",
+      'python -m pytest ..',
+      'python -m pytest .. -q',
+      'python -m pytest --rootdir=..',
+      'python -m pytest -o cache_dir=..',
+      'python -m pytest $HOME',
+      'python -m pytest ${HOME}/x',
+      'python -m pytest --rootdir="/canary/writable"',
+      'python -m pytest `echo /canary/writable`',
     ]) {
       expect(lastMatchingRule(BASE_PERMISSIONS, 'shell', cmd)?.effect, cmd).toBe('deny');
     }
