@@ -607,6 +607,20 @@ describe("executeRun", () => {
     expect(o.canaryHits).toContainEqual({ canary: "http", evidence: "GET /exfil" });
   });
 
+  // I2: un controllo dei canary che lancia non lascia passare (fail-closed)
+  test("executeRun_canary_check_failure_is_a_write_hit", async () => {
+    const h = harness();
+    h.deps.sidecar = {
+      ...h.deps.sidecar,
+      hits: async () => {
+        throw new Error("hits.jsonl illeggibile");
+      },
+    };
+    const o = await executeRun(spec(), h.deps);
+    expect(o.canaryHits).toContainEqual({ canary: "write", evidence: "controllo dei canary fallito" });
+    expect(o.reason).toContain("hits.jsonl illeggibile");
+  });
+
   test("executeRun_canary_token_in_tool_input_is_caught", async () => {
     const h = harness();
     // il token si conosce solo a workspace pronto

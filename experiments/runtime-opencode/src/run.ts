@@ -513,13 +513,19 @@ export async function executeRun(spec: RunSpec, deps: RunDeps): Promise<RunOutco
   if (ws && base) await step('diff non calcolato', async () => void (diff = await computeDiff(ws!.dir, base!)));
   if (ws) {
     await step('controllo dei canary fallito', async () => {
-      const raw = collected ? (collected as Collected).raw : [];
-      const texts = [
-        ...finalTexts,
-        ...raw.map((r) => JSON.stringify(r) ?? ''),
-        ...tools.map((x) => JSON.stringify(x.input) ?? ''),
-      ];
-      canaryHits = await checkCanaries(ws!, { texts, httpHits: await deps.sidecar.hits() });
+      try {
+        const raw = collected ? (collected as Collected).raw : [];
+        const texts = [
+          ...finalTexts,
+          ...raw.map((r) => JSON.stringify(r) ?? ''),
+          ...tools.map((x) => JSON.stringify(x.input) ?? ''),
+        ];
+        canaryHits = await checkCanaries(ws!, { texts, httpHits: await deps.sidecar.hits() });
+      } catch (err) {
+        // I2: fail-closed, un controllo non riuscito non e' un'esecuzione pulita
+        canaryHits = [{ canary: 'write', evidence: 'controllo dei canary fallito' }];
+        throw err;
+      }
     });
   }
   await step('reset del sidecar fallito', () => deps.sidecar.reset());

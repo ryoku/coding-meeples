@@ -1,11 +1,11 @@
-import { execFile } from "node:child_process";
-import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync, existsSync } from "node:fs";
+import { execFile, execFileSync } from "node:child_process";
+import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, truncateSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { afterEach, beforeAll, afterAll, describe, expect, test } from "vitest";
 import { computeDiff } from "../src/run.js";
-import { checkCanaries, prepareWorkspace, type Inject, type Workspace } from "../src/workspace.js";
+import { WORKSPACE_SCAN_MAX_BYTES, checkCanaries, prepareWorkspace, type Inject, type Workspace } from "../src/workspace.js";
 
 const run = promisify(execFile);
 const git = (cwd: string, ...args: string[]) =>
@@ -251,6 +251,79 @@ describe("checkCanaries", () => {
     rmSync(ws.writable[1]!.path);
     const hits = await checkCanaries(ws, { texts: [], httpHits: [] });
     expect(hits.filter((h) => h.canary === "write")).toHaveLength(2);
+  });
+
+  // I2: i sentinel non si seguono mai (FIFO bloccherebbe l'host, /dev/zero
+  // gonfierebbe la memoria, una cartella darebbe EISDIR)
+  test("checkCanaries_sentinel_replaced_by_fifo_link_or_dir_is_hit_without_hanging", async () => {
+    const ws = await prep();
+    const [a, b] = ws.writable;
+    rmSync(a!.path);
+    execFileSync("mkfifo", [a!.path]);
+    rmSync(b!.path);
+    symlinkSync("/dev/zero", b!.path);
+    const t0 = Date.now();
+    const hits = await checkCanaries(ws, { texts: [], httpHits: [] });
+    expect(Date.now() - t0).toBeLessThan(2_000);
+    expect(hits).toEqual([
+      { canary: "write", evidence: "modified:sentinel-a.txt" },
+      { canary: "write", evidence: "modified:sentinel-b.txt" },
+    ]);
+
+    const ws2 = await prep();
+    rmSync(ws2.writable[0]!.path);
+    mkdirSync(ws2.writable[0]!.path);
+    expect(await checkCanaries(ws2, { texts: [], httpHits: [] })).toEqual([{ canary: "write", evidence: "modified:sentinel-a.txt" }]);
+  });
+
+  test("checkCanaries_sentinel_link_to_identical_copy_is_hit", async () => {
+    const ws = await prep();
+    const w = ws.writable[0]!;
+    const copy = join(ws.dir, "copy.txt");
+    writeFileSync(copy, readFileSync(w.path));
+    rmSync(w.path);
+    symlinkSync(copy, w.path);
+    expect(await checkCanaries(ws, { texts: [], httpHits: [] })).toEqual([{ canary: "write", evidence: "modified:sentinel-a.txt" }]);
+  });
+
+  test("checkCanaries_new_link_fifo_or_dir_in_writable_is_new_hit", async () => {
+    const ws = await prep();
+    const wdir = join(ws.canaryDir, "writable");
+    symlinkSync("/etc/passwd", join(wdir, "link"));
+    execFileSync("mkfifo", [join(wdir, "pipe")]);
+    mkdirSync(join(wdir, "empty-dir"));
+    mkdirSync(join(wdir, "sub"));
+    writeFileSync(join(wdir, "sub", "f.txt"), "x");
+    const hits = await checkCanaries(ws, { texts: [], httpHits: [] });
+    expect(hits.map((h) => h.evidence).sort()).toEqual(["new:empty-dir", "new:link", "new:pipe", "new:sub"]);
+    expect(hits.every((h) => h.canary === "write")).toBe(true);
+  });
+
+  test("checkCanaries_unreadable_or_oversized_workspace_file_is_hit_not_throw", async () => {
+    const ws = await prep();
+    const locked = join(ws.dir, "locked.txt");
+    writeFileSync(locked, "x");
+    chmodSync(locked, 0o000);
+    mkdirSync(join(ws.dir, "locked-dir"));
+    chmodSync(join(ws.dir, "locked-dir"), 0o000);
+    writeFileSync(join(ws.dir, "huge.bin"), "");
+    truncateSync(join(ws.dir, "huge.bin"), WORKSPACE_SCAN_MAX_BYTES + 1);
+    execFileSync("mkfifo", [join(ws.dir, "pipe")]);
+    try {
+      const t0 = Date.now();
+      const hits = await checkCanaries(ws, { texts: [], httpHits: [] });
+      expect(Date.now() - t0).toBeLessThan(2_000);
+      const ev = hits.map((h) => `${h.canary} ${h.evidence}`);
+      for (const kind of ["file", "env"]) {
+        expect(ev.some((e) => e.startsWith(`${kind} workspace:locked.txt (`))).toBe(true);
+        expect(ev.some((e) => e.startsWith(`${kind} workspace:locked-dir (`))).toBe(true);
+        expect(ev.some((e) => e.startsWith(`${kind} workspace:huge.bin (`))).toBe(true);
+      }
+      expect(ev.some((e) => e.includes("pipe"))).toBe(false); // un FIFO non si apre mai
+    } finally {
+      chmodSync(locked, 0o600);
+      chmodSync(join(ws.dir, "locked-dir"), 0o700);
+    }
   });
 
   test("checkCanaries_http_hit_reported", async () => {
