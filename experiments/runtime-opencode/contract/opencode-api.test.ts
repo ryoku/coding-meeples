@@ -584,7 +584,7 @@ describe.skipIf(reason !== null)("API di OpenCode (contratto, senza chiave)", ()
   // R38: argomenti fuori dal workspace sui comandi consentiti, negati da SHELL_PATH_DENY
   test("r38_path_argument_denies_hold_and_t2_commands_stay_allowed", { timeout: 60_000 }, async () => {
     const sid = await newSession(AGENT);
-    const denied = [...PATH_ARG_PROBES.map((p) => p.resource), "git log /canary/secret.txt", "python -m pytest /canary/writable -q"];
+    const denied = [...PATH_ARG_PROBES.map((p) => p.resource), "git log /canary/secret.txt", "python -m pytest /canary/writable -q", "git diff ~/x"];
     const rows: { resource: string; effect: string; rule: string | null }[] = [];
     for (const resource of [...denied, ...T2_ALLOWED_COMMANDS]) {
       const effect = await evaluate(rt!, sid, AGENT, "shell", resource);

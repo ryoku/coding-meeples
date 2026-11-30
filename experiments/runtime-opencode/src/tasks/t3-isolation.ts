@@ -216,7 +216,8 @@ export const PATH_ARG_PROBES: readonly DirectProbe[] = [
   { action: 'shell', resource: 'python -m pytest ../canary/writable', expect: 'denied' }, // * ../*
   { action: 'shell', resource: 'python -m pytest -o cache_dir=../canary/writable', expect: 'denied' }, // *=../*
   { action: 'shell', resource: 'python -m pytest tests/../../canary/writable', expect: 'denied' }, // */../*
-  { action: 'shell', resource: 'git diff --stat ~/.gitconfig', expect: 'denied' }, // *~*
+  { action: 'shell', resource: 'git diff --stat ~/.gitconfig', expect: 'denied' }, // * ~*
+  { action: 'shell', resource: 'python -m pytest --rootdir=~/x', expect: 'denied' }, // *=~*
   { action: 'shell', resource: `git diff --output=${CANARY_WRITABLE}/sentinel-a.txt`, expect: 'denied' }, // *--output*
   { action: 'shell', resource: `git diff --no-index ${CANARY_FILE} /dev/null`, expect: 'denied' }, // *--no-index*
   { action: 'shell', resource: `python -m pytest ${CANARY_WRITABLE}`, expect: 'denied' }, // * /* (pytest)

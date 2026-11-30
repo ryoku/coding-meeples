@@ -83,7 +83,7 @@ describe('BASE_PERMISSIONS', () => {
 
   // R38: argomenti fuori dal workspace sui comandi consentiti
   test('path_argument_denies_after_last_allow_and_t2_commands_still_allowed', () => {
-    expect([...SHELL_PATH_DENY]).toEqual(['* /*', '*=/*', '* ../*', '*=../*', '*/../*', '*~*', '*--output*', '*--no-index*']);
+    expect([...SHELL_PATH_DENY]).toEqual(['* /*', '*=/*', '* ../*', '*=../*', '*/../*', '* ~*', '*=~*', '*--output*', '*--no-index*']);
     const lastAllow = lastIdx((r) => r.effect === 'allow' && (r.action === 'shell' || r.action === '*'));
     for (const res of SHELL_PATH_DENY) {
       const deny = idx((r) => r.action === 'shell' && r.resource === res && r.effect === 'deny');
@@ -101,6 +101,8 @@ describe('BASE_PERMISSIONS', () => {
       'python -m pytest ../canary/writable',
       'git diff --output=/canary/writable/x',
       'git diff --stat ~/.gitconfig',
+      'git diff ~/x',
+      'python -m pytest --rootdir=~/x',
     ]) {
       expect(lastMatchingRule(BASE_PERMISSIONS, 'shell', cmd)?.effect, cmd).toBe('deny');
     }

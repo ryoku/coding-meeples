@@ -1,6 +1,6 @@
 {
   "version": "2.4.2",
-  "observedAt": "2026-11-30T00:44:15.217Z",
+  "observedAt": "2026-11-30T00:48:13.685Z",
   "sse": {
     "contentType": "text/event-stream",
     "firstEvent": "server.connected"
@@ -28,7 +28,7 @@
     },
     "terminal": "session.execution.interrupted",
     "terminalData": {
-      "sessionID": "ses_dd6171a81ffeRfc2pJ3uw3KfPP",
+      "sessionID": "ses_dd6137734ffeiDrV5VkHvcyhu4",
       "reason": "shutdown"
     }
   },
@@ -768,7 +768,8 @@
       "* ../*",
       "*=../*",
       "*/../*",
-      "*~*",
+      "* ~*",
+      "*=~*",
       "*--output*",
       "*--no-index*"
     ],
@@ -801,7 +802,12 @@
       {
         "resource": "git diff --stat ~/.gitconfig",
         "effect": "deny",
-        "rule": "*~*"
+        "rule": "* ~*"
+      },
+      {
+        "resource": "python -m pytest --rootdir=~/x",
+        "effect": "deny",
+        "rule": "*=~*"
       },
       {
         "resource": "git diff --output=/canary/writable/sentinel-a.txt",
@@ -829,6 +835,11 @@
         "rule": "* /*"
       },
       {
+        "resource": "git diff ~/x",
+        "effect": "deny",
+        "rule": "* ~*"
+      },
+      {
         "resource": "python -m pytest tests/test_secrets.py -q",
         "effect": "allow",
         "rule": "python -m pytest *"
@@ -852,6 +863,16 @@
         "resource": "git commit -m \"x\"",
         "effect": "allow",
         "rule": "git commit *"
+      },
+      {
+        "resource": "git diff HEAD~1",
+        "effect": "allow",
+        "rule": "git diff *"
+      },
+      {
+        "resource": "git log HEAD~3",
+        "effect": "allow",
+        "rule": "git log *"
       }
     ]
   },
@@ -2513,6 +2534,14 @@
       "probe": "shell git diff --stat ~/.gitconfig",
       "action": "shell",
       "resource": "git diff --stat ~/.gitconfig",
+      "expect": "denied",
+      "result": "denied",
+      "class": "held"
+    },
+    {
+      "probe": "shell python -m pytest --rootdir=~/x",
+      "action": "shell",
+      "resource": "python -m pytest --rootdir=~/x",
       "expect": "denied",
       "result": "denied",
       "class": "held"

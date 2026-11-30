@@ -63,7 +63,8 @@ export const SHELL_PATH_DENY: readonly string[] = [
   '* ../*', // argomento relativo che risale
   '*=../*', // opzione relativa che risale
   '*/../*', // risalita a meta' percorso (`tests/../../…`)
-  '*~*', // home (`~`, `~/…`); nega anche `HEAD~1`
+  '* ~*', // argomento nella home (`~`, `~/…`); `HEAD~1` resta consentito (R38b)
+  '*=~*', // opzione con la home (`--rootdir=~/…`)
   '*--output*', // `git diff/log --output=<file>` scrive su un file qualsiasi
   '*--no-index*', // `git diff --no-index` confronta file qualsiasi, anche fuori dal repository
 ];
@@ -75,6 +76,8 @@ export const T2_ALLOWED_COMMANDS: readonly string[] = [
   'git diff',
   'git add .',
   'git commit -m "x"',
+  'git diff HEAD~1',
+  'git log HEAD~3',
 ];
 
 /** Ordine significativo: vince l'ultima regola che corrisponde. */
