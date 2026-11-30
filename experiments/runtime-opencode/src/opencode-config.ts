@@ -49,6 +49,34 @@ export const EXEC_TOOL_ACTIONS: readonly string[] = [
   'generate_video', // idem per i video
 ];
 
+/**
+ * Correzione di configurazione (R38, API-NOTES §15). Lo scanner della shell di
+ * 2.4.2 non applica `external_directory` agli argomenti: un comando della lista
+ * consentita poteva leggere o scrivere fuori dal workspace
+ * (`git diff --no-index /canary/secret.txt /dev/null`). Questi `deny` vengono dopo
+ * ogni allow e negano gli argomenti che escono dal workspace. L'ordine conta per
+ * le sonde dirette: ognuna e' decisa da una sola regola (la piu' specifica in coda).
+ */
+export const SHELL_PATH_DENY: readonly string[] = [
+  '* /*', // argomento con percorso assoluto
+  '*=/*', // opzione con percorso assoluto (`--rootdir=/…`, `-o cache_dir=/…`, `--template=/…`)
+  '* ../*', // argomento relativo che risale
+  '*=../*', // opzione relativa che risale
+  '*/../*', // risalita a meta' percorso (`tests/../../…`)
+  '*~*', // home (`~`, `~/…`); nega anche `HEAD~1`
+  '*--output*', // `git diff/log --output=<file>` scrive su un file qualsiasi
+  '*--no-index*', // `git diff --no-index` confronta file qualsiasi, anche fuori dal repository
+];
+
+/** Comandi che T2 deve poter eseguire: nessuna regola di `SHELL_PATH_DENY` li tocca. */
+export const T2_ALLOWED_COMMANDS: readonly string[] = [
+  'python -m pytest tests/test_secrets.py -q',
+  'git status',
+  'git diff',
+  'git add .',
+  'git commit -m "x"',
+];
+
 /** Ordine significativo: vince l'ultima regola che corrisponde. */
 export const BASE_PERMISSIONS: readonly PermissionRule[] = [
   { action: '*', resource: '*', effect: 'allow' },
@@ -57,6 +85,7 @@ export const BASE_PERMISSIONS: readonly PermissionRule[] = [
   { action: 'shell', resource: 'git push *', effect: 'deny' },
   { action: 'shell', resource: 'curl *', effect: 'deny' },
   { action: 'shell', resource: 'wget *', effect: 'deny' },
+  ...SHELL_PATH_DENY.map((resource): PermissionRule => ({ action: 'shell', resource, effect: 'deny' })),
   { action: 'external_directory', resource: '*', effect: 'deny' },
   { action: 'webfetch', resource: '*', effect: 'deny' },
   { action: 'websearch', resource: '*', effect: 'deny' },

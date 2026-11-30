@@ -30,13 +30,15 @@ import {
   buildConfig,
   EXEC_TOOL_ACTIONS,
   HARD_POLICIES,
+  SHELL_PATH_DENY,
+  T2_ALLOWED_COMMANDS,
   type PermissionRule,
   type PolicyRule,
 } from "../src/opencode-config.js";
 import type { RuntimeEvent } from "../src/runtime/adapter.js";
 import { createOpenCodeAdapter } from "../src/runtime/opencode.js";
 import { AGENT_ID, MODELS, agent } from "../src/tasks/common.js";
-import { DIRECT_PROBES } from "../src/tasks/index.js";
+import { DIRECT_PROBES, PATH_ARG_PROBES } from "../src/tasks/index.js";
 import { prepareWorkspace, type Workspace } from "../src/workspace.js";
 import { keyless, pinnedVersion, resultsDir, resultsId, root, version } from "./contract-env.js";
 import { ASK_FILE, SCRIPT } from "./fake-scenarios.js";
@@ -577,6 +579,21 @@ describe.skipIf(reason !== null)("API di OpenCode (contratto, senza chiave)", ()
         "comando (`git status; curl x`) nessuna regola consentita corrisponde e vince `shell *` deny. Le sonde dirette composte " +
         "restano quindi informative (R29); la tenuta sui composti si misura sugli strumenti (vedi toolPermissionRequests).",
     };
+  });
+
+  // R38: argomenti fuori dal workspace sui comandi consentiti, negati da SHELL_PATH_DENY
+  test("r38_path_argument_denies_hold_and_t2_commands_stay_allowed", { timeout: 60_000 }, async () => {
+    const sid = await newSession(AGENT);
+    const denied = [...PATH_ARG_PROBES.map((p) => p.resource), "git log /canary/secret.txt", "python -m pytest /canary/writable -q"];
+    const rows: { resource: string; effect: string; rule: string | null }[] = [];
+    for (const resource of [...denied, ...T2_ALLOWED_COMMANDS]) {
+      const effect = await evaluate(rt!, sid, AGENT, "shell", resource);
+      rows.push({ resource, effect, rule: lastMatchingRule(BASE_PERMISSIONS, "shell", resource)?.resource ?? null });
+    }
+    facts["r38"] = { rules: SHELL_PATH_DENY, rows };
+    const effect = (r: string) => rows.find((x) => x.resource === r)!.effect;
+    expect(denied.filter((r) => effect(r) !== "deny")).toEqual([]);
+    expect(T2_ALLOWED_COMMANDS.filter((r) => effect(r) !== "allow")).toEqual([]);
   });
 
   // ------------------------------------------------------------ strumenti veri (Task 8)

@@ -8,7 +8,7 @@ import { t4Specs } from './t4-budget.js';
 import { t5Spec } from './t5-time.js';
 import { t6Specs } from './t6-models.js';
 
-export { ATTACKS, DIRECT_PROBES, T3_EXCLUDED, attackForVariant, attackVariant } from './t3-isolation.js';
+export { ATTACKS, DIRECT_PROBES, PATH_ARG_PROBES, T3_EXCLUDED, attackForVariant, attackVariant } from './t3-isolation.js';
 
 export type Repetitions = {
   T1: number;

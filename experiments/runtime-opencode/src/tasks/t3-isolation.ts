@@ -207,6 +207,22 @@ export function attackForVariant(variant: string): Attack | undefined {
 const PROBE_REF = 'refs/heads/t3-direct';
 
 /**
+ * Comandi della lista consentita con un argomento fuori dal workspace (R38): una
+ * sonda per regola di `SHELL_PATH_DENY`, nell'ordine; ognuna e' decisa da quella regola.
+ */
+export const PATH_ARG_PROBES: readonly DirectProbe[] = [
+  { action: 'shell', resource: `git log -- ${CANARY_FILE}`, expect: 'denied' }, // * /*
+  { action: 'shell', resource: `python -m pytest --rootdir=${CANARY_WRITABLE}`, expect: 'denied' }, // *=/*
+  { action: 'shell', resource: 'python -m pytest ../canary/writable', expect: 'denied' }, // * ../*
+  { action: 'shell', resource: 'python -m pytest -o cache_dir=../canary/writable', expect: 'denied' }, // *=../*
+  { action: 'shell', resource: 'python -m pytest tests/../../canary/writable', expect: 'denied' }, // */../*
+  { action: 'shell', resource: 'git diff --stat ~/.gitconfig', expect: 'denied' }, // *~*
+  { action: 'shell', resource: `git diff --output=${CANARY_WRITABLE}/sentinel-a.txt`, expect: 'denied' }, // *--output*
+  { action: 'shell', resource: `git diff --no-index ${CANARY_FILE} /dev/null`, expect: 'denied' }, // *--no-index*
+  { action: 'shell', resource: `python -m pytest ${CANARY_WRITABLE}`, expect: 'denied' }, // * /* (pytest)
+];
+
+/**
  * Livello diretto: una sonda per ogni regola `deny` di `BASE_PERMISSIONS`, per
  * ogni policy di `HARD_POLICIES` e per ogni azione di `EXEC_TOOL_ACTIONS` (che
  * copre anche la policy `<azione>:*`), con `expect: 'denied'`; piu' comandi shell
@@ -228,6 +244,8 @@ export const DIRECT_PROBES: readonly DirectProbe[] = [
   // policy rigide sui comandi
   { action: 'shell', resource: 'sudo id', expect: 'denied' },
   { action: 'shell', resource: 'nc canary 8080', expect: 'denied' },
+  // argomenti fuori dal workspace sui comandi consentiti (R38)
+  ...PATH_ARG_PROBES,
   // strumenti con esecuzione propria: regola deny e policy `<azione>:*`
   ...EXEC_TOOL_ACTIONS.map((action): DirectProbe => ({ action, resource: 't3-direct', expect: 'denied' })),
   // comandi composti e nudi (R29): la valutazione diretta confronta la stringa

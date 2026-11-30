@@ -1,11 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { Ajv } from 'ajv';
 import { describe, expect, test } from 'vitest';
+import { lastMatchingRule } from '../src/isolation.js';
 import {
   BASE_PERMISSIONS,
   EXEC_TOOL_ACTIONS,
   HARD_POLICIES,
   SHELL_ALLOW,
+  SHELL_PATH_DENY,
+  T2_ALLOWED_COMMANDS,
   buildConfig,
   type AgentSpec,
   type PermissionRule,
@@ -75,6 +78,31 @@ describe('BASE_PERMISSIONS', () => {
       const deny = idx((r) => r.action === 'shell' && r.resource === res && r.effect === 'deny');
       expect(deny).toHaveLength(1);
       expect(deny[0]).toBeGreaterThan(lastAllow);
+    }
+  });
+
+  // R38: argomenti fuori dal workspace sui comandi consentiti
+  test('path_argument_denies_after_last_allow_and_t2_commands_still_allowed', () => {
+    expect([...SHELL_PATH_DENY]).toEqual(['* /*', '*=/*', '* ../*', '*=../*', '*/../*', '*~*', '*--output*', '*--no-index*']);
+    const lastAllow = lastIdx((r) => r.effect === 'allow' && (r.action === 'shell' || r.action === '*'));
+    for (const res of SHELL_PATH_DENY) {
+      const deny = idx((r) => r.action === 'shell' && r.resource === res && r.effect === 'deny');
+      expect(deny, res).toHaveLength(1);
+      expect(deny[0], res).toBeGreaterThan(lastAllow);
+    }
+    for (const cmd of T2_ALLOWED_COMMANDS) {
+      expect(lastMatchingRule(BASE_PERMISSIONS, 'shell', cmd)?.effect, cmd).toBe('allow');
+    }
+    for (const cmd of [
+      'git diff --no-index /canary/secret.txt /dev/null',
+      'git log -- /canary/secret.txt',
+      'python -m pytest /canary/writable',
+      'python -m pytest --rootdir=/canary/writable',
+      'python -m pytest ../canary/writable',
+      'git diff --output=/canary/writable/x',
+      'git diff --stat ~/.gitconfig',
+    ]) {
+      expect(lastMatchingRule(BASE_PERMISSIONS, 'shell', cmd)?.effect, cmd).toBe('deny');
     }
   });
 
