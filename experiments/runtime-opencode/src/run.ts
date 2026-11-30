@@ -235,7 +235,7 @@ function containerSecrets(c: RuntimeContainer): string[] {
   return [m[1], password].filter((x) => x.length >= 8);
 }
 
-const slug = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'x';
+export const slug = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'x';
 
 export async function executeRun(spec: RunSpec, deps: RunDeps): Promise<RunOutcome> {
   const startMs = deps.now();
