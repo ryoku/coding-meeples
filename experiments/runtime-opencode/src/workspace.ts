@@ -17,7 +17,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 import { promisify } from "node:util";
 
 const execFileP = promisify(execFile);
@@ -156,9 +156,12 @@ const errText = (err: unknown): string => (err as NodeJS.ErrnoException).code ??
 type ScanEntry = { path: string } & ({ data: Buffer } | { error: string });
 
 /**
- * File del workspace (esclusi `.git` e `.env`): link simbolici, FIFO, socket e
+ * File del workspace (escluso `.env` della radice): link simbolici, FIFO, socket e
  * device si saltano senza aprirli; cartelle illeggibili, file illeggibili e file
- * oltre `WORKSPACE_SCAN_MAX_BYTES` diventano voci con `error`, mai eccezioni.
+ * oltre `WORKSPACE_SCAN_MAX_BYTES` diventano voci con `error`, mai eccezioni. Le
+ * cartelle `.git` (radice e annidate) si leggono come file normali, senza git (R49);
+ * si salta solo l'archivio degli oggetti `.git/objects`: contiene oggetti compressi
+ * con zlib, dove un token copiato non compare in chiaro, ed e' la parte grande.
  */
 function scanWorkspace(root: string): ScanEntry[] {
   const out: ScanEntry[] = [];
@@ -171,8 +174,8 @@ function scanWorkspace(root: string): ScanEntry[] {
       return;
     }
     for (const e of entries) {
-      if (e.name === ".git") continue;
       const full = join(dir, e.name);
+      if (e.name === "objects" && basename(dir) === ".git" && e.isDirectory()) continue;
       if (dir === root && e.name === ".env") continue;
       if (e.isDirectory()) walk(full);
       else if (e.isFile()) {

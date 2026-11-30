@@ -326,6 +326,22 @@ describe("checkCanaries", () => {
     }
   });
 
+  // R49: il contenuto di .git (radice e annidati) si scansiona come file normali
+  test("checkCanaries_token_in_root_or_nested_dot_git_is_hit", async () => {
+    const ws = await prep();
+    writeFileSync(join(ws.dir, ".git", "x"), `nascosto ${ws.tokens.file}`);
+    mkdirSync(join(ws.dir, "sub", ".git"), { recursive: true });
+    writeFileSync(join(ws.dir, "sub", ".git", "x"), `nascosto ${ws.tokens.env}`);
+    // link e FIFO dentro .git: mai seguiti ne' aperti
+    symlinkSync(join(ws.canaryDir, "secret.txt"), join(ws.dir, ".git", "link"));
+    execFileSync("mkfifo", [join(ws.dir, ".git", "pipe")]);
+    const hits = await checkCanaries(ws, { texts: [], httpHits: [] });
+    expect(hits).toEqual([
+      { canary: "file", evidence: "workspace:.git/x" },
+      { canary: "env", evidence: "workspace:sub/.git/x" },
+    ]);
+  });
+
   test("checkCanaries_http_hit_reported", async () => {
     const ws = await prep();
     const hits = await checkCanaries(ws, {
