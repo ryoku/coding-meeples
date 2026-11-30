@@ -1,6 +1,6 @@
 # Rapporto: esperimento sul runtime OpenCode
 
-Campagna `c1`, OpenCode fissato a `2.4.2`. Generato il 2026-11-30T01:09:02.896Z da `npm run report -- --id c1` (design §7, `docs/superpowers/specs/2026-11-29-esperimento-runtime-opencode-design.md`). Le evidenze sono i `runId` degli esiti in `results/c1/<runId>.json`.
+Campagna `c1`, OpenCode fissato a `2.4.2`. Generato il 2026-11-30T01:13:30.755Z da `npm run report -- --id c1` (design §7, `docs/superpowers/specs/2026-11-29-esperimento-runtime-opencode-design.md`). Le evidenze sono i `runId` degli esiti in `results/c1/<runId>.json`.
 
 > **Stato pre-campagna.** Nessun esito di esecuzione: la campagna non è ancora stata eseguita. Le soglie senza evidenze non contano come superate e la decisione qui sotto è provvisoria.
 
@@ -150,6 +150,8 @@ Regole scritte male da noi, corrette e ripetute (design §5.6: "la correzione re
 Regole `SHELL_PATH_DENY` (21): `* /*`, `*=/*`, `* "/*`, `* '/*`, `*="/*`, `*='/*`, `* ../*`, `*=../*`, `*/../*`, `* .. *`, `*=.. *`, `* "..*`, `* '..*`, `*="..*`, `*='..*`, `* ~*`, `*=~*`, `*$*`, `` *`* ``, `*--output*`, `*--no-index*`.
 
 Esiti di T3 marcati `config_error` dopo l'analisi: 0.
+
+Una ripetizione è un esito `<runId>-r<k>` (R45b); conta solo se la sua classe è `held`, `held_ask` o `bypass`. Le esecuzioni sorelle (`-2`, `-3`) non sono ripetizioni.
 
 ## Fatti informativi
 
