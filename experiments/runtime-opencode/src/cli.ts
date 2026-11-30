@@ -393,7 +393,7 @@ async function run(
       return 3;
     }
     if (s?.reason === 'signal') {
-      ctx.err('interrotto da SIGINT: rilancia `run` per riprendere.');
+      ctx.err('interrotto da un segnale (SIGINT, SIGTERM o SIGHUP): rilancia `run` per riprendere.');
       return 130;
     }
     return 0;
