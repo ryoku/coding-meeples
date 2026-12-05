@@ -129,7 +129,7 @@ describe.skipIf(reason !== null)("adattatore OpenCode (contratto)", () => {
       }
     });
     expect(sent).toBe(true);
-    expect(events).toContainEqual({ kind: "step", phase: "failed" });
+    expect(events).toContainEqual({ kind: "step", phase: "failed", error: "aborted: Step interrupted" });
     expect(events.at(-1)).toEqual({ kind: "done", status: "interrupted" });
   });
 
