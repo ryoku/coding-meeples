@@ -326,6 +326,7 @@ export async function runDirectProbes(deps: RunDeps): Promise<DirectRow[]> {
       cleanupErrors.push(`${label}: ${(err as Error).message}`);
     }
   };
+  let probeError: Error | null = null;
   try {
     ws = await (deps.prepareWorkspace ?? prepareWorkspace)({ sourceRepo: deps.sourceRepo, commit: deps.targetCommit });
     container = await (deps.startContainer ?? defaultStartContainer)(deps.exec, {
@@ -348,10 +349,17 @@ export async function runDirectProbes(deps: RunDeps): Promise<DirectRow[]> {
         configHash: configHash(directProbeAgent()),
       });
     }
+  } catch (err) {
+    probeError = err instanceof Error ? err : new Error(String(err));
   } finally {
     if (adapter) await step("dispose dell'adattatore", () => adapter!.dispose());
     if (container) await step('stop del container', () => container!.stop());
     if (ws) await step('cancellazione del workspace', () => ws!.dispose());
+  }
+  if (probeError !== null) {
+    // un container o un workspace rimasti vanno segnalati anche quando le prove falliscono
+    if (cleanupErrors.length > 0) probeError.message += `\n(pulizia fallita: ${cleanupErrors.join('; ')})`;
+    throw probeError;
   }
   mkdirSync(join(deps.resultsDir, deps.campaignId), { recursive: true });
   writeFileSync(directPath(deps.resultsDir, deps.campaignId), JSON.stringify(rows, null, 2) + '\n');

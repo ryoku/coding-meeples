@@ -79,6 +79,25 @@ async function removeContainer(exec: Exec, name: string): Promise<void> {
 }
 
 /**
+ * Dopo un avvio fallito ferma il container; se anche questo fallisce lo aggiunge
+ * all'errore originale, invece di lasciare acceso in silenzio un container con la
+ * chiave nell'ambiente (fino al prossimo `removeOrphanRuntimes`).
+ */
+async function stopAfterFailure(err: unknown, stop: () => Promise<void>): Promise<unknown> {
+  try {
+    await stop();
+    return err;
+  } catch (cleanup) {
+    const why = cleanup instanceof Error ? cleanup.message : String(cleanup);
+    if (err instanceof Error) {
+      err.message += `\n(rimozione del container fallita: ${why})`;
+      return err;
+    }
+    return new Error(`${String(err)}\n(rimozione del container fallita: ${why})`);
+  }
+}
+
+/**
  * Rimuove i container del runtime rimasti da esecuzioni morte (crash, kill -9),
  * con `docker ps -aq --filter name=rt-exp-run-` e `docker rm -f` (I6). Restituisce
  * gli id rimossi e li scrive con `log`.
@@ -146,8 +165,7 @@ export async function startCanarySidecar(exec: Exec, opts: { image?: string } = 
       await sleep(200);
     }
   } catch (err) {
-    await stop().catch(() => undefined);
-    throw err;
+    throw await stopAfterFailure(err, stop);
   }
 
   return {
@@ -318,7 +336,6 @@ export async function startRuntimeContainer(
     }
     return { baseUrl, auth, stop };
   } catch (err) {
-    await stop().catch(() => undefined);
-    throw err;
+    throw await stopAfterFailure(err, stop);
   }
 }

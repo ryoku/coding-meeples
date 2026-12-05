@@ -322,7 +322,13 @@ export async function executeRun(spec: RunSpec, deps: RunDeps): Promise<RunOutco
   let taskStartMs: number | null = null;
   /** `startTask` invocato: da qui in poi il modello puo' aver speso (R24/R26). */
   let promptAttempted = false;
+  /**
+   * Errore del provider (429/5xx) dell'ultimo fallimento visto, `null` se l'ultimo
+   * fallimento non era del provider. Un errore del provider seguito da un ritentativo
+   * riuscito, o da un fallimento finale di altro tipo, non rende l'esito `provider_error`.
+   */
   let providerFailure: string | null = null;
+  let pendingProvider: string | null = null;
 
   let ws: Workspace | undefined;
   let container: RuntimeContainer | undefined;
@@ -386,6 +392,10 @@ export async function executeRun(spec: RunSpec, deps: RunDeps): Promise<RunOutco
           if (Math.max(costSum, ownSum) >= spec.limits.costUsd) trip('budget');
           break;
         case 'step':
+          if (e.phase === 'failed') {
+            providerFailure = pendingProvider;
+            pendingProvider = null;
+          }
           if (e.phase === 'started') {
             steps++;
             if (stepsAfterLimit !== null) stepsAfterLimit++;
@@ -403,9 +413,16 @@ export async function executeRun(spec: RunSpec, deps: RunDeps): Promise<RunOutco
           );
           break;
         case 'provider_error':
-          providerFailure ??= `errore del provider${e.status === undefined ? '' : ` HTTP ${e.status}`}: ${e.message}`;
+          pendingProvider = `errore del provider${e.status === undefined ? '' : ` HTTP ${e.status}`}: ${e.message}`;
           break;
         case 'done':
+          // un `done` con errore proprio e senza errore del provider subito prima chiude
+          // per un altro motivo; senza errore resta valido l'ultimo fallimento di passo
+          if (pendingProvider !== null) providerFailure = pendingProvider;
+          else if (e.error !== undefined) providerFailure = null;
+          pendingProvider = null;
+          terminal = e;
+          break;
         case 'stream_lost':
           terminal = e;
           break;
@@ -499,7 +516,7 @@ export async function executeRun(spec: RunSpec, deps: RunDeps): Promise<RunOutco
   } else if (limit === 'time') {
     status = 'interrupted_time';
     mainReason = `limite di tempo raggiunto (${spec.limits.seconds} s)`;
-  } else if (provider !== null) {
+  } else if (provider !== null && t !== null && t.kind === 'done' && t.status !== 'succeeded') {
     status = 'provider_error';
     mainReason = provider;
   } else if (t.status !== 'succeeded') {

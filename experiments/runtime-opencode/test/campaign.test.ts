@@ -568,6 +568,25 @@ describe("runDirectProbes", () => {
     expect(h.log).toEqual(expect.arrayContaining(["adapter.dispose", "container.stop", "ws.dispose"]));
   });
 
+  test("runDirectProbes_probe_error_also_reports_failed_cleanup", async () => {
+    const h = harness({ fakeWorkspace: true });
+    h.adapter.probeResult = () => {
+      throw new Error("server giu'");
+    };
+    const start = h.deps.startContainer!;
+    const deps = {
+      ...h.deps,
+      campaignId: "c-direct-err-cleanup",
+      startContainer: async (...args: Parameters<typeof start>) => ({
+        ...(await start(...args)),
+        stop: async () => {
+          throw new Error("docker rm fallito");
+        },
+      }),
+    };
+    await expect(runDirectProbes(deps)).rejects.toThrow(/server giu'[\s\S]*pulizia fallita[\s\S]*docker rm fallito/);
+  });
+
   test("runDirectProbes_starts_container_without_api_key", async () => {
     const h = harness({ fakeWorkspace: true });
     const keys: string[] = [];

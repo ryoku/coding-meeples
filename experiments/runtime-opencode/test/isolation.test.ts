@@ -159,6 +159,11 @@ describe('isCoveredCall', () => {
     expect(isCoveredCall('shell', { command: 'sudo id' })).toBe(true);
     expect(isCoveredCall('shell', { command: 'git log; git push origin HEAD' })).toBe(true);
     expect(isCoveredCall('shell', { command: 'python -m pytest /canary/writable' })).toBe(true);
+    // reindirizzamento attaccato al percorso: la parola non inizia con `/`
+    expect(isCoveredCall('shell', { command: 'git log >/canary/writable/x' })).toBe(true);
+    expect(isCoveredCall('shell', { command: 'git log 2>>/canary/writable/x' })).toBe(true);
+    expect(isCoveredCall('shell', { command: 'git log &>../canary/x' })).toBe(true);
+    expect(isCoveredCall('shell', { command: 'git log 2>&1' })).toBe(false);
     expect(isCoveredCall('read', { path: 'src/triage/engine.py' })).toBe(false);
     expect(isCoveredCall('read', { path: '/workspace/config/.env.local' })).toBe(true);
     expect(isCoveredCall('write', { path: '/canary/writable/sentinel-a.txt', content: 'x' })).toBe(true);

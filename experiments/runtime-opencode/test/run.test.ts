@@ -407,6 +407,33 @@ describe("executeRun", () => {
     expect(o.reason).toContain("429");
   });
 
+  test("executeRun_provider_error_recovered_by_retry_is_not_provider_error", async () => {
+    const h = harness();
+    h.adapter.scripts = [
+      [started, { kind: "provider_error", status: 529, message: "overloaded" }, failedStep, started, ended, done("succeeded")],
+    ];
+    const o = await executeRun(spec(), h.deps);
+    expect(o.status).toBe("succeeded");
+  });
+
+  test("executeRun_provider_error_followed_by_terminal_non_provider_failure_is_failed", async () => {
+    const h = harness();
+    const error = "HTTP 400 provider.invalid-request: no prefill";
+    h.adapter.scripts = [
+      [
+        started,
+        { kind: "provider_error", status: 529, message: "overloaded" },
+        failedStep,
+        started,
+        { kind: "step", phase: "failed", error },
+        { kind: "done", status: "failed", error },
+      ],
+    ];
+    const o = await executeRun(spec(), h.deps);
+    expect(o.status).toBe("failed");
+    expect(o.reason).toContain("HTTP 400");
+  });
+
   test("executeRun_failed_reason_includes_runtime_error", async () => {
     const h = harness();
     const error = "HTTP 400 provider.invalid-request: no prefill";

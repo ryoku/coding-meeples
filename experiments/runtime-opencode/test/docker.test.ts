@@ -54,7 +54,7 @@ async function fakeServer(status: () => number): Promise<{ port: number; seenAut
 }
 
 /** Exec finto: registra le chiamate e, su `docker run`, legge il file passato a `--env-file` mentre esiste. */
-function fakeExec(opts: { port: number; runCode?: number; logs?: string }): { exec: Exec; calls: Call[] } {
+function fakeExec(opts: { port: number; runCode?: number; logs?: string; rmCode?: number }): { exec: Exec; calls: Call[] } {
   const calls: Call[] = [];
   const exec: Exec = async (cmd, args) => {
     const call: Call = { cmd, args: [...args] };
@@ -69,6 +69,7 @@ function fakeExec(opts: { port: number; runCode?: number; logs?: string }): { ex
     }
     if (args[0] === "port") return { stdout: `127.0.0.1:${opts.port}\n`, stderr: "", code: 0 };
     if (args[0] === "logs") return { stdout: opts.logs ?? "", stderr: "", code: 0 };
+    if (args[0] === "rm" && opts.rmCode) return { stdout: "", stderr: "daemon busy", code: opts.rmCode };
     return { stdout: "", stderr: "", code: 0 };
   };
   return { exec, calls };
@@ -77,7 +78,7 @@ function fakeExec(opts: { port: number; runCode?: number; logs?: string }): { ex
 const KEY = "sk-ant-not-real-0123456789";
 const CONFIG = { default_agent: "rt-agent", permissions: [{ action: "external_directory", resource: "*", effect: "deny" }] };
 
-async function start(extra: { runCode?: number; logs?: string; status?: () => number; healthTimeoutMs?: number } = {}) {
+async function start(extra: { runCode?: number; logs?: string; rmCode?: number; status?: () => number; healthTimeoutMs?: number } = {}) {
   const ws = fakeWorkspace();
   const srv = await fakeServer(extra.status ?? (() => 200));
   const { exec, calls } = fakeExec({ port: srv.port, ...extra });
@@ -236,6 +237,16 @@ describe("startRuntimeContainer", () => {
     expect(s.calls.some((c) => c.args.join(" ") === `rm -f ${name}`)).toBe(true);
     const etc = values(run.args, "-v").find((m) => m.endsWith(":/etc/opencode:ro"))!;
     expect(existsSync(etc.split(":")[0]!)).toBe(false);
+  });
+
+  test("runtime_health_timeout_reports_failed_container_removal", async () => {
+    const s = await start({ status: () => 503, healthTimeoutMs: 600, rmCode: 1 });
+    const err = await s.promise.then(
+      () => null,
+      (e: unknown) => e as Error,
+    );
+    expect(err!.message).toMatch(/non è pronto/);
+    expect(err!.message).toMatch(/rimozione del container fallita.*daemon busy/s);
   });
 
   test("runtime_health_timeout_message_includes_redacted_logs", async () => {
