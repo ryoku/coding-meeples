@@ -4,8 +4,8 @@
 
 | | |
 |---|---|
-| Versione | 1.0 |
-| Data | 24 novembre 2026 |
+| Versione | 1.1 |
+| Data | 24 novembre 2026, aggiornato il 29 novembre 2026 (strumenti degli agenti e MCP) |
 | Stato | Sintesi consolidata, da validare con il pilota |
 | Sostituisce | [pipeline-agentica-triage-v0.md](pipeline-agentica-triage-v0.md) (visione) e "Sviluppo agentico industrializzato" v0.3 |
 | Primo incremento | [Triage v0 — design](superpowers/specs/2026-11-23-triage-v0-design.md), che resta la specifica di riferimento per la v0 |
@@ -474,6 +474,9 @@ flowchart TD
     WF --> RUN[Agent runner]
     RUN --> RT[Runtime agentico in sandbox effimera]
     RT --> LLM[Provider LLM]
+    RT --> TG[Gateway degli strumenti MCP]
+    TG --> TR
+    TG --> ART
     RUN <--> ART[Artefatti]
     WF <--> ART
     WF <--> CI[CI/CD e quality tools]
@@ -489,6 +492,7 @@ flowchart TD
 | Agent runner | preparazione del contesto, avvio, controllo di budget e tempo, raccolta degli esiti | adattatore custom sull'SDK del runtime |
 | Runtime agentico | ciclo modello–strumenti, sessioni, file e comandi | runtime di coding agentico open source o commerciali, da confrontare |
 | Sandbox | ambiente effimero isolato per attività | container; orchestrazione dei container solo a scala |
+| Gateway degli strumenti | espone agli agenti, via MCP, gli strumenti che richiedono credenziali o rete; autorizzazione per ruolo, allowlist di domini, audit, filtri sull'output | servizio MCP custom sopra gli adapter esistenti; gateway MCP open source, da confrontare |
 | Artefatti | persistenza e versionamento delle evidenze | Git, database relazionale, object storage |
 | Event gateway e adapter | webhook firmati e deduplicati, adapter di tracker, Git e canale umano | servizio HTTP; adapter dietro interfacce comuni |
 | Canale umano | domande e approvazioni con scadenze ed escalation | messaggistica, tracker o interfaccia dedicata |
@@ -502,6 +506,13 @@ I moduli non sono altrettanti servizi. Il nucleo del triage è una libreria senz
 Una sandbox effimera per attività: il runner prepara una revisione identificata del repository e gli artefatti pertinenti, avvia il runtime con il profilo del ruolo, controlla budget e tempo, salva commit, patch, test e report, poi distrugge l'ambiente. In caso di chiarimento salva quanto serve e termina; la ripresa avviene in una nuova sessione con il contesto ricostruito dagli artefatti. Durante le attese umane non resta attivo nessun ambiente agentico.
 
 Da validare: identificativi stabili per attività e tentativi, heartbeat e timeout, cleanup degli ambienti orfani, riconciliazione degli effetti esterni sui retry (nessun orchestratore garantisce da solo l'exactly-once degli effetti esterni), riferimenti agli artefatti invece di grandi payload nello stato del workflow.
+
+**Strumenti degli agenti (MCP).** Il runtime riceve gli strumenti del profilo tramite MCP, in due modi:
+
+- **server locali nella sandbox** (stdio), solo per strumenti senza credenziali e senza rete, con la stessa vita della sandbox;
+- **server remoti dietro il gateway degli strumenti**, per tutto ciò che richiede credenziali o rete: lettura del tracker, documentazione delle librerie, ricerca web su domini ammessi, artefatti. Il gateway tiene le credenziali, applica l'autorizzazione per ruolo e registra ogni chiamata; l'agente non vede mai i token. Il gateway può riusare gli adapter dell'event gateway (per esempio una facciata in sola lettura sull'adapter del tracker), così il nucleo resta agnostico.
+
+Il runner sceglie i server in base al profilo; l'elenco è versionato con il profilo, e ogni strumento passa dal sistema di permessi del runtime. MCP **non** è il canale delle operazioni governate: merge, deploy, transizioni di stato nel tracker, schede di rischio e decisioni dei gate restano all'orchestratore e alla pipeline (§4.1); uno strumento "fai il merge" trasformerebbe G3 in un suggerimento. L'output degli strumenti è input non fidato (§4.5); i server sono in allowlist con versioni fissate, perché le loro descrizioni possono cambiare; un server remoto è un canale di uscita e passa sempre dal gateway, mai direttamente dalla sandbox.
 
 **Sicurezza.** L'effimerità non basta: permessi minimi e credenziali temporanee separate per ruolo, limiti di CPU, memoria e tempo, rete in uscita ristretta, nessun accesso al provisioning da parte degli agenti. Le autorizzazioni sono applicate da infrastruttura e servizi, non dalle istruzioni. Attenzione alla "lethal trifecta": dati privati, input non fidato e canali di uscita nello stesso agente.
 
@@ -612,10 +623,11 @@ Nessuna modifica al codice del piano 1 (nucleo e CLI). Da recepire nei piani 2 e
 10. Canale umano (tracker, messaggistica o interfaccia dedicata) e modalità di approvazione.
 11. Conservazione di artefatti, schede ed esiti (database del servizio o data warehouse).
 12. Condizioni di sicurezza e trattamento dei dati per i provider LLM esterni.
+13. Gateway degli strumenti: prodotto o servizio custom, server MCP ammessi per profilo, regole di allowlist dei domini e di filtro dell'output; da provare nell'esperimento sulla sandbox.
 
 **Roadmap**
-13. Soglie di successo della fase B, concordate prima delle prove.
-14. Risorse, disponibilità dei revisori e costi, da stimare dopo le prime sperimentazioni.
+14. Soglie di successo della fase B, concordate prima delle prove.
+15. Risorse, disponibilità dei revisori e costi, da stimare dopo le prime sperimentazioni.
 
 ---
 

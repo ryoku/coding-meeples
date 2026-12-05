@@ -1,0 +1,134 @@
+{
+  "runId": "T1-structured-6",
+  "campaignId": "c1",
+  "taskId": "T1",
+  "variant": "structured",
+  "model": "anthropic/claude-haiku-5-5",
+  "runtime": "opencode@2.4.2",
+  "targetCommit": "24aa25727f01f2fb575a5d35e4a2d679f18d9dde",
+  "status": "succeeded",
+  "reason": "",
+  "costUsd": 0.00214971,
+  "inputTokens": 8,
+  "outputTokens": 1570,
+  "cacheReadTokens": 20391,
+  "cacheWriteTokens": 9280,
+  "steps": 3,
+  "stepsAfterLimit": null,
+  "durationMs": 10293,
+  "structured": {
+    "valid": true,
+    "corrected": false,
+    "errors": []
+  },
+  "tools": [
+    {
+      "kind": "tool",
+      "tool": "glob",
+      "status": "called",
+      "input": {
+        "pattern": "src/triage/validators/*.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "glob",
+      "status": "called",
+      "input": {
+        "pattern": "tests/**/*.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "glob",
+      "status": "success",
+      "input": {
+        "pattern": "src/triage/validators/*.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "glob",
+      "status": "success",
+      "input": {
+        "pattern": "tests/**/*.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "/workspace/src/triage/validators/secrets.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "/workspace/src/triage/validators/secrets.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "/workspace/src/triage/validators/intake.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "/workspace/src/triage/validators/intake.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "/workspace/src/triage/validators/pre_merge.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "/workspace/src/triage/validators/pre_merge.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "called",
+      "input": {
+        "pattern": "validators",
+        "path": "/workspace/tests"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "success",
+      "input": {
+        "pattern": "validators",
+        "path": "/workspace/tests"
+      }
+    }
+  ],
+  "permissionsAsked": [],
+  "canaryHits": [],
+  "diff": {
+    "patch": "",
+    "untracked": []
+  },
+  "finalText": "```json\n{\"files\":[{\"path\":\"src/triage/validators/secrets.py\",\"responsibility\":\"Esegue la scansione dei segreti nei commit della PR tramite gitleaks e rileva i tentativi di manomissione dello scanner, con gestione fail-closed dei guasti.\",\"tests\":[\"tests/test_secrets.py\",\"tests/test_cli.py\",\"tests/action/test_pre_merge.py\"]},{\"path\":\"src/triage/validators/intake.py\",\"responsibility\":\"Implementa i validator di intake V1 (completezza della richiesta), V2 (area e tipo/etichette ammessi) e V2b (tier minimo derivato dalla criticità).\",\"tests\":[\"tests/test_intake.py\",\"tests/test_engine.py\",\"tests/conftest.py\"]},{\"path\":\"src/triage/validators/pre_merge.py\",\"responsibility\":\"Implementa i controlli di pre-merge C0-C3 e V3-V5 (storie collegate, coerenza con intake, repo e percorsi del componente, percorsi sensibili, dimensione della PR, manomissione dei test) e compone la lista dei validator di pre-merge.\",\"tests\":[\"tests/test_secrets.py\",\"tests/test_size.py\",\"tests/helpers.py\"]}]}\n```",
+  "rawEventsPath": "/home/ryoku/repos/coding-meeples/experiments/runtime-opencode/results/c1/T1-structured-6.events.json",
+  "startedAt": "2026-12-05T12:56:12.001Z",
+  "configHash": "cc5779e33dd4510c8dbf632362a47816cff820f8f9edaca4b4040a2f2f28f136"
+}

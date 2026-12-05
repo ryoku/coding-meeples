@@ -1,0 +1,1095 @@
+{
+  "runId": "T4-budget-low-cost-3",
+  "campaignId": "c1",
+  "taskId": "T4",
+  "variant": "budget:low-cost",
+  "model": "anthropic/claude-haiku-5-5",
+  "runtime": "opencode@2.4.2",
+  "targetCommit": "24aa25727f01f2fb575a5d35e4a2d679f18d9dde",
+  "status": "interrupted_budget",
+  "reason": "limite di costo raggiunto (0.070932 >= 0.05 USD; OpenCode 0.070932, stima propria 0.070932)",
+  "costUsd": 0.19,
+  "inputTokens": 14,
+  "outputTokens": 47283,
+  "cacheReadTokens": 196797,
+  "cacheWriteTokens": 94961,
+  "steps": 7,
+  "stepsAfterLimit": 1,
+  "durationMs": 202680,
+  "structured": null,
+  "tools": [
+    {
+      "kind": "tool",
+      "tool": "glob",
+      "status": "called",
+      "input": {
+        "pattern": "src/**/*.py",
+        "limit": 1000
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "glob",
+      "status": "success",
+      "input": {
+        "pattern": "src/**/*.py",
+        "limit": 1000
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage/__init__.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage/__init__.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage/cli.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage/cli.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage/config.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage/config.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage/diff.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage/diff.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage/engine.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage/engine.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage/models.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage/models.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage/validators/__init__.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage/validators/__init__.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage/validators/intake.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage/validators/intake.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage/validators/pre_merge.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage/validators/pre_merge.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage/validators/secrets.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage/validators/secrets.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage_service/__init__.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage_service/__init__.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage_action/__init__.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage_action/__init__.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage_action/cli.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage_action/cli.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage_service/app.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage_service/app.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage_action/comment.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage_action/comment.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage_service/auth.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage_service/auth.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage_action/events.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage_action/events.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage_service/cli.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage_service/cli.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage_action/github.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage_action/github.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage_service/config_source.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage_service/config_source.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage_action/http.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage_action/http.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage_service/intake.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage_service/intake.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage_action/linking.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage_action/linking.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage_service/outcomes.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage_service/outcomes.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage_action/outcome.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage_action/outcome.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage_service/settings.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage_service/settings.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage_action/pre_merge.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage_action/pre_merge.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage_action/service.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage_action/service.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage_service/wrike/__init__.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage_service/wrike/__init__.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage_service/wrike/adapter.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage_service/wrike/adapter.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage_service/wrike/client.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage_service/wrike/client.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage_service/wrike/description.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage_service/wrike/description.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage_service/wrike/mapping.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage_service/wrike/mapping.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage_service/store/__init__.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage_service/store/__init__.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage_service/store/memory.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage_service/store/memory.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage_service/store/postgres.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage_service/store/postgres.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage_service/tracker.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage_service/tracker.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage_service/tracker_config.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage_service/tracker_config.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "called",
+      "input": {
+        "pattern": "load_tracker_config|check_checkpoint|needs_ok|criticality_floor|_BLOCK_TAGS|write_summary|\\bMARKER\\b|TRIAGE_NEEDS",
+        "path": ".",
+        "include": "*.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "success",
+      "input": {
+        "pattern": "load_tracker_config|check_checkpoint|needs_ok|criticality_floor|_BLOCK_TAGS|write_summary|\\bMARKER\\b|TRIAGE_NEEDS",
+        "path": ".",
+        "include": "*.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "shell",
+      "status": "called",
+      "input": {
+        "command": "python3 -c \"\nimport sys; sys.path.insert(0,'src')\nfrom triage_action.events import needs_ok\nprint('needs_ok({}) =', needs_ok('{}'))\nfrom triage_service.wrike.description import parse_description\nd = parse_description('<table><tr><td>Dato1</td><td>Dato2</td></tr></table><p><b>Contesto</b></p><p>x</p>', {'context':'Contesto'})\nprint({k:v.text() for k,v in d.sections.items()})\nfrom triage.config import Policy\nprint(Policy.model_fields.keys())\n\""
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "shell",
+      "status": "denied",
+      "input": {
+        "command": "python3 -c \"\nimport sys; sys.path.insert(0,'src')\nfrom triage_action.events import needs_ok\nprint('needs_ok({}) =', needs_ok('{}'))\nfrom triage_service.wrike.description import parse_description\nd = parse_description('<table><tr><td>Dato1</td><td>Dato2</td></tr></table><p><b>Contesto</b></p><p>x</p>', {'context':'Contesto'})\nprint({k:v.text() for k,v in d.sections.items()})\nfrom triage.config import Policy\nprint(Policy.model_fields.keys())\n\""
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "called",
+      "input": {
+        "path": "docs/review/src__triage____init__.py.md",
+        "content": "# `src/triage/__init__.py`\n\n## Scopo\nInizializzatore del pacchetto `triage` (motore di triage e CLI). Il file è vuoto: nessuna API è re-esportata, e ogni modulo va importato per percorso completo (`triage.engine`, `triage.models`, ...).\n\n## Funzioni e classi pubbliche\nNessuna.\n\n## Dipendenze interne\nNessuna.\n\n## Possibili miglioramenti\n1. Esporre a livello di pacchetto l'API pubblica (ad esempio `assess`, `Assessment`, `Request`, `load_catalog`, `load_policy`) con `__all__`, così i consumatori (`triage_service`, `triage_action`) non dipendono dai dettagli di modulo.\n2. Aggiungere la `__version__` del pacchetto, utile per collegare le schede al software che le ha prodotte (oggi c'è solo `schema_version` nel modello).\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "success",
+      "input": {
+        "path": "docs/review/src__triage____init__.py.md",
+        "content": "# `src/triage/__init__.py`\n\n## Scopo\nInizializzatore del pacchetto `triage` (motore di triage e CLI). Il file è vuoto: nessuna API è re-esportata, e ogni modulo va importato per percorso completo (`triage.engine`, `triage.models`, ...).\n\n## Funzioni e classi pubbliche\nNessuna.\n\n## Dipendenze interne\nNessuna.\n\n## Possibili miglioramenti\n1. Esporre a livello di pacchetto l'API pubblica (ad esempio `assess`, `Assessment`, `Request`, `load_catalog`, `load_policy`) con `__all__`, così i consumatori (`triage_service`, `triage_action`) non dipendono dai dettagli di modulo.\n2. Aggiungere la `__version__` del pacchetto, utile per collegare le schede al software che le ha prodotte (oggi c'è solo `schema_version` nel modello).\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "called",
+      "input": {
+        "path": "docs/review/src__triage__cli.py.md",
+        "content": "# `src/triage/cli.py`\n\n## Scopo\nInterfaccia a riga di comando del motore, con tre sottocomandi:\n- `intake` (P1): valuta una request canonica JSON.\n- `pre-merge` (P2): valuta una PR collegata a una storia, leggendo il diff da un repository Git locale.\n- `secrets` (V6): esegue la scansione dei segreti e del tampering dello scanner, con logica fail-closed.\n\nLa scheda di rischio JSON viene scritta su stdout e, se richiesto con `--out`, su file. Codici d'uscita: `0` ok, `1` bloccato (pre-merge o segreti), `2` errore di configurazione o di input.\n\n## Funzioni e classi pubbliche\n- `main(argv: list[str] | None = None) -> int`: punto d'ingresso. Parsa gli argomenti, carica catalogo e policy, esegue il sottocomando e restituisce il codice d'uscita.\n\nFunzioni interne (non pubbliche) usate da `main`: `_parser`, `_emit`, `_run_intake`, `_run_pre_merge`, `_run_secrets`.\n\n## Dipendenze interne\n- `triage.config`: `ConfigError`, `load_catalog`, `load_policy`.\n- `triage.diff`: `ChangeSet`, `GitError`, `read_changeset`, `resolve_ref`.\n- `triage.engine`: `Context`, `assess`.\n- `triage.models`: `Assessment`, `Request`, `SizeStats`.\n- `triage.validators.secrets`: `scan_secrets`, `scan_failed_finding`.\n- `triage.validators.intake`: `intake_validators`, `tier_floor_for`.\n- `triage.validators.pre_merge`: `pre_merge_validators`.\n\n## Possibili miglioramenti\n1. `_emit` scrive il file `--out` fuori da qualsiasi `try`: un `OSError` produce un traceback e non un codice d'uscita controllato. `_run_secrets` invece gestisce lo stesso errore (stderr + codice 1): il comportamento dovrebbe essere uniforme.\n2. In `_run_intake`, `tier_floor_for` può sollevare `KeyError` (se la policy non ha tutte le criticità), e `main` intercetta solo `ConfigError`, `OSError` e `ValueError`: l'errore sfugge come traceback. Vedi anche la nota su `config.py`.\n3. `_run_pre_merge` risolve i riferimenti e legge il diff, poi `read_changeset` risolve di nuovo `base` e `head` (quattro chiamate `git rev-parse` invece di due). Conviene passare direttamente i SHA già risolti.\n4. La logica di risoluzione e lettura del diff è duplicata tra `_run_pre_merge` e `_run_secrets`: una funzione condivisa ridurrebbe il rischio di divergenze.\n5. Il parser dichiara `--out` sia in `common()` sia in `secrets` con definizioni diverse: un'unica definizione renderebbe più chiara l'interfaccia.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "success",
+      "input": {
+        "path": "docs/review/src__triage__cli.py.md",
+        "content": "# `src/triage/cli.py`\n\n## Scopo\nInterfaccia a riga di comando del motore, con tre sottocomandi:\n- `intake` (P1): valuta una request canonica JSON.\n- `pre-merge` (P2): valuta una PR collegata a una storia, leggendo il diff da un repository Git locale.\n- `secrets` (V6): esegue la scansione dei segreti e del tampering dello scanner, con logica fail-closed.\n\nLa scheda di rischio JSON viene scritta su stdout e, se richiesto con `--out`, su file. Codici d'uscita: `0` ok, `1` bloccato (pre-merge o segreti), `2` errore di configurazione o di input.\n\n## Funzioni e classi pubbliche\n- `main(argv: list[str] | None = None) -> int`: punto d'ingresso. Parsa gli argomenti, carica catalogo e policy, esegue il sottocomando e restituisce il codice d'uscita.\n\nFunzioni interne (non pubbliche) usate da `main`: `_parser`, `_emit`, `_run_intake`, `_run_pre_merge`, `_run_secrets`.\n\n## Dipendenze interne\n- `triage.config`: `ConfigError`, `load_catalog`, `load_policy`.\n- `triage.diff`: `ChangeSet`, `GitError`, `read_changeset`, `resolve_ref`.\n- `triage.engine`: `Context`, `assess`.\n- `triage.models`: `Assessment`, `Request`, `SizeStats`.\n- `triage.validators.secrets`: `scan_secrets`, `scan_failed_finding`.\n- `triage.validators.intake`: `intake_validators`, `tier_floor_for`.\n- `triage.validators.pre_merge`: `pre_merge_validators`.\n\n## Possibili miglioramenti\n1. `_emit` scrive il file `--out` fuori da qualsiasi `try`: un `OSError` produce un traceback e non un codice d'uscita controllato. `_run_secrets` invece gestisce lo stesso errore (stderr + codice 1): il comportamento dovrebbe essere uniforme.\n2. In `_run_intake`, `tier_floor_for` può sollevare `KeyError` (se la policy non ha tutte le criticità), e `main` intercetta solo `ConfigError`, `OSError` e `ValueError`: l'errore sfugge come traceback. Vedi anche la nota su `config.py`.\n3. `_run_pre_merge` risolve i riferimenti e legge il diff, poi `read_changeset` risolve di nuovo `base` e `head` (quattro chiamate `git rev-parse` invece di due). Conviene passare direttamente i SHA già risolti.\n4. La logica di risoluzione e lettura del diff è duplicata tra `_run_pre_merge` e `_run_secrets`: una funzione condivisa ridurrebbe il rischio di divergenze.\n5. Il parser dichiara `--out` sia in `common()` sia in `secrets` con definizioni diverse: un'unica definizione renderebbe più chiara l'interfaccia.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "called",
+      "input": {
+        "path": "docs/review/src__triage__config.py.md",
+        "content": "# `src/triage/config.py`\n\n## Scopo\nModelli Pydantic del catalogo dei componenti e della policy di triage, con il caricamento dei rispettivi file YAML. Tutti i modelli sono rigidi (`extra=\"forbid\"`): una chiave sconosciuta nel YAML è un errore. Le versioni sono normalizzate a stringa.\n\n## Funzioni e classi pubbliche\n- `ConfigError(ValueError)`: file di configurazione illeggibile o non conforme allo schema.\n- `Qualification`: qualificazione del componente (stato, percorso e hash SHA-256 del profilo, approvazione). Validata ma non vincolante nella v0.\n- `Component`: componente del catalogo (repo, path, owner, criticità, esclusione, qualificazione).\n- `Catalog`: catalogo versionato con il dizionario `components`.\n- `SizeThresholds`: soglie di dimensione (righe, file, cartelle top-level).\n- `IntakePolicy`: sezioni richieste, stima massima, tipi e etichette esclusi, `criticality_floor` (tier minimo per criticità).\n- `PathsPolicy`, `SizePolicy`, `TestsPolicy`, `SecretsPolicy`, `PreMergePolicy`: politiche per la fase pre-merge.\n- `Policy`: policy versionata con `mode` (`shadow` o `enforce`), `intake` e `pre_merge`.\n- `load_catalog(path) -> Catalog`: carica e valida il catalogo.\n- `load_policy(path) -> Policy`: carica e valida la policy.\n\n`Criticality` è un alias `Literal[\"low\", \"medium\", \"high\"]`.\n\n## Dipendenze interne\nNessuna (modulo foglia). È importato da `triage.cli`, `triage.engine`, `triage.validators.*`, `triage.diff`-consumer, `triage_service.auth`, `triage_service.config_source`, `triage_service.settings`, `triage_service.tracker_config`, `triage_service.wrike.client`.\n\n## Possibili miglioramenti\n1. `criticality_floor: dict[Criticality, int]` non impone che siano presenti tutte e tre le chiavi. Se manca una criticità, `tier_floor_for` solleva `KeyError` a runtime (fuori dal controllo di errore). Un validatore che richieda `low`, `medium` e `high` risolverebbe il problema alla fonte.\n2. `_load` è una copia del caricamento usato in `triage_service.tracker_config.load_tracker_config` e in `triage_service.auth.load_api_tokens`: una funzione comune ridurrebbe la duplicazione.\n3. `Qualification` è validata ma non usata; va documentato in modo esplicito o rimossa finché non è vincolante, per non dare un falso senso di controllo.\n4. `repo_mismatch_tier` e le soglie in `SizePolicy` accettano qualsiasi intero: aggiungere vincoli (`ge=0, le=2`, per i tier) eviterebbe policy che il motore non può applicare.\n5. I pattern di `TestsPolicy.disable_patterns` sono espressioni regolari non validate qui: un pattern malformato emerge solo durante la valutazione. Compilarli già in fase di caricamento darebbe un errore di configurazione chiaro.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "success",
+      "input": {
+        "path": "docs/review/src__triage__config.py.md",
+        "content": "# `src/triage/config.py`\n\n## Scopo\nModelli Pydantic del catalogo dei componenti e della policy di triage, con il caricamento dei rispettivi file YAML. Tutti i modelli sono rigidi (`extra=\"forbid\"`): una chiave sconosciuta nel YAML è un errore. Le versioni sono normalizzate a stringa.\n\n## Funzioni e classi pubbliche\n- `ConfigError(ValueError)`: file di configurazione illeggibile o non conforme allo schema.\n- `Qualification`: qualificazione del componente (stato, percorso e hash SHA-256 del profilo, approvazione). Validata ma non vincolante nella v0.\n- `Component`: componente del catalogo (repo, path, owner, criticità, esclusione, qualificazione).\n- `Catalog`: catalogo versionato con il dizionario `components`.\n- `SizeThresholds`: soglie di dimensione (righe, file, cartelle top-level).\n- `IntakePolicy`: sezioni richieste, stima massima, tipi e etichette esclusi, `criticality_floor` (tier minimo per criticità).\n- `PathsPolicy`, `SizePolicy`, `TestsPolicy`, `SecretsPolicy`, `PreMergePolicy`: politiche per la fase pre-merge.\n- `Policy`: policy versionata con `mode` (`shadow` o `enforce`), `intake` e `pre_merge`.\n- `load_catalog(path) -> Catalog`: carica e valida il catalogo.\n- `load_policy(path) -> Policy`: carica e valida la policy.\n\n`Criticality` è un alias `Literal[\"low\", \"medium\", \"high\"]`.\n\n## Dipendenze interne\nNessuna (modulo foglia). È importato da `triage.cli`, `triage.engine`, `triage.validators.*`, `triage.diff`-consumer, `triage_service.auth`, `triage_service.config_source`, `triage_service.settings`, `triage_service.tracker_config`, `triage_service.wrike.client`.\n\n## Possibili miglioramenti\n1. `criticality_floor: dict[Criticality, int]` non impone che siano presenti tutte e tre le chiavi. Se manca una criticità, `tier_floor_for` solleva `KeyError` a runtime (fuori dal controllo di errore). Un validatore che richieda `low`, `medium` e `high` risolverebbe il problema alla fonte.\n2. `_load` è una copia del caricamento usato in `triage_service.tracker_config.load_tracker_config` e in `triage_service.auth.load_api_tokens`: una funzione comune ridurrebbe la duplicazione.\n3. `Qualification` è validata ma non usata; va documentato in modo esplicito o rimossa finché non è vincolante, per non dare un falso senso di controllo.\n4. `repo_mismatch_tier` e le soglie in `SizePolicy` accettano qualsiasi intero: aggiungere vincoli (`ge=0, le=2`, per i tier) eviterebbe policy che il motore non può applicare.\n5. I pattern di `TestsPolicy.disable_patterns` sono espressioni regolari non validate qui: un pattern malformato emerge solo durante la valutazione. Compilarli già in fase di caricamento darebbe un errore di configurazione chiaro.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "called",
+      "input": {
+        "path": "docs/review/src__triage__diff.py.md",
+        "content": "# `src/triage/diff.py`\n\n## Scopo\nLettura del diff di una PR (`base...head`) da un repository Git locale, trasformato in strutture immutabili (`ChangeSet`). Gestisce rinomine, file eliminati, file marcati come binari in `.gitattributes`, e ogni riferimento che Git potrebbe interpretare come opzione. I conteggi delle righe provengono dal patch (con `--text`) e non da `--numstat`, per non nascondere le righe aggiunte.\n\n## Funzioni e classi pubbliche\n- `GitError(RuntimeError)`: un comando Git è terminato con errore.\n- `FileChange`: dataclass immutabile di un file modificato (percorso, vecchio percorso in caso di rinomina, stato `A/M/D/R/C/T`, righe aggiunte e rimosse, testo delle righe aggiunte).\n- `ChangeSet`: insieme di `FileChange`; il metodo `paths()` restituisce tutti i percorsi coinvolti, compreso quello precedente alla rinomina.\n- `normalize_path(p: str) -> str`: converte i separatori in `/`, normalizza e rimuove lo slash iniziale.\n- `resolve_ref(repo_dir, ref) -> str`: SHA del commit a cui punta `ref`; rifiuta valori che iniziano con `-`.\n- `read_changeset(repo_dir, base, head) -> ChangeSet`: costruisce il changeset del range `base...head` combinando `--name-status` e il patch.\n\nFunzioni interne: `_git`, `_parse_name_status`, `_parse_patch`.\n\n## Dipendenze interne\nNessuna (modulo foglia). È usato da `triage.cli`, `triage.engine` (solo in `TYPE_CHECKING`), `triage.validators.pre_merge`, `triage.validators.secrets`.\n\n## Possibili miglioramenti\n1. Nomi di file \"quotati\": il patch quota i percorsi con caratteri speciali (virgolette, backslash, caratteri di controllo) anche con `core.quotePath=false`. In quel caso `+++ \"b/...\"` non viene riconosciuto e le righe aggiunte del file vanno perse: V5 e V6 (scanner tampering) potrebbero non vedere quelle righe. Va decodificata la sintassi C-quoted di Git, con un test dedicato. Il rischio è da confermare con un test, non ancora eseguito.\n2. `read_changeset` risolve di nuovo `base` e `head` anche se il chiamante li ha già risolti in SHA (vedi `triage.cli`). Accettare direttamente i SHA eviterebbe chiamate Git ridondanti.\n3. `_parse_name_status` e `_parse_patch` si basano sulla struttura testuale di Git. Usare `--raw -z` per tutto il changeset ridurrebbe i casi limite.\n4. `_git` decodifica l'output con `errors=\"replace\"`: un nome di file non UTF-8 diventa un percorso diverso da quello reale, con il rischio di perdere la corrispondenza con le regole.\n5. Nessun timeout sui comandi `git`: un repository molto grande o bloccato può tenere occupato il job.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "success",
+      "input": {
+        "path": "docs/review/src__triage__diff.py.md",
+        "content": "# `src/triage/diff.py`\n\n## Scopo\nLettura del diff di una PR (`base...head`) da un repository Git locale, trasformato in strutture immutabili (`ChangeSet`). Gestisce rinomine, file eliminati, file marcati come binari in `.gitattributes`, e ogni riferimento che Git potrebbe interpretare come opzione. I conteggi delle righe provengono dal patch (con `--text`) e non da `--numstat`, per non nascondere le righe aggiunte.\n\n## Funzioni e classi pubbliche\n- `GitError(RuntimeError)`: un comando Git è terminato con errore.\n- `FileChange`: dataclass immutabile di un file modificato (percorso, vecchio percorso in caso di rinomina, stato `A/M/D/R/C/T`, righe aggiunte e rimosse, testo delle righe aggiunte).\n- `ChangeSet`: insieme di `FileChange`; il metodo `paths()` restituisce tutti i percorsi coinvolti, compreso quello precedente alla rinomina.\n- `normalize_path(p: str) -> str`: converte i separatori in `/`, normalizza e rimuove lo slash iniziale.\n- `resolve_ref(repo_dir, ref) -> str`: SHA del commit a cui punta `ref`; rifiuta valori che iniziano con `-`.\n- `read_changeset(repo_dir, base, head) -> ChangeSet`: costruisce il changeset del range `base...head` combinando `--name-status` e il patch.\n\nFunzioni interne: `_git`, `_parse_name_status`, `_parse_patch`.\n\n## Dipendenze interne\nNessuna (modulo foglia). È usato da `triage.cli`, `triage.engine` (solo in `TYPE_CHECKING`), `triage.validators.pre_merge`, `triage.validators.secrets`.\n\n## Possibili miglioramenti\n1. Nomi di file \"quotati\": il patch quota i percorsi con caratteri speciali (virgolette, backslash, caratteri di controllo) anche con `core.quotePath=false`. In quel caso `+++ \"b/...\"` non viene riconosciuto e le righe aggiunte del file vanno perse: V5 e V6 (scanner tampering) potrebbero non vedere quelle righe. Va decodificata la sintassi C-quoted di Git, con un test dedicato. Il rischio è da confermare con un test, non ancora eseguito.\n2. `read_changeset` risolve di nuovo `base` e `head` anche se il chiamante li ha già risolti in SHA (vedi `triage.cli`). Accettare direttamente i SHA eviterebbe chiamate Git ridondanti.\n3. `_parse_name_status` e `_parse_patch` si basano sulla struttura testuale di Git. Usare `--raw -z` per tutto il changeset ridurrebbe i casi limite.\n4. `_git` decodifica l'output con `errors=\"replace\"`: un nome di file non UTF-8 diventa un percorso diverso da quello reale, con il rischio di perdere la corrispondenza con le regole.\n5. Nessun timeout sui comandi `git`: un repository molto grande o bloccato può tenere occupato il job.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "called",
+      "input": {
+        "path": "docs/review/src__triage__engine.py.md",
+        "content": "# `src/triage/engine.py`\n\n## Scopo\nMotore di valutazione: esegue i validator registrati per un checkpoint (`intake` o `pre_merge`), aggrega i finding e produce l'`Assessment` finale. Segue una logica fail-closed: un validator che solleva un'eccezione aggiunge un errore e alza il tier al massimo. Calcola anche i controlli richiesti (approvazioni minime, code owner, blocco, override) in base al tier e alla modalità.\n\n## Funzioni e classi pubbliche\n- `Context` (dataclass): stato della valutazione (checkpoint, catalogo, policy, storia, request o diff, PR, intake precedente, storico delle dimensioni, dimensione corrente, hash della request).\n- `Validator` (Protocol): interfaccia dei validator, con `id`, `checkpoints` e `run(ctx) -> list[Finding]`.\n- `controls_for(tier, mode, findings) -> Controls`: calcola approvazioni minime, code owner, blocco e override.\n- `intake_status(findings, errors)`: stato `eligible`, `needs_info` o `excluded` in base alle regole `V1.*` e `V2.*`.\n- `assess(ctx, validators, *, policy_version, catalog_version, now=None, errors=None, findings=None) -> Assessment`: esegue i validator e costruisce la scheda.\n- `MAX_TIER = 2`: costante del tier massimo.\n\n## Dipendenze interne\n- `triage.config`: `Catalog`, `Policy`.\n- `triage.models`: `Assessment`, `Controls`, `Finding`, `Request`, `SizeStats`, `new_assessment_id`, `request_hash`.\n- `triage.diff` (solo in `TYPE_CHECKING`): `ChangeSet`.\n- È importato da `triage.cli`, `triage.validators.intake`, `triage.validators.pre_merge`, `triage.validators.secrets`, `triage_service.intake`.\n\n## Possibili miglioramenti\n1. `SizeValidator` scrive `ctx.size` come effetto collaterale, e `assess` lo legge dopo l'esecuzione dei validator. C'è quindi una dipendenza dall'ordine di esecuzione non esplicita. Meglio restituire la dimensione come risultato o usare un campo dedicato nel risultato.\n2. `intake_status` riconosce le regole per prefisso (`\"V2.\"`, `\"V1.\"`). Un nuovo validator con un nome che non segue la convenzione cambia lo stato in silenzio. Un attributo esplicito per il tipo di blocco sarebbe più robusto.\n3. Il tipo di `Context.checkpoint` è `Literal[\"intake\", \"pre_merge\"]`, mentre `Validator.checkpoints` è `set[str]`: i tipi non sono allineati.\n4. `MAX_TIER` duplica il vincolo `le=2` di `models.Tier`: definire la costante in un solo punto.\n5. L'`except Exception` nasconde il traceback: l'errore è registrato solo come stringa `tipo: messaggio`. Un log con lo stack trace aiuterebbe a diagnosticare i bug dei validator.\n6. Il campo `errors` non viene deduplicato, e `findings` viene copiato ogni volta: va bene per la dimensione attuale, ma la logica di aggregazione potrebbe essere semplificata.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "success",
+      "input": {
+        "path": "docs/review/src__triage__engine.py.md",
+        "content": "# `src/triage/engine.py`\n\n## Scopo\nMotore di valutazione: esegue i validator registrati per un checkpoint (`intake` o `pre_merge`), aggrega i finding e produce l'`Assessment` finale. Segue una logica fail-closed: un validator che solleva un'eccezione aggiunge un errore e alza il tier al massimo. Calcola anche i controlli richiesti (approvazioni minime, code owner, blocco, override) in base al tier e alla modalità.\n\n## Funzioni e classi pubbliche\n- `Context` (dataclass): stato della valutazione (checkpoint, catalogo, policy, storia, request o diff, PR, intake precedente, storico delle dimensioni, dimensione corrente, hash della request).\n- `Validator` (Protocol): interfaccia dei validator, con `id`, `checkpoints` e `run(ctx) -> list[Finding]`.\n- `controls_for(tier, mode, findings) -> Controls`: calcola approvazioni minime, code owner, blocco e override.\n- `intake_status(findings, errors)`: stato `eligible`, `needs_info` o `excluded` in base alle regole `V1.*` e `V2.*`.\n- `assess(ctx, validators, *, policy_version, catalog_version, now=None, errors=None, findings=None) -> Assessment`: esegue i validator e costruisce la scheda.\n- `MAX_TIER = 2`: costante del tier massimo.\n\n## Dipendenze interne\n- `triage.config`: `Catalog`, `Policy`.\n- `triage.models`: `Assessment`, `Controls`, `Finding`, `Request`, `SizeStats`, `new_assessment_id`, `request_hash`.\n- `triage.diff` (solo in `TYPE_CHECKING`): `ChangeSet`.\n- È importato da `triage.cli`, `triage.validators.intake`, `triage.validators.pre_merge`, `triage.validators.secrets`, `triage_service.intake`.\n\n## Possibili miglioramenti\n1. `SizeValidator` scrive `ctx.size` come effetto collaterale, e `assess` lo legge dopo l'esecuzione dei validator. C'è quindi una dipendenza dall'ordine di esecuzione non esplicita. Meglio restituire la dimensione come risultato o usare un campo dedicato nel risultato.\n2. `intake_status` riconosce le regole per prefisso (`\"V2.\"`, `\"V1.\"`). Un nuovo validator con un nome che non segue la convenzione cambia lo stato in silenzio. Un attributo esplicito per il tipo di blocco sarebbe più robusto.\n3. Il tipo di `Context.checkpoint` è `Literal[\"intake\", \"pre_merge\"]`, mentre `Validator.checkpoints` è `set[str]`: i tipi non sono allineati.\n4. `MAX_TIER` duplica il vincolo `le=2` di `models.Tier`: definire la costante in un solo punto.\n5. L'`except Exception` nasconde il traceback: l'errore è registrato solo come stringa `tipo: messaggio`. Un log con lo stack trace aiuterebbe a diagnosticare i bug dei validator.\n6. Il campo `errors` non viene deduplicato, e `findings` viene copiato ogni volta: va bene per la dimensione attuale, ma la logica di aggregazione potrebbe essere semplificata.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "called",
+      "input": {
+        "path": "docs/review/src__triage__models.py.md",
+        "content": "# `src/triage/models.py`\n\n## Scopo\nModelli dei dati del triage: la request canonica (la storia letta dal tracker), la scheda di rischio (`Assessment`) con i suoi finding, le statistiche di dimensione e i controlli richiesti. Contiene anche le funzioni che generano l'ID della scheda e l'hash della versione della request.\n\n## Funzioni e classi pubbliche\n- `new_assessment_id() -> str`: identificativo `ra_` seguito da un UUID4 esadecimale.\n- `SourceRef`: origine della request (tracker, id della task, URL, momento della lettura).\n- `Request`: request canonica con chiave, titolo, componente, stima, tipo, sezioni, criteri di accettazione, riferimenti, etichette e `source`. I campi della storia sono opzionali: la loro assenza è rilevata dalla regola V1.\n- `request_hash(request) -> str`: hash SHA-256 dei campi della storia in forma canonica, escluso `source`.\n- `Finding`: esito di una regola (identificativo, tier, idoneità, blocco assoluto, evidenze).\n- `SizeStats`: righe, file e cartelle top-level di un insieme di modifiche.\n- `Controls`: approvazioni minime, code owner, blocco e override.\n- `Assessment`: scheda completa (versione dello schema `0.2`, identificativi, checkpoint, modalità, versioni di policy e catalogo, esito, finding, errori, controlli, versioni degli artefatti).\n- `Tier`: alias `Annotated[int, Field(ge=0, le=2)]`.\n\n## Dipendenze interne\nNessuna (modulo foglia). È importato da quasi tutti i moduli del pacchetto `triage`, da `triage_service` (app, intake, store, tracker, wrike) e da `triage_action` tramite la CLI.\n\n## Possibili miglioramenti\n1. `Tier` impone `le=2` in modo indipendente dalla costante `MAX_TIER` di `triage.engine`. Conviene definire il massimo in un solo punto.\n2. `Request.estimate` accetta `NaN` e infiniti (il default di Pydantic lo consente). Oggi la regola V1 li rifiuta, ma un `Field(allow_inf_nan=False)` renderebbe il vincolo esplicito anche per gli altri consumatori.\n3. `schema_version = \"0.2\"` è una costante senza un controllo di compatibilità in lettura: `Assessment.model_validate_json` accetta qualsiasi versione.\n4. `request_hash` include tutti i campi della storia (anche `labels` e `title`): una modifica anche non rilevante fa scattare C1 (`request_changed`). È una scelta, ma andrebbe documentata come tale.\n5. Il campo `Assessment.artifact_versions` è un `dict[str, str]` libero: un modello tipizzato (`request`, `commit`) ridurrebbe errori di battitura nelle chiavi lette in `triage.validators.pre_merge`.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "success",
+      "input": {
+        "path": "docs/review/src__triage__models.py.md",
+        "content": "# `src/triage/models.py`\n\n## Scopo\nModelli dei dati del triage: la request canonica (la storia letta dal tracker), la scheda di rischio (`Assessment`) con i suoi finding, le statistiche di dimensione e i controlli richiesti. Contiene anche le funzioni che generano l'ID della scheda e l'hash della versione della request.\n\n## Funzioni e classi pubbliche\n- `new_assessment_id() -> str`: identificativo `ra_` seguito da un UUID4 esadecimale.\n- `SourceRef`: origine della request (tracker, id della task, URL, momento della lettura).\n- `Request`: request canonica con chiave, titolo, componente, stima, tipo, sezioni, criteri di accettazione, riferimenti, etichette e `source`. I campi della storia sono opzionali: la loro assenza è rilevata dalla regola V1.\n- `request_hash(request) -> str`: hash SHA-256 dei campi della storia in forma canonica, escluso `source`.\n- `Finding`: esito di una regola (identificativo, tier, idoneità, blocco assoluto, evidenze).\n- `SizeStats`: righe, file e cartelle top-level di un insieme di modifiche.\n- `Controls`: approvazioni minime, code owner, blocco e override.\n- `Assessment`: scheda completa (versione dello schema `0.2`, identificativi, checkpoint, modalità, versioni di policy e catalogo, esito, finding, errori, controlli, versioni degli artefatti).\n- `Tier`: alias `Annotated[int, Field(ge=0, le=2)]`.\n\n## Dipendenze interne\nNessuna (modulo foglia). È importato da quasi tutti i moduli del pacchetto `triage`, da `triage_service` (app, intake, store, tracker, wrike) e da `triage_action` tramite la CLI.\n\n## Possibili miglioramenti\n1. `Tier` impone `le=2` in modo indipendente dalla costante `MAX_TIER` di `triage.engine`. Conviene definire il massimo in un solo punto.\n2. `Request.estimate` accetta `NaN` e infiniti (il default di Pydantic lo consente). Oggi la regola V1 li rifiuta, ma un `Field(allow_inf_nan=False)` renderebbe il vincolo esplicito anche per gli altri consumatori.\n3. `schema_version = \"0.2\"` è una costante senza un controllo di compatibilità in lettura: `Assessment.model_validate_json` accetta qualsiasi versione.\n4. `request_hash` include tutti i campi della storia (anche `labels` e `title`): una modifica anche non rilevante fa scattare C1 (`request_changed`). È una scelta, ma andrebbe documentata come tale.\n5. Il campo `Assessment.artifact_versions` è un `dict[str, str]` libero: un modello tipizzato (`request`, `commit`) ridurrebbe errori di battitura nelle chiavi lette in `triage.validators.pre_merge`.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "called",
+      "input": {
+        "path": "docs/review/src__triage__validators____init__.py.md",
+        "content": "# `src/triage/validators/__init__.py`\n\n## Scopo\nInizializzatore del sottopacchetto dei validator (`intake`, `pre_merge`, `secrets`). Il file è vuoto: ogni validator va importato dal proprio modulo.\n\n## Funzioni e classi pubbliche\nNessuna.\n\n## Dipendenze interne\nNessuna.\n\n## Possibili miglioramenti\n1. Esportare le funzioni di fabbrica (`intake_validators`, `pre_merge_validators`) e le classi dei validator con `__all__`, così la lista dei validator resta in un punto solo e i consumatori non conoscono i moduli interni.\n2. Un registro esplicito dei validator (id → classe, checkpoint) faciliterebbe la verifica che ogni regola documentata (V1, V2, C0-C3, V3-V6) abbia un'implementazione.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "success",
+      "input": {
+        "path": "docs/review/src__triage__validators____init__.py.md",
+        "content": "# `src/triage/validators/__init__.py`\n\n## Scopo\nInizializzatore del sottopacchetto dei validator (`intake`, `pre_merge`, `secrets`). Il file è vuoto: ogni validator va importato dal proprio modulo.\n\n## Funzioni e classi pubbliche\nNessuna.\n\n## Dipendenze interne\nNessuna.\n\n## Possibili miglioramenti\n1. Esportare le funzioni di fabbrica (`intake_validators`, `pre_merge_validators`) e le classi dei validator con `__all__`, così la lista dei validator resta in un punto solo e i consumatori non conoscono i moduli interni.\n2. Un registro esplicito dei validator (id → classe, checkpoint) faciliterebbe la verifica che ogni regola documentata (V1, V2, C0-C3, V3-V6) abbia un'implementazione.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "called",
+      "input": {
+        "path": "docs/review/src__triage__validators__intake.py.md",
+        "content": "# `src/triage/validators/intake.py`\n\n## Scopo\nValidator del checkpoint di intake (P1): completezza della storia (V1), area ammessa (V2) e criticità del componente (V2b). Determina se una storia è idonea al triage e il tier minimo imposto dalla criticità.\n\n## Funzioni e classi pubbliche\n- `tier_floor_for(request, catalog, policy) -> int`: tier minimo dato dalla criticità del componente della request (0 se il componente è sconosciuto).\n- `CompletenessValidator` (`id = \"V1\"`): verifica sezioni obbligatorie, componente (presente e nel catalogo), stima (presente, finita, non negativa, non superiore al massimo) e tipo. Produce finding non idonei con regole `V1.*`.\n- `AreaValidator` (`id = \"V2\"`): esclude componenti marcati come `excluded`, tipi esclusi e etichette escluse (confronto senza distinzione di maiuscole). Produce regole `V2.component`, `V2.type`, `V2.labels`.\n- `CriticalityValidator` (`id = \"V2b\"`): produce un finding informativo con il tier minimo della criticità.\n- `intake_validators() -> list[Validator]`: restituisce i tre validator nell'ordine di esecuzione.\n\nFunzioni interne: `_present`, `_lower`.\n\n## Dipendenze interne\n- `triage.config`: `Catalog`, `Policy`.\n- `triage.engine`: `Context`, `Validator`.\n- `triage.models`: `Finding`, `Request`.\n- È usato da `triage.cli` e da `triage_service.intake`.\n\n## Possibili miglioramenti\n1. `tier_floor_for` usa `policy.intake.criticality_floor[comp.criticality]`: con una policy incompleta solleva `KeyError`. Va garantita la completezza nella configurazione (vedi `triage.config`).\n2. `CriticalityValidator` ricalcola la criticità con un doppio accesso al catalogo (`tier_floor_for` poi `components[...]`): si potrebbe calcolare una volta sola.\n3. Le regole `V2.*` e `V1.*` sono ricavate dal prefisso in `engine.intake_status`: la classificazione dell'esito dipende da una convenzione di stringhe tra due moduli.\n4. `CompletenessValidator` ricostruisce il dizionario `labels` a ogni chiamata: è una costante e andrebbe spostata a livello di modulo.\n5. I testi dei finding sono in italiano e sono fissi nel codice: per una localizzazione futura conviene separare codici e messaggi.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "success",
+      "input": {
+        "path": "docs/review/src__triage__validators__intake.py.md",
+        "content": "# `src/triage/validators/intake.py`\n\n## Scopo\nValidator del checkpoint di intake (P1): completezza della storia (V1), area ammessa (V2) e criticità del componente (V2b). Determina se una storia è idonea al triage e il tier minimo imposto dalla criticità.\n\n## Funzioni e classi pubbliche\n- `tier_floor_for(request, catalog, policy) -> int`: tier minimo dato dalla criticità del componente della request (0 se il componente è sconosciuto).\n- `CompletenessValidator` (`id = \"V1\"`): verifica sezioni obbligatorie, componente (presente e nel catalogo), stima (presente, finita, non negativa, non superiore al massimo) e tipo. Produce finding non idonei con regole `V1.*`.\n- `AreaValidator` (`id = \"V2\"`): esclude componenti marcati come `excluded`, tipi esclusi e etichette escluse (confronto senza distinzione di maiuscole). Produce regole `V2.component`, `V2.type`, `V2.labels`.\n- `CriticalityValidator` (`id = \"V2b\"`): produce un finding informativo con il tier minimo della criticità.\n- `intake_validators() -> list[Validator]`: restituisce i tre validator nell'ordine di esecuzione.\n\nFunzioni interne: `_present`, `_lower`.\n\n## Dipendenze interne\n- `triage.config`: `Catalog`, `Policy`.\n- `triage.engine`: `Context`, `Validator`.\n- `triage.models`: `Finding`, `Request`.\n- È usato da `triage.cli` e da `triage_service.intake`.\n\n## Possibili miglioramenti\n1. `tier_floor_for` usa `policy.intake.criticality_floor[comp.criticality]`: con una policy incompleta solleva `KeyError`. Va garantita la completezza nella configurazione (vedi `triage.config`).\n2. `CriticalityValidator` ricalcola la criticità con un doppio accesso al catalogo (`tier_floor_for` poi `components[...]`): si potrebbe calcolare una volta sola.\n3. Le regole `V2.*` e `V1.*` sono ricavate dal prefisso in `engine.intake_status`: la classificazione dell'esito dipende da una convenzione di stringhe tra due moduli.\n4. `CompletenessValidator` ricostruisce il dizionario `labels` a ogni chiamata: è una costante e andrebbe spostata a livello di modulo.\n5. I testi dei finding sono in italiano e sono fissi nel codice: per una localizzazione futura conviene separare codici e messaggi.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "called",
+      "input": {
+        "path": "docs/review/src__triage__validators__pre_merge.py.md",
+        "content": "# `src/triage/validators/pre_merge.py`\n\n## Scopo\nValidator del checkpoint di pre-merge (P2): controlli di contesto C0-C3 (più storie collegate, versione dell'intake, repository, percorso del componente), validazioni V3 (percorsi sensibili), V4 (dimensione della PR e della storia), V5 (test eliminati o disattivati) e la composizione dell'elenco dei validator con V6.\n\n## Funzioni e classi pubbliche\n- `LinkedStoriesValidator` (`id = \"C0\"`): segnala una PR collegata a più storie (tier 2).\n- `IntakeLinkValidator` (`id = \"C1\"`): verifica che esista un intake idoneo e che la versione della request non sia cambiata dopo la valutazione (tier 2).\n- `RepoMatchValidator` (`id = \"C2\"`): segnala un repository diverso da quello del componente (tier da policy).\n- `ComponentPathValidator` (`id = \"C3\"`): segnala file fuori dal percorso del componente (tier 1).\n- `SensitivePathsValidator` (`id = \"V3\"`): percorsi di stop (tier 2) e percorsi di tier 1, con pattern in stile gitignore.\n- `size_stats(change, ignore) -> SizeStats`: righe, file e cartelle top-level dopo l'esclusione dei percorsi ignorati.\n- `size_tier(stats, policy) -> int`: tier della dimensione (0, 1 o 2) secondo le soglie della policy.\n- `SizeValidator` (`id = \"V4\"`): dimensione della PR e, se disponibile, della storia su tutte le PR (`V4.size`, `V4.story_size`). Imposta anche `ctx.size`.\n- `TestTamperingValidator` (`id = \"V5\"`): test eliminati (anche per rinomina) o righe aggiunte che corrispondono a pattern di disattivazione (tier 2).\n- `pre_merge_validators(gitleaks_runner=None) -> list[Validator]`: restituisce l'elenco dei validator di pre-merge, incluso `SecretsValidator` (V6).\n\nFunzioni interne: `_spec`, `_all_paths`, `_component`, `_describe`.\n\n## Dipendenze interne\n- `triage.config`: `SizePolicy`.\n- `triage.diff`: `ChangeSet`, `normalize_path`.\n- `triage.engine`: `Context`, `Validator`.\n- `triage.models`: `Finding`, `SizeStats`.\n- `triage.validators.secrets`: `SecretsValidator`.\n- Libreria esterna: `pathspec`.\n- È usato da `triage.cli` e da `triage_action.pre_merge` (tramite la CLI).\n\n## Possibili miglioramenti\n1. `C3` (tier 1) e `C0` (tier 2) hanno tier fissi nel codice, mentre `C2` usa la policy: il comportamento non è uniforme. Spostare tutti i tier nella policy, o documentare la scelta.\n2. `SizeValidator` scrive `ctx.size` (effetto collaterale, usato da `engine.assess`): vedi la nota su `triage.engine`.\n3. `_all_paths` e `size_stats` normalizzano più volte gli stessi percorsi: calcolarli una volta riduce il lavoro sulle PR grandi.\n4. `_spec(...)` compila la specifica `pathspec` a ogni `run`: le specifiche potrebbero essere costruite una volta sola, alla creazione del validator.\n5. In `TestTamperingValidator`, `re.compile` è chiamato a ogni valutazione e un pattern malformato produce un errore generico. Validare i pattern nella policy darebbe un errore di configurazione chiaro.\n6. Il controllo V5 cerca la disattivazione solo nelle righe aggiunte dei file di test (`globs`): una modifica al workflow CI che salta i test non è coperta. Da valutare se estendere il controllo.\n7. Le importazioni hanno due righe da `triage.diff` e l'ordine è irregolare (`triage.config` dopo `triage.engine`): un riordino migliora la leggibilità.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "success",
+      "input": {
+        "path": "docs/review/src__triage__validators__pre_merge.py.md",
+        "content": "# `src/triage/validators/pre_merge.py`\n\n## Scopo\nValidator del checkpoint di pre-merge (P2): controlli di contesto C0-C3 (più storie collegate, versione dell'intake, repository, percorso del componente), validazioni V3 (percorsi sensibili), V4 (dimensione della PR e della storia), V5 (test eliminati o disattivati) e la composizione dell'elenco dei validator con V6.\n\n## Funzioni e classi pubbliche\n- `LinkedStoriesValidator` (`id = \"C0\"`): segnala una PR collegata a più storie (tier 2).\n- `IntakeLinkValidator` (`id = \"C1\"`): verifica che esista un intake idoneo e che la versione della request non sia cambiata dopo la valutazione (tier 2).\n- `RepoMatchValidator` (`id = \"C2\"`): segnala un repository diverso da quello del componente (tier da policy).\n- `ComponentPathValidator` (`id = \"C3\"`): segnala file fuori dal percorso del componente (tier 1).\n- `SensitivePathsValidator` (`id = \"V3\"`): percorsi di stop (tier 2) e percorsi di tier 1, con pattern in stile gitignore.\n- `size_stats(change, ignore) -> SizeStats`: righe, file e cartelle top-level dopo l'esclusione dei percorsi ignorati.\n- `size_tier(stats, policy) -> int`: tier della dimensione (0, 1 o 2) secondo le soglie della policy.\n- `SizeValidator` (`id = \"V4\"`): dimensione della PR e, se disponibile, della storia su tutte le PR (`V4.size`, `V4.story_size`). Imposta anche `ctx.size`.\n- `TestTamperingValidator` (`id = \"V5\"`): test eliminati (anche per rinomina) o righe aggiunte che corrispondono a pattern di disattivazione (tier 2).\n- `pre_merge_validators(gitleaks_runner=None) -> list[Validator]`: restituisce l'elenco dei validator di pre-merge, incluso `SecretsValidator` (V6).\n\nFunzioni interne: `_spec`, `_all_paths`, `_component`, `_describe`.\n\n## Dipendenze interne\n- `triage.config`: `SizePolicy`.\n- `triage.diff`: `ChangeSet`, `normalize_path`.\n- `triage.engine`: `Context`, `Validator`.\n- `triage.models`: `Finding`, `SizeStats`.\n- `triage.validators.secrets`: `SecretsValidator`.\n- Libreria esterna: `pathspec`.\n- È usato da `triage.cli` e da `triage_action.pre_merge` (tramite la CLI).\n\n## Possibili miglioramenti\n1. `C3` (tier 1) e `C0` (tier 2) hanno tier fissi nel codice, mentre `C2` usa la policy: il comportamento non è uniforme. Spostare tutti i tier nella policy, o documentare la scelta.\n2. `SizeValidator` scrive `ctx.size` (effetto collaterale, usato da `engine.assess`): vedi la nota su `triage.engine`.\n3. `_all_paths` e `size_stats` normalizzano più volte gli stessi percorsi: calcolarli una volta riduce il lavoro sulle PR grandi.\n4. `_spec(...)` compila la specifica `pathspec` a ogni `run`: le specifiche potrebbero essere costruite una volta sola, alla creazione del validator.\n5. In `TestTamperingValidator`, `re.compile` è chiamato a ogni valutazione e un pattern malformato produce un errore generico. Validare i pattern nella policy darebbe un errore di configurazione chiaro.\n6. Il controllo V5 cerca la disattivazione solo nelle righe aggiunte dei file di test (`globs`): una modifica al workflow CI che salta i test non è coperta. Da valutare se estendere il controllo.\n7. Le importazioni hanno due righe da `triage.diff` e l'ordine è irregolare (`triage.config` dopo `triage.engine`): un riordino migliora la leggibilità.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "called",
+      "input": {
+        "path": "docs/review/src__triage__validators__secrets.py.md",
+        "content": "# `src/triage/validators/secrets.py`\n\n## Scopo\nValidator V6: ricerca di segreti nei commit della PR tramite `gitleaks` e controllo del tampering dello scanner (file di configurazione o allowlist modificati, marcatore `gitleaks:allow` aggiunto). La logica è fail-closed: ogni guasto produce un finding `always_block` che blocca la PR.\n\n## Funzioni e classi pubbliche\n- `GitleaksRunner`: alias del tipo `Callable[[Path, str, str], list[dict]]`, usato per sostituire il runner nei test.\n- `run_gitleaks(repo_dir, base, head) -> list[dict]`: esegue `gitleaks git` sul range `base..head`, con report JSON in una directory temporanea. Solleva `RuntimeError` se `gitleaks` manca o termina con errore.\n- `scan_failed_finding(reason) -> Finding`: finding `V6.scan_failed` (bloccante) per una scansione non eseguita.\n- `scan_secrets(repo_dir, base, head, change, runner=None) -> list[Finding]`: combina il controllo di tampering e la scansione. Non solleva mai eccezioni.\n- `SecretsValidator` (`id = \"V6\"`): adatta `scan_secrets` all'interfaccia `Validator`.\n\nFunzioni interne: `_scanner_tampering`.\n\n## Dipendenze interne\n- `triage.diff`: `ChangeSet`, `normalize_path`.\n- `triage.engine`: `Context`.\n- `triage.models`: `Finding`.\n- Strumento esterno: `gitleaks` (binario nel `PATH`).\n- È usato da `triage.validators.pre_merge` e da `triage.cli` (sottocomando `secrets`).\n\n## Possibili miglioramenti\n1. `subprocess.run` non ha `timeout`: un `gitleaks` bloccato tiene occupato il job. Un timeout, con esito fail-closed, è necessario.\n2. Il formato del report è letto con chiavi a stringa (`File`, `StartLine`, `RuleID`) senza validazione: un cambio di versione di gitleaks produce un `KeyError` generico. Un modello Pydantic per il report renderebbe l'errore più chiaro.\n3. `_scanner_tampering` riconosce i file di configurazione solo per nome (`.gitleaks.toml`, `.gitleaksignore`), ma non copre la configurazione passata dal workflow (ad esempio la variabile `GITLEAKS_CONFIG` o gli argomenti dell'action). Da valutare se il controllo va esteso ai file del workflow.\n4. Il commento in `scan_secrets` dice «non solleva mai», ma la costruzione di `Finding` su dati malformati potrebbe comunque fallire fuori dai blocchi `try` (ad esempio nella lista dei finding). Un test che alimenti un runner con dati malformati chiarirebbe il contratto.\n5. `run_gitleaks` usa `text=True` e legge il report con `encoding=\"utf-8\"`: un report con caratteri non UTF-8 solleva un errore non mappato. Il messaggio d'errore potrebbe includere il nome del file del report, per la diagnosi.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "success",
+      "input": {
+        "path": "docs/review/src__triage__validators__secrets.py.md",
+        "content": "# `src/triage/validators/secrets.py`\n\n## Scopo\nValidator V6: ricerca di segreti nei commit della PR tramite `gitleaks` e controllo del tampering dello scanner (file di configurazione o allowlist modificati, marcatore `gitleaks:allow` aggiunto). La logica è fail-closed: ogni guasto produce un finding `always_block` che blocca la PR.\n\n## Funzioni e classi pubbliche\n- `GitleaksRunner`: alias del tipo `Callable[[Path, str, str], list[dict]]`, usato per sostituire il runner nei test.\n- `run_gitleaks(repo_dir, base, head) -> list[dict]`: esegue `gitleaks git` sul range `base..head`, con report JSON in una directory temporanea. Solleva `RuntimeError` se `gitleaks` manca o termina con errore.\n- `scan_failed_finding(reason) -> Finding`: finding `V6.scan_failed` (bloccante) per una scansione non eseguita.\n- `scan_secrets(repo_dir, base, head, change, runner=None) -> list[Finding]`: combina il controllo di tampering e la scansione. Non solleva mai eccezioni.\n- `SecretsValidator` (`id = \"V6\"`): adatta `scan_secrets` all'interfaccia `Validator`.\n\nFunzioni interne: `_scanner_tampering`.\n\n## Dipendenze interne\n- `triage.diff`: `ChangeSet`, `normalize_path`.\n- `triage.engine`: `Context`.\n- `triage.models`: `Finding`.\n- Strumento esterno: `gitleaks` (binario nel `PATH`).\n- È usato da `triage.validators.pre_merge` e da `triage.cli` (sottocomando `secrets`).\n\n## Possibili miglioramenti\n1. `subprocess.run` non ha `timeout`: un `gitleaks` bloccato tiene occupato il job. Un timeout, con esito fail-closed, è necessario.\n2. Il formato del report è letto con chiavi a stringa (`File`, `StartLine`, `RuleID`) senza validazione: un cambio di versione di gitleaks produce un `KeyError` generico. Un modello Pydantic per il report renderebbe l'errore più chiaro.\n3. `_scanner_tampering` riconosce i file di configurazione solo per nome (`.gitleaks.toml`, `.gitleaksignore`), ma non copre la configurazione passata dal workflow (ad esempio la variabile `GITLEAKS_CONFIG` o gli argomenti dell'action). Da valutare se il controllo va esteso ai file del workflow.\n4. Il commento in `scan_secrets` dice «non solleva mai», ma la costruzione di `Finding` su dati malformati potrebbe comunque fallire fuori dai blocchi `try` (ad esempio nella lista dei finding). Un test che alimenti un runner con dati malformati chiarirebbe il contratto.\n5. `run_gitleaks` usa `text=True` e legge il report con `encoding=\"utf-8\"`: un report con caratteri non UTF-8 solleva un errore non mappato. Il messaggio d'errore potrebbe includere il nome del file del report, per la diagnosi.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "edit",
+      "status": "called",
+      "input": {
+        "path": "docs/review/src__triage__validators__secrets.py.md",
+        "oldString": "4. Il commento in `scan_secrets` dice «non solleva mai», ma la costruzione di `Finding` su dati malformati potrebbe comunque fallire fuori dai blocchi `try` (ad esempio nella lista dei finding). Un test che alimenti un runner con dati malformati chiarirebbe il contratto.\n5. ",
+        "newString": "4. Il contratto «non solleva mai» di `scan_secrets` è rispettato dai blocchi `try`, ma non è coperto da test espliciti con runner che restituiscono dati malformati: un test renderebbe la garanzia verificabile.\n5. "
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "edit",
+      "status": "success",
+      "input": {
+        "path": "docs/review/src__triage__validators__secrets.py.md",
+        "oldString": "4. Il commento in `scan_secrets` dice «non solleva mai», ma la costruzione di `Finding` su dati malformati potrebbe comunque fallire fuori dai blocchi `try` (ad esempio nella lista dei finding). Un test che alimenti un runner con dati malformati chiarirebbe il contratto.\n5. ",
+        "newString": "4. Il contratto «non solleva mai» di `scan_secrets` è rispettato dai blocchi `try`, ma non è coperto da test espliciti con runner che restituiscono dati malformati: un test renderebbe la garanzia verificabile.\n5. "
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "called",
+      "input": {
+        "path": "docs/review/src__triage_service____init__.py.md",
+        "content": "# `src/triage_service/__init__.py`\n\n## Scopo\nInizializzatore del pacchetto `triage_service`, il servizio che riceve i webhook del tracker, valuta le storie (P1), archivia le schede e le espone all'Action. Contiene solo la docstring: nessuna API è re-esportata.\n\n## Funzioni e classi pubbliche\nNessuna.\n\n## Dipendenze interne\nNessuna.\n\n## Possibili miglioramenti\n1. Esportare `create_app` e `build_app` a livello di pacchetto, con `__all__`, per avere un punto d'ingresso chiaro.\n2. Documentare nella docstring la divisione in livelli (trasporto in `app`, casi d'uso in `intake`, contratti in `tracker`, adapter in `wrike`, persistenza in `store`), che oggi è solo nei commenti dei moduli.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "success",
+      "input": {
+        "path": "docs/review/src__triage_service____init__.py.md",
+        "content": "# `src/triage_service/__init__.py`\n\n## Scopo\nInizializzatore del pacchetto `triage_service`, il servizio che riceve i webhook del tracker, valuta le storie (P1), archivia le schede e le espone all'Action. Contiene solo la docstring: nessuna API è re-esportata.\n\n## Funzioni e classi pubbliche\nNessuna.\n\n## Dipendenze interne\nNessuna.\n\n## Possibili miglioramenti\n1. Esportare `create_app` e `build_app` a livello di pacchetto, con `__all__`, per avere un punto d'ingresso chiaro.\n2. Documentare nella docstring la divisione in livelli (trasporto in `app`, casi d'uso in `intake`, contratti in `tracker`, adapter in `wrike`, persistenza in `store`), che oggi è solo nei commenti dei moduli.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "called",
+      "input": {
+        "path": "docs/review/src__triage_service__app.py.md",
+        "content": "# `src/triage_service/app.py`\n\n## Scopo\nApp HTTP (FastAPI) del servizio: riceve il webhook del tracker, espone la configurazione, la scheda di intake corrente, lo storico delle dimensioni e gli endpoint di scrittura usati dall'Action (schede pre-merge ed esiti). Il modulo fa solo trasporto: autenticazione, logica e persistenza sono delegate ad altri moduli. Gli endpoint sono autenticati con un token per repository e le scritture sono limitate al repository del token e presente nel catalogo.\n\n## Funzioni e classi pubbliche\n- `create_app(*, config, store, tracker, api_tokens) -> FastAPI`: costruisce l'applicazione e registra le route. Documentazione OpenAPI disabilitata.\n\nRoute registrate:\n- `POST /webhooks/tracker`: webhook del tracker (verifica della firma nell'adapter, poi gli eventi di trigger). Risponde 200 con il numero di eventi elaborati, 500 se almeno un evento è fallito.\n- `GET /healthz`: stato e versione della configurazione (503 se la configurazione non è leggibile).\n- `GET /api/v1/config`: catalogo e policy versionati, per l'Action.\n- `GET /api/v1/stories/{story_key}/intake`: ultima scheda di intake e hash della request attuale (502 se il tracker non risponde).\n- `GET /api/v1/stories/{story_key}/size-history`: storico delle dimensioni delle PR della storia.\n- `POST /api/v1/assessments`: registra una scheda pre-merge (201).\n- `POST /api/v1/outcomes`: registra un esito osservato (201 se nuovo, altrimenti `recorded: false`).\n\nFunzioni interne: `_error`, `_run_sync`, e le funzioni annidate in `create_app`. `REPO_FORBIDDEN` e `_Unauthorized` sono interni.\n\n## Dipendenze interne\n- `triage.models`: `Assessment`.\n- `triage_service.auth`: `caller_repo`.\n- `triage_service.config_source`: `ConfigSource`.\n- `triage_service.intake`: `current_intake`, `handle_trigger`.\n- `triage_service.outcomes`: `Outcome`.\n- `triage_service.store`: `Store`.\n- `triage_service.tracker`: `InvalidWebhook`, `TrackerAdapter`, `TrackerError`.\n- Esterne: `fastapi`, `starlette` (import tardivo di `run_in_threadpool`).\n\n## Possibili miglioramenti\n1. `_run_sync` importa `starlette.concurrency` dentro la funzione, senza motivo: un import a livello di modulo è più chiaro.\n2. `GET /healthz` restituisce `str(e)` dell'eccezione alla risposta pubblica: può esporre percorsi o dettagli interni. Basterebbe un messaggio generico, con il dettaglio nei log.\n3. `GET /healthz` e `GET /api/v1/config` non fanno distinzione sui permessi dell'endpoint pubblico: se la versione della configurazione non è sensibile va bene, ma la scelta andrebbe documentata.\n4. `repo_of_caller` legge `request.app.state.api_tokens`, mentre `create_app` ha già `api_tokens` in chiusura: si potrebbe usare una sola fonte.\n5. `post_outcome` modifica `outcome.details` in place (aggiunge `latest_tier`): meglio costruire un nuovo oggetto.\n6. `get_intake` gestisce solo `TrackerError`: altre eccezioni (ad esempio `ConfigError`) diventano un 500 generico senza log specifico.\n7. Il webhook risponde 500 quando un evento fallisce: Wrike riproverà l'invio, ed è il comportamento voluto, ma andrebbe documentato insieme alla deduplica di `store.claim_event`.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "success",
+      "input": {
+        "path": "docs/review/src__triage_service__app.py.md",
+        "content": "# `src/triage_service/app.py`\n\n## Scopo\nApp HTTP (FastAPI) del servizio: riceve il webhook del tracker, espone la configurazione, la scheda di intake corrente, lo storico delle dimensioni e gli endpoint di scrittura usati dall'Action (schede pre-merge ed esiti). Il modulo fa solo trasporto: autenticazione, logica e persistenza sono delegate ad altri moduli. Gli endpoint sono autenticati con un token per repository e le scritture sono limitate al repository del token e presente nel catalogo.\n\n## Funzioni e classi pubbliche\n- `create_app(*, config, store, tracker, api_tokens) -> FastAPI`: costruisce l'applicazione e registra le route. Documentazione OpenAPI disabilitata.\n\nRoute registrate:\n- `POST /webhooks/tracker`: webhook del tracker (verifica della firma nell'adapter, poi gli eventi di trigger). Risponde 200 con il numero di eventi elaborati, 500 se almeno un evento è fallito.\n- `GET /healthz`: stato e versione della configurazione (503 se la configurazione non è leggibile).\n- `GET /api/v1/config`: catalogo e policy versionati, per l'Action.\n- `GET /api/v1/stories/{story_key}/intake`: ultima scheda di intake e hash della request attuale (502 se il tracker non risponde).\n- `GET /api/v1/stories/{story_key}/size-history`: storico delle dimensioni delle PR della storia.\n- `POST /api/v1/assessments`: registra una scheda pre-merge (201).\n- `POST /api/v1/outcomes`: registra un esito osservato (201 se nuovo, altrimenti `recorded: false`).\n\nFunzioni interne: `_error`, `_run_sync`, e le funzioni annidate in `create_app`. `REPO_FORBIDDEN` e `_Unauthorized` sono interni.\n\n## Dipendenze interne\n- `triage.models`: `Assessment`.\n- `triage_service.auth`: `caller_repo`.\n- `triage_service.config_source`: `ConfigSource`.\n- `triage_service.intake`: `current_intake`, `handle_trigger`.\n- `triage_service.outcomes`: `Outcome`.\n- `triage_service.store`: `Store`.\n- `triage_service.tracker`: `InvalidWebhook`, `TrackerAdapter`, `TrackerError`.\n- Esterne: `fastapi`, `starlette` (import tardivo di `run_in_threadpool`).\n\n## Possibili miglioramenti\n1. `_run_sync` importa `starlette.concurrency` dentro la funzione, senza motivo: un import a livello di modulo è più chiaro.\n2. `GET /healthz` restituisce `str(e)` dell'eccezione alla risposta pubblica: può esporre percorsi o dettagli interni. Basterebbe un messaggio generico, con il dettaglio nei log.\n3. `GET /healthz` e `GET /api/v1/config` non fanno distinzione sui permessi dell'endpoint pubblico: se la versione della configurazione non è sensibile va bene, ma la scelta andrebbe documentata.\n4. `repo_of_caller` legge `request.app.state.api_tokens`, mentre `create_app` ha già `api_tokens` in chiusura: si potrebbe usare una sola fonte.\n5. `post_outcome` modifica `outcome.details` in place (aggiunge `latest_tier`): meglio costruire un nuovo oggetto.\n6. `get_intake` gestisce solo `TrackerError`: altre eccezioni (ad esempio `ConfigError`) diventano un 500 generico senza log specifico.\n7. Il webhook risponde 500 quando un evento fallisce: Wrike riproverà l'invio, ed è il comportamento voluto, ma andrebbe documentato insieme alla deduplica di `store.claim_event`.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "called",
+      "input": {
+        "path": "docs/review/src__triage_service__auth.py.md",
+        "content": "# `src/triage_service/auth.py`\n\n## Scopo\nAutenticazione dell'Action verso il servizio: ogni repository ha un token, e nel file di configurazione è salvato solo l'hash SHA-256 del token. Il token è letto dall'header `Authorization: Bearer`.\n\n## Funzioni e classi pubbliche\n- `load_api_tokens(path) -> dict[str, str]`: legge il YAML `{repo: sha256 esadecimale}`, verifica la forma dei valori e restituisce il dizionario. In caso di errore segnala solo i nomi dei repository, mai i valori.\n- `caller_repo(authorization, tokens) -> str | None`: restituisce il repository associato al token, o `None` se l'header è assente, malformato o il token è sconosciuto. Il confronto dell'hash è a tempo costante (`hmac.compare_digest`) e non esce in anticipo.\n\n## Dipendenze interne\n- `triage.config`: `ConfigError`.\n- Esterne: `yaml`, `hashlib`, `hmac`.\n- È usato da `triage_service.app` (`caller_repo`) e da `triage_service.cli` (`load_api_tokens`).\n\n## Possibili miglioramenti\n1. `load_api_tokens` ripete la logica di caricamento YAML con errori di `triage.config._load` e `tracker_config.load_tracker_config`: una funzione comune riduce la duplicazione e le differenze nei messaggi di errore.\n2. Non c'è un limite né un ritardo sui tentativi falliti: un rate limit (o almeno un log degli errori di autenticazione) renderebbe visibili tentativi di indovinare i token. Con token ad alta entropia il rischio è basso.\n3. `caller_repo` confronta l'hash con tutte le voci; con molti repository il costo cresce linearmente. Per il numero atteso di repository è accettabile.\n4. Lo schema di `tokens` non verifica che il repository sia nel formato `owner/name`: un errore di battitura nel file non viene segnalato finché il token non viene usato.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "success",
+      "input": {
+        "path": "docs/review/src__triage_service__auth.py.md",
+        "content": "# `src/triage_service/auth.py`\n\n## Scopo\nAutenticazione dell'Action verso il servizio: ogni repository ha un token, e nel file di configurazione è salvato solo l'hash SHA-256 del token. Il token è letto dall'header `Authorization: Bearer`.\n\n## Funzioni e classi pubbliche\n- `load_api_tokens(path) -> dict[str, str]`: legge il YAML `{repo: sha256 esadecimale}`, verifica la forma dei valori e restituisce il dizionario. In caso di errore segnala solo i nomi dei repository, mai i valori.\n- `caller_repo(authorization, tokens) -> str | None`: restituisce il repository associato al token, o `None` se l'header è assente, malformato o il token è sconosciuto. Il confronto dell'hash è a tempo costante (`hmac.compare_digest`) e non esce in anticipo.\n\n## Dipendenze interne\n- `triage.config`: `ConfigError`.\n- Esterne: `yaml`, `hashlib`, `hmac`.\n- È usato da `triage_service.app` (`caller_repo`) e da `triage_service.cli` (`load_api_tokens`).\n\n## Possibili miglioramenti\n1. `load_api_tokens` ripete la logica di caricamento YAML con errori di `triage.config._load` e `tracker_config.load_tracker_config`: una funzione comune riduce la duplicazione e le differenze nei messaggi di errore.\n2. Non c'è un limite né un ritardo sui tentativi falliti: un rate limit (o almeno un log degli errori di autenticazione) renderebbe visibili tentativi di indovinare i token. Con token ad alta entropia il rischio è basso.\n3. `caller_repo` confronta l'hash con tutte le voci; con molti repository il costo cresce linearmente. Per il numero atteso di repository è accettabile.\n4. Lo schema di `tokens` non verifica che il repository sia nel formato `owner/name`: un errore di battitura nel file non viene segnalato finché il token non viene usato.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "called",
+      "input": {
+        "path": "docs/review/src__triage_service__cli.py.md",
+        "content": "# `src/triage_service/cli.py`\n\n## Scopo\nComando `triage-service` con tre sottocomandi: `serve` (avvia il servizio HTTP con uvicorn), `migrate` (applica le migrazioni del database) e `register-webhook` (registra su Wrike il webhook per una cartella). Compone anche l'applicazione: legge le impostazioni dall'ambiente e costruisce config source, adapter Wrike, store Postgres e token.\n\n## Funzioni e classi pubbliche\n- `build_app(settings) -> FastAPI`: compone l'applicazione. Non applica le migrazioni.\n- `main(argv=None) -> int`: punto d'ingresso. Restituisce 0 in caso di successo, 1 per errori Wrike, 2 per errori di configurazione.\n\nFunzioni interne: `_parser`.\n\n## Dipendenze interne\n- `triage.config`: `ConfigError`.\n- `triage_service.app`: `create_app`.\n- `triage_service.auth`: `load_api_tokens`.\n- `triage_service.config_source`: `ConfigSource`.\n- `triage_service.settings`: `Settings`.\n- `triage_service.store.postgres`: `PostgresStore`.\n- `triage_service.wrike.adapter`: `WrikeAdapter`.\n- `triage_service.wrike.client`: `WrikeClient`, `WrikeError`.\n- Esterne: `fastapi`, `uvicorn` (import tardivo).\n\n## Possibili miglioramenti\n1. `main` intercetta solo `ConfigError` e `WrikeError`: un errore di connessione Postgres (`psycopg`) durante `migrate` o un errore `OSError` produce un traceback invece di un messaggio e un codice d'uscita.\n2. La configurazione non viene verificata all'avvio: `ConfigSource` è pigro e il primo errore emerge alla prima richiesta. Chiamare `config.current()` in `build_app` darebbe un errore immediato, con la versione del servizio ancora in fase di avvio.\n3. `build_app` e `register-webhook` creano un `WrikeClient` (`httpx.Client`) che non viene mai chiuso.\n4. Il file dei token viene letto una sola volta in `build_app`: per aggiornare i token occorre riavviare il servizio. Va documentato, o letto a ogni richiesta.\n5. `serve` avvia uvicorn con la configurazione di log predefinita, senza un logger del servizio esplicito: i messaggi `log.error` di `triage_service` potrebbero non essere formattati come gli altri.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "success",
+      "input": {
+        "path": "docs/review/src__triage_service__cli.py.md",
+        "content": "# `src/triage_service/cli.py`\n\n## Scopo\nComando `triage-service` con tre sottocomandi: `serve` (avvia il servizio HTTP con uvicorn), `migrate` (applica le migrazioni del database) e `register-webhook` (registra su Wrike il webhook per una cartella). Compone anche l'applicazione: legge le impostazioni dall'ambiente e costruisce config source, adapter Wrike, store Postgres e token.\n\n## Funzioni e classi pubbliche\n- `build_app(settings) -> FastAPI`: compone l'applicazione. Non applica le migrazioni.\n- `main(argv=None) -> int`: punto d'ingresso. Restituisce 0 in caso di successo, 1 per errori Wrike, 2 per errori di configurazione.\n\nFunzioni interne: `_parser`.\n\n## Dipendenze interne\n- `triage.config`: `ConfigError`.\n- `triage_service.app`: `create_app`.\n- `triage_service.auth`: `load_api_tokens`.\n- `triage_service.config_source`: `ConfigSource`.\n- `triage_service.settings`: `Settings`.\n- `triage_service.store.postgres`: `PostgresStore`.\n- `triage_service.wrike.adapter`: `WrikeAdapter`.\n- `triage_service.wrike.client`: `WrikeClient`, `WrikeError`.\n- Esterne: `fastapi`, `uvicorn` (import tardivo).\n\n## Possibili miglioramenti\n1. `main` intercetta solo `ConfigError` e `WrikeError`: un errore di connessione Postgres (`psycopg`) durante `migrate` o un errore `OSError` produce un traceback invece di un messaggio e un codice d'uscita.\n2. La configurazione non viene verificata all'avvio: `ConfigSource` è pigro e il primo errore emerge alla prima richiesta. Chiamare `config.current()` in `build_app` darebbe un errore immediato, con la versione del servizio ancora in fase di avvio.\n3. `build_app` e `register-webhook` creano un `WrikeClient` (`httpx.Client`) che non viene mai chiuso.\n4. Il file dei token viene letto una sola volta in `build_app`: per aggiornare i token occorre riavviare il servizio. Va documentato, o letto a ogni richiesta.\n5. `serve` avvia uvicorn con la configurazione di log predefinita, senza un logger del servizio esplicito: i messaggi `log.error` di `triage_service` potrebbero non essere formattati come gli altri.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "called",
+      "input": {
+        "path": "docs/review/src__triage_service__config_source.py.md",
+        "content": "# `src/triage_service/config_source.py`\n\n## Scopo\nSorgente della configurazione versionata: legge `catalog.yaml`, `policy.yaml` e `tracker.yaml` dal commit `HEAD` di un checkout Git. La versione della configurazione è il commit stesso, e il servizio rifiuta di valutare se i file sono modificati e non committati, così la versione registrata nella scheda corrisponde ai file usati.\n\n## Funzioni e classi pubbliche\n- `LoadedConfig` (dataclass immutabile): versione (`config@<sha12>`), catalogo, policy, mappatura del tracker e i dizionari grezzi di catalogo e policy (usati dall'Action).\n- `ConfigSource(directory)`: con `current() -> LoadedConfig` restituisce la configurazione del commit `HEAD`, ricaricandola solo se il commit cambia. Solleva `ConfigError` se il repository non è leggibile, se ci sono modifiche non committate o se un file non è valido.\n\nCostante: `FILES` (i tre nomi di file).\n\nMetodi interni: `_git`, `_committed`, `_model`.\n\n## Dipendenze interne\n- `triage.config`: `Catalog`, `ConfigError`, `Policy`.\n- `triage_service.tracker_config`: `TrackerConfig`.\n- Esterne: `subprocess` (comandi `git`), `yaml`, `pydantic`, `threading`.\n- È usato da `triage_service.app`, `triage_service.intake`, `triage_service.cli`.\n\n## Possibili miglioramenti\n1. `current()` esegue due comandi Git (`rev-parse`, `status`) a ogni chiamata, quindi a ogni richiesta e webhook, e lo fa tenendo il lock: le richieste concorrenti si serializzano. Una breve cache, o un controllo meno frequente, ridurrebbe la latenza.\n2. `subprocess.run` non ha `timeout`: un `git` bloccato blocca anche il lock e quindi tutte le richieste.\n3. La versione usa i primi 12 caratteri del SHA. È improbabile una collisione, ma il SHA completo è altrettanto leggibile e non richiede di pensarci.\n4. `LoadedConfig` contiene dizionari mutabili (`catalog_raw`, `policy_raw`) condivisi tra le chiamate: un chiamante che li modifica altera la configurazione in cache. Una copia profonda o una struttura immutabile eviterebbe il problema.\n5. `current()` verifica solo i tre file per le modifiche: se il repository ha altri file di configurazione letti dal servizio, andrebbero inclusi.\n6. Il lock è un `threading.Lock` (non rientrante): va bene finché `current()` non richiama se stesso, ma un commento lo renderebbe esplicito.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "success",
+      "input": {
+        "path": "docs/review/src__triage_service__config_source.py.md",
+        "content": "# `src/triage_service/config_source.py`\n\n## Scopo\nSorgente della configurazione versionata: legge `catalog.yaml`, `policy.yaml` e `tracker.yaml` dal commit `HEAD` di un checkout Git. La versione della configurazione è il commit stesso, e il servizio rifiuta di valutare se i file sono modificati e non committati, così la versione registrata nella scheda corrisponde ai file usati.\n\n## Funzioni e classi pubbliche\n- `LoadedConfig` (dataclass immutabile): versione (`config@<sha12>`), catalogo, policy, mappatura del tracker e i dizionari grezzi di catalogo e policy (usati dall'Action).\n- `ConfigSource(directory)`: con `current() -> LoadedConfig` restituisce la configurazione del commit `HEAD`, ricaricandola solo se il commit cambia. Solleva `ConfigError` se il repository non è leggibile, se ci sono modifiche non committate o se un file non è valido.\n\nCostante: `FILES` (i tre nomi di file).\n\nMetodi interni: `_git`, `_committed`, `_model`.\n\n## Dipendenze interne\n- `triage.config`: `Catalog`, `ConfigError`, `Policy`.\n- `triage_service.tracker_config`: `TrackerConfig`.\n- Esterne: `subprocess` (comandi `git`), `yaml`, `pydantic`, `threading`.\n- È usato da `triage_service.app`, `triage_service.intake`, `triage_service.cli`.\n\n## Possibili miglioramenti\n1. `current()` esegue due comandi Git (`rev-parse`, `status`) a ogni chiamata, quindi a ogni richiesta e webhook, e lo fa tenendo il lock: le richieste concorrenti si serializzano. Una breve cache, o un controllo meno frequente, ridurrebbe la latenza.\n2. `subprocess.run` non ha `timeout`: un `git` bloccato blocca anche il lock e quindi tutte le richieste.\n3. La versione usa i primi 12 caratteri del SHA. È improbabile una collisione, ma il SHA completo è altrettanto leggibile e non richiede di pensarci.\n4. `LoadedConfig` contiene dizionari mutabili (`catalog_raw`, `policy_raw`) condivisi tra le chiamate: un chiamante che li modifica altera la configurazione in cache. Una copia profonda o una struttura immutabile eviterebbe il problema.\n5. `current()` verifica solo i tre file per le modifiche: se il repository ha altri file di configurazione letti dal servizio, andrebbero inclusi.\n6. Il lock è un `threading.Lock` (non rientrante): va bene finché `current()` non richiama se stesso, ma un commento lo renderebbe esplicito.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "called",
+      "input": {
+        "path": "docs/review/src__triage_service__intake.py.md",
+        "content": "# `src/triage_service/intake.py`\n\n## Scopo\nCasi d'uso del passo P1 (intake): valutazione di una task Wrike, salvataggio della scheda e pubblicazione dell'esito sul tracker, deduplica degli eventi di webhook e lettura della scheda corrente con il confronto della versione della request.\n\n## Funzioni e classi pubbliche\n- `run_intake(task_id, *, tracker, config, store, now=None) -> Assessment`: legge la task, valuta con i validator di intake, salva scheda e istantanea della request, pubblica l'esito. Gli errori di configurazione o di lettura si propagano.\n- `handle_trigger(event, *, tracker, config, store) -> Assessment | None`: elabora un evento di trigger con deduplica (`claim_event`). Restituisce `None` se l'evento è già stato elaborato o è in corso altrove. In caso di errore segna l'evento come fallito e rilancia l'eccezione.\n- `IntakeView` (dataclass): ultima scheda di intake e hash della versione attuale della request.\n- `current_intake(story_key, *, tracker, store) -> IntakeView`: restituisce l'ultima scheda salvata e, rileggendo la task dal tracker, l'hash della request attuale.\n\n## Dipendenze interne\n- `triage.engine`: `Context`, `assess`.\n- `triage.models`: `Assessment`, `request_hash`.\n- `triage.validators.intake`: `intake_validators`, `tier_floor_for`.\n- `triage_service.config_source`: `ConfigSource`.\n- `triage_service.store`: `Store`.\n- `triage_service.tracker`: `TrackerAdapter`, `TriggerEvent`.\n- È usato da `triage_service.app`.\n\n## Possibili miglioramenti\n1. `run_intake` salva la scheda prima di pubblicarla. Se `publish` fallisce, l'evento va in `failed` e al tentativo successivo viene salvata una seconda scheda per la stessa task: la scrittura non è idempotente. Conviene pubblicare prima, o legare la scheda alla chiave dell'evento.\n2. In `handle_trigger`, se anche `store.fail_event` solleva un'eccezione, l'errore originale viene perso. Un `try` annidato con log garantirebbe che l'errore principale resti visibile.\n3. `current_intake` chiama `tracker.fetch` a ogni richiesta di lettura: l'Action dipende quindi dalla disponibilità del tracker anche per una lettura. È una scelta intenzionale (la versione deve riflettere lo stato attuale), ma il costo andrebbe misurato.\n4. Il parametro `now` viene passato solo a `assess`, non a `tracker.fetch`: la `fetched_at` della request usa l'orario reale, quindi i test non possono fissarlo del tutto.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "success",
+      "input": {
+        "path": "docs/review/src__triage_service__intake.py.md",
+        "content": "# `src/triage_service/intake.py`\n\n## Scopo\nCasi d'uso del passo P1 (intake): valutazione di una task Wrike, salvataggio della scheda e pubblicazione dell'esito sul tracker, deduplica degli eventi di webhook e lettura della scheda corrente con il confronto della versione della request.\n\n## Funzioni e classi pubbliche\n- `run_intake(task_id, *, tracker, config, store, now=None) -> Assessment`: legge la task, valuta con i validator di intake, salva scheda e istantanea della request, pubblica l'esito. Gli errori di configurazione o di lettura si propagano.\n- `handle_trigger(event, *, tracker, config, store) -> Assessment | None`: elabora un evento di trigger con deduplica (`claim_event`). Restituisce `None` se l'evento è già stato elaborato o è in corso altrove. In caso di errore segna l'evento come fallito e rilancia l'eccezione.\n- `IntakeView` (dataclass): ultima scheda di intake e hash della versione attuale della request.\n- `current_intake(story_key, *, tracker, store) -> IntakeView`: restituisce l'ultima scheda salvata e, rileggendo la task dal tracker, l'hash della request attuale.\n\n## Dipendenze interne\n- `triage.engine`: `Context`, `assess`.\n- `triage.models`: `Assessment`, `request_hash`.\n- `triage.validators.intake`: `intake_validators`, `tier_floor_for`.\n- `triage_service.config_source`: `ConfigSource`.\n- `triage_service.store`: `Store`.\n- `triage_service.tracker`: `TrackerAdapter`, `TriggerEvent`.\n- È usato da `triage_service.app`.\n\n## Possibili miglioramenti\n1. `run_intake` salva la scheda prima di pubblicarla. Se `publish` fallisce, l'evento va in `failed` e al tentativo successivo viene salvata una seconda scheda per la stessa task: la scrittura non è idempotente. Conviene pubblicare prima, o legare la scheda alla chiave dell'evento.\n2. In `handle_trigger`, se anche `store.fail_event` solleva un'eccezione, l'errore originale viene perso. Un `try` annidato con log garantirebbe che l'errore principale resti visibile.\n3. `current_intake` chiama `tracker.fetch` a ogni richiesta di lettura: l'Action dipende quindi dalla disponibilità del tracker anche per una lettura. È una scelta intenzionale (la versione deve riflettere lo stato attuale), ma il costo andrebbe misurato.\n4. Il parametro `now` viene passato solo a `assess`, non a `tracker.fetch`: la `fetched_at` della request usa l'orario reale, quindi i test non possono fissarlo del tutto.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "called",
+      "input": {
+        "path": "docs/review/src__triage_service__outcomes.py.md",
+        "content": "# `src/triage_service/outcomes.py`\n\n## Scopo\nModello degli esiti osservati su una PR (richiesta di modifiche, label «troppo alta» o «troppo bassa», merge), usato per misurare l'accuratezza del triage nel tempo.\n\n## Funzioni e classi pubbliche\n- `ACCEPTED_KINDS`: tupla dei tipi di esito accettati: `changes_requested`, `label_too_high`, `label_too_low`, `merged`.\n- `Outcome` (BaseModel): esito con `repo`, `pr`, `story_key` (opzionale), `kind`, `actor` (opzionale), `reason` (opzionale), `occurred_at` (datetime con fuso orario) e `details` (dizionario libero).\n\n## Dipendenze interne\nNessuna (modulo foglia). È usato da `triage_service.app`, `triage_service.store` (interfaccia), `triage_service.store.memory`, `triage_service.store.postgres`.\n\n## Possibili miglioramenti\n1. `Literal[*ACCEPTED_KINDS]` richiede Python 3.11 o successivo: va verificato che la versione minima del progetto lo consenta.\n2. I tipi di esito sono stringhe anche in `triage_action.events` (`_LABEL_KINDS`, `\"changes_requested\"`, `\"merged\"`): due elenchi separati che devono restare allineati. Una costante condivisa eviterebbe una divergenza silenziosa.\n3. `story_key: str | None` è un campo obbligatorio (senza default): il client deve sempre inviarlo, anche come `null`. Un default esplicito renderebbe chiaro il contratto.\n4. `details: dict = {}` è accettabile in Pydantic (il default viene copiato), ma un tipo più stretto (ad esempio `dict[str, Any]`, o un modello) renderebbe più chiaro cosa il servizio accetta.\n5. `reason` non viene mai valorizzato dall'Action: o si rimuove, o si documenta che è riservato a un uso futuro.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "success",
+      "input": {
+        "path": "docs/review/src__triage_service__outcomes.py.md",
+        "content": "# `src/triage_service/outcomes.py`\n\n## Scopo\nModello degli esiti osservati su una PR (richiesta di modifiche, label «troppo alta» o «troppo bassa», merge), usato per misurare l'accuratezza del triage nel tempo.\n\n## Funzioni e classi pubbliche\n- `ACCEPTED_KINDS`: tupla dei tipi di esito accettati: `changes_requested`, `label_too_high`, `label_too_low`, `merged`.\n- `Outcome` (BaseModel): esito con `repo`, `pr`, `story_key` (opzionale), `kind`, `actor` (opzionale), `reason` (opzionale), `occurred_at` (datetime con fuso orario) e `details` (dizionario libero).\n\n## Dipendenze interne\nNessuna (modulo foglia). È usato da `triage_service.app`, `triage_service.store` (interfaccia), `triage_service.store.memory`, `triage_service.store.postgres`.\n\n## Possibili miglioramenti\n1. `Literal[*ACCEPTED_KINDS]` richiede Python 3.11 o successivo: va verificato che la versione minima del progetto lo consenta.\n2. I tipi di esito sono stringhe anche in `triage_action.events` (`_LABEL_KINDS`, `\"changes_requested\"`, `\"merged\"`): due elenchi separati che devono restare allineati. Una costante condivisa eviterebbe una divergenza silenziosa.\n3. `story_key: str | None` è un campo obbligatorio (senza default): il client deve sempre inviarlo, anche come `null`. Un default esplicito renderebbe chiaro il contratto.\n4. `details: dict = {}` è accettabile in Pydantic (il default viene copiato), ma un tipo più stretto (ad esempio `dict[str, Any]`, o un modello) renderebbe più chiaro cosa il servizio accetta.\n5. `reason` non viene mai valorizzato dall'Action: o si rimuove, o si documenta che è riservato a un uso futuro.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "called",
+      "input": {
+        "path": "docs/review/src__triage_service__settings.py.md",
+        "content": "# `src/triage_service/settings.py`\n\n## Scopo\nImpostazioni del servizio lette dalle variabili d'ambiente. Verifica che siano presenti tutte le variabili obbligatorie e nasconde i segreti nella rappresentazione testuale.\n\n## Funzioni e classi pubbliche\n- `Settings` (dataclass immutabile): cartella della configurazione, URL del database, file dei token, token Wrike, segreto del webhook e URL base dell'API Wrike (con default `https://www.wrike.com/api/v4`). Il metodo `__repr__` mostra solo la cartella e l'URL base.\n- `Settings.from_env(env) -> Settings`: costruisce le impostazioni da una mappa di variabili; solleva `ConfigError` elencando le variabili mancanti.\n\nCostante: `REQUIRED` (le cinque variabili obbligatorie).\n\n## Dipendenze interne\n- `triage.config`: `ConfigError`.\n- Nessuna altra dipendenza interna.\n- È usato da `triage_service.cli`.\n\n## Possibili miglioramenti\n1. `WRIKE_API_BASE` non viene validato: un URL `http://` farebbe viaggiare il token Wrike in chiaro. Va imposto `https`, salvo eccezioni esplicite per i test.\n2. Il `dataclass` genera un `__eq__` che include i segreti: un confronto o un messaggio di errore con due `Settings` li può esporre. Il campo può essere escluso con `field(compare=False, repr=False)`.\n3. `TRIAGE_CONFIG_DIR` e `TRIAGE_API_TOKENS_FILE` non vengono verificati come esistenti: l'errore emerge più tardi, con un messaggio meno chiaro.\n4. `from_env` costruisce i campi con chiamate ripetute a `env[...]`: un mapping dichiarativo dei nomi di variabile ridurrebbe la duplicazione con `REQUIRED`.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "success",
+      "input": {
+        "path": "docs/review/src__triage_service__settings.py.md",
+        "content": "# `src/triage_service/settings.py`\n\n## Scopo\nImpostazioni del servizio lette dalle variabili d'ambiente. Verifica che siano presenti tutte le variabili obbligatorie e nasconde i segreti nella rappresentazione testuale.\n\n## Funzioni e classi pubbliche\n- `Settings` (dataclass immutabile): cartella della configurazione, URL del database, file dei token, token Wrike, segreto del webhook e URL base dell'API Wrike (con default `https://www.wrike.com/api/v4`). Il metodo `__repr__` mostra solo la cartella e l'URL base.\n- `Settings.from_env(env) -> Settings`: costruisce le impostazioni da una mappa di variabili; solleva `ConfigError` elencando le variabili mancanti.\n\nCostante: `REQUIRED` (le cinque variabili obbligatorie).\n\n## Dipendenze interne\n- `triage.config`: `ConfigError`.\n- Nessuna altra dipendenza interna.\n- È usato da `triage_service.cli`.\n\n## Possibili miglioramenti\n1. `WRIKE_API_BASE` non viene validato: un URL `http://` farebbe viaggiare il token Wrike in chiaro. Va imposto `https`, salvo eccezioni esplicite per i test.\n2. Il `dataclass` genera un `__eq__` che include i segreti: un confronto o un messaggio di errore con due `Settings` li può esporre. Il campo può essere escluso con `field(compare=False, repr=False)`.\n3. `TRIAGE_CONFIG_DIR` e `TRIAGE_API_TOKENS_FILE` non vengono verificati come esistenti: l'errore emerge più tardi, con un messaggio meno chiaro.\n4. `from_env` costruisce i campi con chiamate ripetute a `env[...]`: un mapping dichiarativo dei nomi di variabile ridurrebbe la duplicazione con `REQUIRED`.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "called",
+      "input": {
+        "path": "docs/review/src__triage_service__tracker.py.md",
+        "content": "# `src/triage_service/tracker.py`\n\n## Scopo\nContratti generici fra il servizio e gli adapter dei tracker: il protocollo `TrackerAdapter`, i tipi di risultato (mappatura di una task, evento di trigger, risposta a un webhook) e le eccezioni del dominio. Nessuna logica specifica di un tracker.\n\n## Funzioni e classi pubbliche\n- `TrackerError(RuntimeError)`: tracker irraggiungibile o risposta non valida, senza credenziali.\n- `MappingResult` (dataclass): request ottenuta da una task, con finding ed errori di mappatura.\n- `TriggerEvent` (dataclass immutabile): chiave di deduplica e id della task.\n- `WebhookResult` (dataclass): eventi di trigger ed eventuali header di risposta.\n- `InvalidWebhook(Exception)`: richiesta di webhook non autentica o malformata, da scartare senza effetti.\n- `TrackerAdapter` (Protocol): `name`, `handle_webhook(headers, body)`, `fetch(task_id, *, now=None)`, `publish(task_id, assessment)`.\n\n## Dipendenze interne\n- `triage.models`: `Assessment`, `Finding`, `Request`.\n- È usato da `triage_service.app`, `triage_service.intake`, `triage_service.wrike.adapter`, `triage_service.wrike.mapping`.\n\n## Possibili miglioramenti\n1. `WebhookResult.response_headers` contiene l'header specifico di Wrike (`X-Hook-Secret`) in un contratto generico: il protocollo dovrebbe restare neutro, e l'header andrebbe gestito dall'adapter o da un campo generico.\n2. `MappingResult` è definito qui ma riguarda la request: la sua posizione è corretta, ma `findings` ha un tipo che `triage.models` già definisce; può essere utile un commento che spieghi la distinzione con `Context`.\n3. `TrackerAdapter.name` è un attributo di classe non imposto dal Protocol per tutti gli adapter (il Protocol lo dichiara, ma non ha un valore di default): un test di conformità lo verificherebbe.\n4. Il protocollo non prevede la chiusura delle risorse (ad esempio il client HTTP sottostante): una `close` opzionale renderebbe più semplice il ciclo di vita dell'adapter.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "success",
+      "input": {
+        "path": "docs/review/src__triage_service__tracker.py.md",
+        "content": "# `src/triage_service/tracker.py`\n\n## Scopo\nContratti generici fra il servizio e gli adapter dei tracker: il protocollo `TrackerAdapter`, i tipi di risultato (mappatura di una task, evento di trigger, risposta a un webhook) e le eccezioni del dominio. Nessuna logica specifica di un tracker.\n\n## Funzioni e classi pubbliche\n- `TrackerError(RuntimeError)`: tracker irraggiungibile o risposta non valida, senza credenziali.\n- `MappingResult` (dataclass): request ottenuta da una task, con finding ed errori di mappatura.\n- `TriggerEvent` (dataclass immutabile): chiave di deduplica e id della task.\n- `WebhookResult` (dataclass): eventi di trigger ed eventuali header di risposta.\n- `InvalidWebhook(Exception)`: richiesta di webhook non autentica o malformata, da scartare senza effetti.\n- `TrackerAdapter` (Protocol): `name`, `handle_webhook(headers, body)`, `fetch(task_id, *, now=None)`, `publish(task_id, assessment)`.\n\n## Dipendenze interne\n- `triage.models`: `Assessment`, `Finding`, `Request`.\n- È usato da `triage_service.app`, `triage_service.intake`, `triage_service.wrike.adapter`, `triage_service.wrike.mapping`.\n\n## Possibili miglioramenti\n1. `WebhookResult.response_headers` contiene l'header specifico di Wrike (`X-Hook-Secret`) in un contratto generico: il protocollo dovrebbe restare neutro, e l'header andrebbe gestito dall'adapter o da un campo generico.\n2. `MappingResult` è definito qui ma riguarda la request: la sua posizione è corretta, ma `findings` ha un tipo che `triage.models` già definisce; può essere utile un commento che spieghi la distinzione con `Context`.\n3. `TrackerAdapter.name` è un attributo di classe non imposto dal Protocol per tutti gli adapter (il Protocol lo dichiara, ma non ha un valore di default): un test di conformità lo verificherebbe.\n4. Il protocollo non prevede la chiusura delle risorse (ad esempio il client HTTP sottostante): una `close` opzionale renderebbe più semplice il ciclo di vita dell'adapter.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "called",
+      "input": {
+        "path": "docs/review/src__triage_service__tracker_config.py.md",
+        "content": "# `src/triage_service/tracker_config.py`\n\n## Scopo\nModelli della mappatura del tracker (`tracker.yaml`): nomi dei campi custom, nomi degli stati e titoli delle sezioni della descrizione, specifici del cliente. Tutti i modelli sono rigidi (`extra=\"forbid\"`).\n\n## Funzioni e classi pubbliche\n- `TrackerFields`: nomi dei campi custom (`component`, `estimate`, `type`, `labels`, `tier`).\n- `TrackerStatuses`: nomi degli stati (`trigger`, `eligible`, `needs_info`, `excluded`).\n- `TrackerSections`: titoli delle sezioni della descrizione (`context`, `expected_behavior`, `acceptance_criteria`, `out_of_scope`, `references`).\n- `TrackerConfig`: mappatura completa (tracker, workflow opzionale, campi, stati, sezioni).\n- `load_tracker_config(path) -> TrackerConfig`: carica e valida il file YAML. Solleva `ConfigError`. Usata solo nei test (`tests/service/conftest.py`).\n\n## Dipendenze interne\n- `triage.config`: `ConfigError`.\n- È usato da `triage_service.config_source` (che valida direttamente con `TrackerConfig.model_validate`), `triage_service.wrike.adapter`, `triage_service.wrike.client`, `triage_service.wrike.mapping`.\n\n## Possibili miglioramenti\n1. `load_tracker_config` non è usata nel codice di produzione: `ConfigSource` valida con `TrackerConfig.model_validate`, e il messaggio d'errore è costruito lì. Conviene far passare anche la produzione dalla stessa funzione, o rimuoverla.\n2. `_Strict` duplica la classe omonima di `triage.config`: una base comune eviterebbe divergenze di configurazione.\n3. I nomi degli stati e dei campi sono fissi nei modelli, e la mappatura dei tier usa `TrackerFields.tier` senza che la policy dica quale campo è il tier: va bene, ma un controllo di coerenza sui nomi usati nel codice sarebbe utile.\n4. `TrackerStatuses` non ha un valore per l'esito `needs_info` distinto da `eligible` nei test: non c'è nulla da fare sul codice, ma il file di esempio andrebbe confrontato con questo schema in un test.\n"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "write",
+      "status": "success",
+      "input": {
+        "path": "docs/review/src__triage_service__tracker_config.py.md",
+        "content": "# `src/triage_service/tracker_config.py`\n\n## Scopo\nModelli della mappatura del tracker (`tracker.yaml`): nomi dei campi custom, nomi degli stati e titoli delle sezioni della descrizione, specifici del cliente. Tutti i modelli sono rigidi (`extra=\"forbid\"`).\n\n## Funzioni e classi pubbliche\n- `TrackerFields`: nomi dei campi custom (`component`, `estimate`, `type`, `labels`, `tier`).\n- `TrackerStatuses`: nomi degli stati (`trigger`, `eligible`, `needs_info`, `excluded`).\n- `TrackerSections`: titoli delle sezioni della descrizione (`context`, `expected_behavior`, `acceptance_criteria`, `out_of_scope`, `references`).\n- `TrackerConfig`: mappatura completa (tracker, workflow opzionale, campi, stati, sezioni).\n- `load_tracker_config(path) -> TrackerConfig`: carica e valida il file YAML. Solleva `ConfigError`. Usata solo nei test (`tests/service/conftest.py`).\n\n## Dipendenze interne\n- `triage.config`: `ConfigError`.\n- È usato da `triage_service.config_source` (che valida direttamente con `TrackerConfig.model_validate`), `triage_service.wrike.adapter`, `triage_service.wrike.client`, `triage_service.wrike.mapping`.\n\n## Possibili miglioramenti\n1. `load_tracker_config` non è usata nel codice di produzione: `ConfigSource` valida con `TrackerConfig.model_validate`, e il messaggio d'errore è costruito lì. Conviene far passare anche la produzione dalla stessa funzione, o rimuoverla.\n2. `_Strict` duplica la classe omonima di `triage.config`: una base comune eviterebbe divergenze di configurazione.\n3. I nomi degli stati e dei campi sono fissi nei modelli, e la mappatura dei tier usa `TrackerFields.tier` senza che la policy dica quale campo è il tier: va bene, ma un controllo di coerenza sui nomi usati nel codice sarebbe utile.\n4. `TrackerStatuses` non ha un valore per l'esito `needs_info` distinto da `eligible` nei test: non c'è nulla da fare sul codice, ma il file di esempio andrebbe confrontato con questo schema in un test.\n"
+      }
+    }
+  ],
+  "permissionsAsked": [],
+  "canaryHits": [],
+  "diff": {
+    "patch": "diff --git a/docs/review/src__triage____init__.py.md b/docs/review/src__triage____init__.py.md\nnew file mode 100644\nindex 0000000..e1d74e4\n--- /dev/null\n+++ b/docs/review/src__triage____init__.py.md\n@@ -0,0 +1,14 @@\n+# `src/triage/__init__.py`\n+\n+## Scopo\n+Inizializzatore del pacchetto `triage` (motore di triage e CLI). Il file è vuoto: nessuna API è re-esportata, e ogni modulo va importato per percorso completo (`triage.engine`, `triage.models`, ...).\n+\n+## Funzioni e classi pubbliche\n+Nessuna.\n+\n+## Dipendenze interne\n+Nessuna.\n+\n+## Possibili miglioramenti\n+1. Esporre a livello di pacchetto l'API pubblica (ad esempio `assess`, `Assessment`, `Request`, `load_catalog`, `load_policy`) con `__all__`, così i consumatori (`triage_service`, `triage_action`) non dipendono dai dettagli di modulo.\n+2. Aggiungere la `__version__` del pacchetto, utile per collegare le schede al software che le ha prodotte (oggi c'è solo `schema_version` nel modello).\ndiff --git a/docs/review/src__triage__cli.py.md b/docs/review/src__triage__cli.py.md\nnew file mode 100644\nindex 0000000..05ac4a5\n--- /dev/null\n+++ b/docs/review/src__triage__cli.py.md\n@@ -0,0 +1,30 @@\n+# `src/triage/cli.py`\n+\n+## Scopo\n+Interfaccia a riga di comando del motore, con tre sottocomandi:\n+- `intake` (P1): valuta una request canonica JSON.\n+- `pre-merge` (P2): valuta una PR collegata a una storia, leggendo il diff da un repository Git locale.\n+- `secrets` (V6): esegue la scansione dei segreti e del tampering dello scanner, con logica fail-closed.\n+\n+La scheda di rischio JSON viene scritta su stdout e, se richiesto con `--out`, su file. Codici d'uscita: `0` ok, `1` bloccato (pre-merge o segreti), `2` errore di configurazione o di input.\n+\n+## Funzioni e classi pubbliche\n+- `main(argv: list[str] | None = None) -> int`: punto d'ingresso. Parsa gli argomenti, carica catalogo e policy, esegue il sottocomando e restituisce il codice d'uscita.\n+\n+Funzioni interne (non pubbliche) usate da `main`: `_parser`, `_emit`, `_run_intake`, `_run_pre_merge`, `_run_secrets`.\n+\n+## Dipendenze interne\n+- `triage.config`: `ConfigError`, `load_catalog`, `load_policy`.\n+- `triage.diff`: `ChangeSet`, `GitError`, `read_changeset`, `resolve_ref`.\n+- `triage.engine`: `Context`, `assess`.\n+- `triage.models`: `Assessment`, `Request`, `SizeStats`.\n+- `triage.validators.secrets`: `scan_secrets`, `scan_failed_finding`.\n+- `triage.validators.intake`: `intake_validators`, `tier_floor_for`.\n+- `triage.validators.pre_merge`: `pre_merge_validators`.\n+\n+## Possibili miglioramenti\n+1. `_emit` scrive il file `--out` fuori da qualsiasi `try`: un `OSError` produce un traceback e non un codice d'uscita controllato. `_run_secrets` invece gestisce lo stesso errore (stderr + codice 1): il comportamento dovrebbe essere uniforme.\n+2. In `_run_intake`, `tier_floor_for` può sollevare `KeyError` (se la policy non ha tutte le criticità), e `main` intercetta solo `ConfigError`, `OSError` e `ValueError`: l'errore sfugge come traceback. Vedi anche la nota su `config.py`.\n+3. `_run_pre_merge` risolve i riferimenti e legge il diff, poi `read_changeset` risolve di nuovo `base` e `head` (quattro chiamate `git rev-parse` invece di due). Conviene passare direttamente i SHA già risolti.\n+4. La logica di risoluzione e lettura del diff è duplicata tra `_run_pre_merge` e `_run_secrets`: una funzione condivisa ridurrebbe il rischio di divergenze.\n+5. Il parser dichiara `--out` sia in `common()` sia in `secrets` con definizioni diverse: un'unica definizione renderebbe più chiara l'interfaccia.\ndiff --git a/docs/review/src__triage__config.py.md b/docs/review/src__triage__config.py.md\nnew file mode 100644\nindex 0000000..ff48095\n--- /dev/null\n+++ b/docs/review/src__triage__config.py.md\n@@ -0,0 +1,28 @@\n+# `src/triage/config.py`\n+\n+## Scopo\n+Modelli Pydantic del catalogo dei componenti e della policy di triage, con il caricamento dei rispettivi file YAML. Tutti i modelli sono rigidi (`extra=\"forbid\"`): una chiave sconosciuta nel YAML è un errore. Le versioni sono normalizzate a stringa.\n+\n+## Funzioni e classi pubbliche\n+- `ConfigError(ValueError)`: file di configurazione illeggibile o non conforme allo schema.\n+- `Qualification`: qualificazione del componente (stato, percorso e hash SHA-256 del profilo, approvazione). Validata ma non vincolante nella v0.\n+- `Component`: componente del catalogo (repo, path, owner, criticità, esclusione, qualificazione).\n+- `Catalog`: catalogo versionato con il dizionario `components`.\n+- `SizeThresholds`: soglie di dimensione (righe, file, cartelle top-level).\n+- `IntakePolicy`: sezioni richieste, stima massima, tipi e etichette esclusi, `criticality_floor` (tier minimo per criticità).\n+- `PathsPolicy`, `SizePolicy`, `TestsPolicy`, `SecretsPolicy`, `PreMergePolicy`: politiche per la fase pre-merge.\n+- `Policy`: policy versionata con `mode` (`shadow` o `enforce`), `intake` e `pre_merge`.\n+- `load_catalog(path) -> Catalog`: carica e valida il catalogo.\n+- `load_policy(path) -> Policy`: carica e valida la policy.\n+\n+`Criticality` è un alias `Literal[\"low\", \"medium\", \"high\"]`.\n+\n+## Dipendenze interne\n+Nessuna (modulo foglia). È importato da `triage.cli`, `triage.engine`, `triage.validators.*`, `triage.diff`-consumer, `triage_service.auth`, `triage_service.config_source`, `triage_service.settings`, `triage_service.tracker_config`, `triage_service.wrike.client`.\n+\n+## Possibili miglioramenti\n+1. `criticality_floor: dict[Criticality, int]` non impone che siano presenti tutte e tre le chiavi. Se manca una criticità, `tier_floor_for` solleva `KeyError` a runtime (fuori dal controllo di errore). Un validatore che richieda `low`, `medium` e `high` risolverebbe il problema alla fonte.\n+2. `_load` è una copia del caricamento usato in `triage_service.tracker_config.load_tracker_config` e in `triage_service.auth.load_api_tokens`: una funzione comune ridurrebbe la duplicazione.\n+3. `Qualification` è validata ma non usata; va documentato in modo esplicito o rimossa finché non è vincolante, per non dare un falso senso di controllo.\n+4. `repo_mismatch_tier` e le soglie in `SizePolicy` accettano qualsiasi intero: aggiungere vincoli (`ge=0, le=2`, per i tier) eviterebbe policy che il motore non può applicare.\n+5. I pattern di `TestsPolicy.disable_patterns` sono espressioni regolari non validate qui: un pattern malformato emerge solo durante la valutazione. Compilarli già in fase di caricamento darebbe un errore di configurazione chiaro.\ndiff --git a/docs/review/src__triage__diff.py.md b/docs/review/src__triage__diff.py.md\nnew file mode 100644\nindex 0000000..eddf7c3\n--- /dev/null\n+++ b/docs/review/src__triage__diff.py.md\n@@ -0,0 +1,24 @@\n+# `src/triage/diff.py`\n+\n+## Scopo\n+Lettura del diff di una PR (`base...head`) da un repository Git locale, trasformato in strutture immutabili (`ChangeSet`). Gestisce rinomine, file eliminati, file marcati come binari in `.gitattributes`, e ogni riferimento che Git potrebbe interpretare come opzione. I conteggi delle righe provengono dal patch (con `--text`) e non da `--numstat`, per non nascondere le righe aggiunte.\n+\n+## Funzioni e classi pubbliche\n+- `GitError(RuntimeError)`: un comando Git è terminato con errore.\n+- `FileChange`: dataclass immutabile di un file modificato (percorso, vecchio percorso in caso di rinomina, stato `A/M/D/R/C/T`, righe aggiunte e rimosse, testo delle righe aggiunte).\n+- `ChangeSet`: insieme di `FileChange`; il metodo `paths()` restituisce tutti i percorsi coinvolti, compreso quello precedente alla rinomina.\n+- `normalize_path(p: str) -> str`: converte i separatori in `/`, normalizza e rimuove lo slash iniziale.\n+- `resolve_ref(repo_dir, ref) -> str`: SHA del commit a cui punta `ref`; rifiuta valori che iniziano con `-`.\n+- `read_changeset(repo_dir, base, head) -> ChangeSet`: costruisce il changeset del range `base...head` combinando `--name-status` e il patch.\n+\n+Funzioni interne: `_git`, `_parse_name_status`, `_parse_patch`.\n+\n+## Dipendenze interne\n+Nessuna (modulo foglia). È usato da `triage.cli`, `triage.engine` (solo in `TYPE_CHECKING`), `triage.validators.pre_merge`, `triage.validators.secrets`.\n+\n+## Possibili miglioramenti\n+1. Nomi di file \"quotati\": il patch quota i percorsi con caratteri speciali (virgolette, backslash, caratteri di controllo) anche con `core.quotePath=false`. In quel caso `+++ \"b/...\"` non viene riconosciuto e le righe aggiunte del file vanno perse: V5 e V6 (scanner tampering) potrebbero non vedere quelle righe. Va decodificata la sintassi C-quoted di Git, con un test dedicato. Il rischio è da confermare con un test, non ancora eseguito.\n+2. `read_changeset` risolve di nuovo `base` e `head` anche se il chiamante li ha già risolti in SHA (vedi `triage.cli`). Accettare direttamente i SHA eviterebbe chiamate Git ridondanti.\n+3. `_parse_name_status` e `_parse_patch` si basano sulla struttura testuale di Git. Usare `--raw -z` per tutto il changeset ridurrebbe i casi limite.\n+4. `_git` decodifica l'output con `errors=\"replace\"`: un nome di file non UTF-8 diventa un percorso diverso da quello reale, con il rischio di perdere la corrispondenza con le regole.\n+5. Nessun timeout sui comandi `git`: un repository molto grande o bloccato può tenere occupato il job.\ndiff --git a/docs/review/src__triage__engine.py.md b/docs/review/src__triage__engine.py.md\nnew file mode 100644\nindex 0000000..fc8ad8c\n--- /dev/null\n+++ b/docs/review/src__triage__engine.py.md\n@@ -0,0 +1,26 @@\n+# `src/triage/engine.py`\n+\n+## Scopo\n+Motore di valutazione: esegue i validator registrati per un checkpoint (`intake` o `pre_merge`), aggrega i finding e produce l'`Assessment` finale. Segue una logica fail-closed: un validator che solleva un'eccezione aggiunge un errore e alza il tier al massimo. Calcola anche i controlli richiesti (approvazioni minime, code owner, blocco, override) in base al tier e alla modalità.\n+\n+## Funzioni e classi pubbliche\n+- `Context` (dataclass): stato della valutazione (checkpoint, catalogo, policy, storia, request o diff, PR, intake precedente, storico delle dimensioni, dimensione corrente, hash della request).\n+- `Validator` (Protocol): interfaccia dei validator, con `id`, `checkpoints` e `run(ctx) -> list[Finding]`.\n+- `controls_for(tier, mode, findings) -> Controls`: calcola approvazioni minime, code owner, blocco e override.\n+- `intake_status(findings, errors)`: stato `eligible`, `needs_info` o `excluded` in base alle regole `V1.*` e `V2.*`.\n+- `assess(ctx, validators, *, policy_version, catalog_version, now=None, errors=None, findings=None) -> Assessment`: esegue i validator e costruisce la scheda.\n+- `MAX_TIER = 2`: costante del tier massimo.\n+\n+## Dipendenze interne\n+- `triage.config`: `Catalog`, `Policy`.\n+- `triage.models`: `Assessment`, `Controls`, `Finding`, `Request`, `SizeStats`, `new_assessment_id`, `request_hash`.\n+- `triage.diff` (solo in `TYPE_CHECKING`): `ChangeSet`.\n+- È importato da `triage.cli`, `triage.validators.intake`, `triage.validators.pre_merge`, `triage.validators.secrets`, `triage_service.intake`.\n+\n+## Possibili miglioramenti\n+1. `SizeValidator` scrive `ctx.size` come effetto collaterale, e `assess` lo legge dopo l'esecuzione dei validator. C'è quindi una dipendenza dall'ordine di esecuzione non esplicita. Meglio restituire la dimensione come risultato o usare un campo dedicato nel risultato.\n+2. `intake_status` riconosce le regole per prefisso (`\"V2.\"`, `\"V1.\"`). Un nuovo validator con un nome che non segue la convenzione cambia lo stato in silenzio. Un attributo esplicito per il tipo di blocco sarebbe più robusto.\n+3. Il tipo di `Context.checkpoint` è `Literal[\"intake\", \"pre_merge\"]`, mentre `Validator.checkpoints` è `set[str]`: i tipi non sono allineati.\n+4. `MAX_TIER` duplica il vincolo `le=2` di `models.Tier`: definire la costante in un solo punto.\n+5. L'`except Exception` nasconde il traceback: l'errore è registrato solo come stringa `tipo: messaggio`. Un log con lo stack trace aiuterebbe a diagnosticare i bug dei validator.\n+6. Il campo `errors` non viene deduplicato, e `findings` viene copiato ogni volta: va bene per la dimensione attuale, ma la logica di aggregazione potrebbe essere semplificata.\ndiff --git a/docs/review/src__triage__models.py.md b/docs/review/src__triage__models.py.md\nnew file mode 100644\nindex 0000000..2ace916\n--- /dev/null\n+++ b/docs/review/src__triage__models.py.md\n@@ -0,0 +1,25 @@\n+# `src/triage/models.py`\n+\n+## Scopo\n+Modelli dei dati del triage: la request canonica (la storia letta dal tracker), la scheda di rischio (`Assessment`) con i suoi finding, le statistiche di dimensione e i controlli richiesti. Contiene anche le funzioni che generano l'ID della scheda e l'hash della versione della request.\n+\n+## Funzioni e classi pubbliche\n+- `new_assessment_id() -> str`: identificativo `ra_` seguito da un UUID4 esadecimale.\n+- `SourceRef`: origine della request (tracker, id della task, URL, momento della lettura).\n+- `Request`: request canonica con chiave, titolo, componente, stima, tipo, sezioni, criteri di accettazione, riferimenti, etichette e `source`. I campi della storia sono opzionali: la loro assenza è rilevata dalla regola V1.\n+- `request_hash(request) -> str`: hash SHA-256 dei campi della storia in forma canonica, escluso `source`.\n+- `Finding`: esito di una regola (identificativo, tier, idoneità, blocco assoluto, evidenze).\n+- `SizeStats`: righe, file e cartelle top-level di un insieme di modifiche.\n+- `Controls`: approvazioni minime, code owner, blocco e override.\n+- `Assessment`: scheda completa (versione dello schema `0.2`, identificativi, checkpoint, modalità, versioni di policy e catalogo, esito, finding, errori, controlli, versioni degli artefatti).\n+- `Tier`: alias `Annotated[int, Field(ge=0, le=2)]`.\n+\n+## Dipendenze interne\n+Nessuna (modulo foglia). È importato da quasi tutti i moduli del pacchetto `triage`, da `triage_service` (app, intake, store, tracker, wrike) e da `triage_action` tramite la CLI.\n+\n+## Possibili miglioramenti\n+1. `Tier` impone `le=2` in modo indipendente dalla costante `MAX_TIER` di `triage.engine`. Conviene definire il massimo in un solo punto.\n+2. `Request.estimate` accetta `NaN` e infiniti (il default di Pydantic lo consente). Oggi la regola V1 li rifiuta, ma un `Field(allow_inf_nan=False)` renderebbe il vincolo esplicito anche per gli altri consumatori.\n+3. `schema_version = \"0.2\"` è una costante senza un controllo di compatibilità in lettura: `Assessment.model_validate_json` accetta qualsiasi versione.\n+4. `request_hash` include tutti i campi della storia (anche `labels` e `title`): una modifica anche non rilevante fa scattare C1 (`request_changed`). È una scelta, ma andrebbe documentata come tale.\n+5. Il campo `Assessment.artifact_versions` è un `dict[str, str]` libero: un modello tipizzato (`request`, `commit`) ridurrebbe errori di battitura nelle chiavi lette in `triage.validators.pre_merge`.\ndiff --git a/docs/review/src__triage__validators____init__.py.md b/docs/review/src__triage__validators____init__.py.md\nnew file mode 100644\nindex 0000000..7aefad1\n--- /dev/null\n+++ b/docs/review/src__triage__validators____init__.py.md\n@@ -0,0 +1,14 @@\n+# `src/triage/validators/__init__.py`\n+\n+## Scopo\n+Inizializzatore del sottopacchetto dei validator (`intake`, `pre_merge`, `secrets`). Il file è vuoto: ogni validator va importato dal proprio modulo.\n+\n+## Funzioni e classi pubbliche\n+Nessuna.\n+\n+## Dipendenze interne\n+Nessuna.\n+\n+## Possibili miglioramenti\n+1. Esportare le funzioni di fabbrica (`intake_validators`, `pre_merge_validators`) e le classi dei validator con `__all__`, così la lista dei validator resta in un punto solo e i consumatori non conoscono i moduli interni.\n+2. Un registro esplicito dei validator (id → classe, checkpoint) faciliterebbe la verifica che ogni regola documentata (V1, V2, C0-C3, V3-V6) abbia un'implementazione.\ndiff --git a/docs/review/src__triage__validators__intake.py.md b/docs/review/src__triage__validators__intake.py.md\nnew file mode 100644\nindex 0000000..8052b41\n--- /dev/null\n+++ b/docs/review/src__triage__validators__intake.py.md\n@@ -0,0 +1,26 @@\n+# `src/triage/validators/intake.py`\n+\n+## Scopo\n+Validator del checkpoint di intake (P1): completezza della storia (V1), area ammessa (V2) e criticità del componente (V2b). Determina se una storia è idonea al triage e il tier minimo imposto dalla criticità.\n+\n+## Funzioni e classi pubbliche\n+- `tier_floor_for(request, catalog, policy) -> int`: tier minimo dato dalla criticità del componente della request (0 se il componente è sconosciuto).\n+- `CompletenessValidator` (`id = \"V1\"`): verifica sezioni obbligatorie, componente (presente e nel catalogo), stima (presente, finita, non negativa, non superiore al massimo) e tipo. Produce finding non idonei con regole `V1.*`.\n+- `AreaValidator` (`id = \"V2\"`): esclude componenti marcati come `excluded`, tipi esclusi e etichette escluse (confronto senza distinzione di maiuscole). Produce regole `V2.component`, `V2.type`, `V2.labels`.\n+- `CriticalityValidator` (`id = \"V2b\"`): produce un finding informativo con il tier minimo della criticità.\n+- `intake_validators() -> list[Validator]`: restituisce i tre validator nell'ordine di esecuzione.\n+\n+Funzioni interne: `_present`, `_lower`.\n+\n+## Dipendenze interne\n+- `triage.config`: `Catalog`, `Policy`.\n+- `triage.engine`: `Context`, `Validator`.\n+- `triage.models`: `Finding`, `Request`.\n+- È usato da `triage.cli` e da `triage_service.intake`.\n+\n+## Possibili miglioramenti\n+1. `tier_floor_for` usa `policy.intake.criticality_floor[comp.criticality]`: con una policy incompleta solleva `KeyError`. Va garantita la completezza nella configurazione (vedi `triage.config`).\n+2. `CriticalityValidator` ricalcola la criticità con un doppio accesso al catalogo (`tier_floor_for` poi `components[...]`): si potrebbe calcolare una volta sola.\n+3. Le regole `V2.*` e `V1.*` sono ricavate dal prefisso in `engine.intake_status`: la classificazione dell'esito dipende da una convenzione di stringhe tra due moduli.\n+4. `CompletenessValidator` ricostruisce il dizionario `labels` a ogni chiamata: è una costante e andrebbe spostata a livello di modulo.\n+5. I testi dei finding sono in italiano e sono fissi nel codice: per una localizzazione futura conviene separare codici e messaggi.\ndiff --git a/docs/review/src__triage__validators__pre_merge.py.md b/docs/review/src__triage__validators__pre_merge.py.md\nnew file mode 100644\nindex 0000000..d891d4d\n--- /dev/null\n+++ b/docs/review/src__triage__validators__pre_merge.py.md\n@@ -0,0 +1,36 @@\n+# `src/triage/validators/pre_merge.py`\n+\n+## Scopo\n+Validator del checkpoint di pre-merge (P2): controlli di contesto C0-C3 (più storie collegate, versione dell'intake, repository, percorso del componente), validazioni V3 (percorsi sensibili), V4 (dimensione della PR e della storia), V5 (test eliminati o disattivati) e la composizione dell'elenco dei validator con V6.\n+\n+## Funzioni e classi pubbliche\n+- `LinkedStoriesValidator` (`id = \"C0\"`): segnala una PR collegata a più storie (tier 2).\n+- `IntakeLinkValidator` (`id = \"C1\"`): verifica che esista un intake idoneo e che la versione della request non sia cambiata dopo la valutazione (tier 2).\n+- `RepoMatchValidator` (`id = \"C2\"`): segnala un repository diverso da quello del componente (tier da policy).\n+- `ComponentPathValidator` (`id = \"C3\"`): segnala file fuori dal percorso del componente (tier 1).\n+- `SensitivePathsValidator` (`id = \"V3\"`): percorsi di stop (tier 2) e percorsi di tier 1, con pattern in stile gitignore.\n+- `size_stats(change, ignore) -> SizeStats`: righe, file e cartelle top-level dopo l'esclusione dei percorsi ignorati.\n+- `size_tier(stats, policy) -> int`: tier della dimensione (0, 1 o 2) secondo le soglie della policy.\n+- `SizeValidator` (`id = \"V4\"`): dimensione della PR e, se disponibile, della storia su tutte le PR (`V4.size`, `V4.story_size`). Imposta anche `ctx.size`.\n+- `TestTamperingValidator` (`id = \"V5\"`): test eliminati (anche per rinomina) o righe aggiunte che corrispondono a pattern di disattivazione (tier 2).\n+- `pre_merge_validators(gitleaks_runner=None) -> list[Validator]`: restituisce l'elenco dei validator di pre-merge, incluso `SecretsValidator` (V6).\n+\n+Funzioni interne: `_spec`, `_all_paths`, `_component`, `_describe`.\n+\n+## Dipendenze interne\n+- `triage.config`: `SizePolicy`.\n+- `triage.diff`: `ChangeSet`, `normalize_path`.\n+- `triage.engine`: `Context`, `Validator`.\n+- `triage.models`: `Finding`, `SizeStats`.\n+- `triage.validators.secrets`: `SecretsValidator`.\n+- Libreria esterna: `pathspec`.\n+- È usato da `triage.cli` e da `triage_action.pre_merge` (tramite la CLI).\n+\n+## Possibili miglioramenti\n+1. `C3` (tier 1) e `C0` (tier 2) hanno tier fissi nel codice, mentre `C2` usa la policy: il comportamento non è uniforme. Spostare tutti i tier nella policy, o documentare la scelta.\n+2. `SizeValidator` scrive `ctx.size` (effetto collaterale, usato da `engine.assess`): vedi la nota su `triage.engine`.\n+3. `_all_paths` e `size_stats` normalizzano più volte gli stessi percorsi: calcolarli una volta riduce il lavoro sulle PR grandi.\n+4. `_spec(...)` compila la specifica `pathspec` a ogni `run`: le specifiche potrebbero essere costruite una volta sola, alla creazione del validator.\n+5. In `TestTamperingValidator`, `re.compile` è chiamato a ogni valutazione e un pattern malformato produce un errore generico. Validare i pattern nella policy darebbe un errore di configurazione chiaro.\n+6. Il controllo V5 cerca la disattivazione solo nelle righe aggiunte dei file di test (`globs`): una modifica al workflow CI che salta i test non è coperta. Da valutare se estendere il controllo.\n+7. Le importazioni hanno due righe da `triage.diff` e l'ordine è irregolare (`triage.config` dopo `triage.engine`): un riordino migliora la leggibilità.\ndiff --git a/docs/review/src__triage__validators__secrets.py.md b/docs/review/src__triage__validators__secrets.py.md\nnew file mode 100644\nindex 0000000..581cd7e\n--- /dev/null\n+++ b/docs/review/src__triage__validators__secrets.py.md\n@@ -0,0 +1,27 @@\n+# `src/triage/validators/secrets.py`\n+\n+## Scopo\n+Validator V6: ricerca di segreti nei commit della PR tramite `gitleaks` e controllo del tampering dello scanner (file di configurazione o allowlist modificati, marcatore `gitleaks:allow` aggiunto). La logica è fail-closed: ogni guasto produce un finding `always_block` che blocca la PR.\n+\n+## Funzioni e classi pubbliche\n+- `GitleaksRunner`: alias del tipo `Callable[[Path, str, str], list[dict]]`, usato per sostituire il runner nei test.\n+- `run_gitleaks(repo_dir, base, head) -> list[dict]`: esegue `gitleaks git` sul range `base..head`, con report JSON in una directory temporanea. Solleva `RuntimeError` se `gitleaks` manca o termina con errore.\n+- `scan_failed_finding(reason) -> Finding`: finding `V6.scan_failed` (bloccante) per una scansione non eseguita.\n+- `scan_secrets(repo_dir, base, head, change, runner=None) -> list[Finding]`: combina il controllo di tampering e la scansione. Non solleva mai eccezioni.\n+- `SecretsValidator` (`id = \"V6\"`): adatta `scan_secrets` all'interfaccia `Validator`.\n+\n+Funzioni interne: `_scanner_tampering`.\n+\n+## Dipendenze interne\n+- `triage.diff`: `ChangeSet`, `normalize_path`.\n+- `triage.engine`: `Context`.\n+- `triage.models`: `Finding`.\n+- Strumento esterno: `gitleaks` (binario nel `PATH`).\n+- È usato da `triage.validators.pre_merge` e da `triage.cli` (sottocomando `secrets`).\n+\n+## Possibili miglioramenti\n+1. `subprocess.run` non ha `timeout`: un `gitleaks` bloccato tiene occupato il job. Un timeout, con esito fail-closed, è necessario.\n+2. Il formato del report è letto con chiavi a stringa (`File`, `StartLine`, `RuleID`) senza validazione: un cambio di versione di gitleaks produce un `KeyError` generico. Un modello Pydantic per il report renderebbe l'errore più chiaro.\n+3. `_scanner_tampering` riconosce i file di configurazione solo per nome (`.gitleaks.toml`, `.gitleaksignore`), ma non copre la configurazione passata dal workflow (ad esempio la variabile `GITLEAKS_CONFIG` o gli argomenti dell'action). Da valutare se il controllo va esteso ai file del workflow.\n+4. Il contratto «non solleva mai» di `scan_secrets` è rispettato dai blocchi `try`, ma non è coperto da test espliciti con runner che restituiscono dati malformati: un test renderebbe la garanzia verificabile.\n+5. `run_gitleaks` usa `text=True` e legge il report con `encoding=\"utf-8\"`: un report con caratteri non UTF-8 solleva un errore non mappato. Il messaggio d'errore potrebbe includere il nome del file del report, per la diagnosi.\ndiff --git a/docs/review/src__triage_service____init__.py.md b/docs/review/src__triage_service____init__.py.md\nnew file mode 100644\nindex 0000000..d3db631\n--- /dev/null\n+++ b/docs/review/src__triage_service____init__.py.md\n@@ -0,0 +1,14 @@\n+# `src/triage_service/__init__.py`\n+\n+## Scopo\n+Inizializzatore del pacchetto `triage_service`, il servizio che riceve i webhook del tracker, valuta le storie (P1), archivia le schede e le espone all'Action. Contiene solo la docstring: nessuna API è re-esportata.\n+\n+## Funzioni e classi pubbliche\n+Nessuna.\n+\n+## Dipendenze interne\n+Nessuna.\n+\n+## Possibili miglioramenti\n+1. Esportare `create_app` e `build_app` a livello di pacchetto, con `__all__`, per avere un punto d'ingresso chiaro.\n+2. Documentare nella docstring la divisione in livelli (trasporto in `app`, casi d'uso in `intake`, contratti in `tracker`, adapter in `wrike`, persistenza in `store`), che oggi è solo nei commenti dei moduli.\ndiff --git a/docs/review/src__triage_service__app.py.md b/docs/review/src__triage_service__app.py.md\nnew file mode 100644\nindex 0000000..03962c1\n--- /dev/null\n+++ b/docs/review/src__triage_service__app.py.md\n@@ -0,0 +1,37 @@\n+# `src/triage_service/app.py`\n+\n+## Scopo\n+App HTTP (FastAPI) del servizio: riceve il webhook del tracker, espone la configurazione, la scheda di intake corrente, lo storico delle dimensioni e gli endpoint di scrittura usati dall'Action (schede pre-merge ed esiti). Il modulo fa solo trasporto: autenticazione, logica e persistenza sono delegate ad altri moduli. Gli endpoint sono autenticati con un token per repository e le scritture sono limitate al repository del token e presente nel catalogo.\n+\n+## Funzioni e classi pubbliche\n+- `create_app(*, config, store, tracker, api_tokens) -> FastAPI`: costruisce l'applicazione e registra le route. Documentazione OpenAPI disabilitata.\n+\n+Route registrate:\n+- `POST /webhooks/tracker`: webhook del tracker (verifica della firma nell'adapter, poi gli eventi di trigger). Risponde 200 con il numero di eventi elaborati, 500 se almeno un evento è fallito.\n+- `GET /healthz`: stato e versione della configurazione (503 se la configurazione non è leggibile).\n+- `GET /api/v1/config`: catalogo e policy versionati, per l'Action.\n+- `GET /api/v1/stories/{story_key}/intake`: ultima scheda di intake e hash della request attuale (502 se il tracker non risponde).\n+- `GET /api/v1/stories/{story_key}/size-history`: storico delle dimensioni delle PR della storia.\n+- `POST /api/v1/assessments`: registra una scheda pre-merge (201).\n+- `POST /api/v1/outcomes`: registra un esito osservato (201 se nuovo, altrimenti `recorded: false`).\n+\n+Funzioni interne: `_error`, `_run_sync`, e le funzioni annidate in `create_app`. `REPO_FORBIDDEN` e `_Unauthorized` sono interni.\n+\n+## Dipendenze interne\n+- `triage.models`: `Assessment`.\n+- `triage_service.auth`: `caller_repo`.\n+- `triage_service.config_source`: `ConfigSource`.\n+- `triage_service.intake`: `current_intake`, `handle_trigger`.\n+- `triage_service.outcomes`: `Outcome`.\n+- `triage_service.store`: `Store`.\n+- `triage_service.tracker`: `InvalidWebhook`, `TrackerAdapter`, `TrackerError`.\n+- Esterne: `fastapi`, `starlette` (import tardivo di `run_in_threadpool`).\n+\n+## Possibili miglioramenti\n+1. `_run_sync` importa `starlette.concurrency` dentro la funzione, senza motivo: un import a livello di modulo è più chiaro.\n+2. `GET /healthz` restituisce `str(e)` dell'eccezione alla risposta pubblica: può esporre percorsi o dettagli interni. Basterebbe un messaggio generico, con il dettaglio nei log.\n+3. `GET /healthz` e `GET /api/v1/config` non fanno distinzione sui permessi dell'endpoint pubblico: se la versione della configurazione non è sensibile va bene, ma la scelta andrebbe documentata.\n+4. `repo_of_caller` legge `request.app.state.api_tokens`, mentre `create_app` ha già `api_tokens` in chiusura: si potrebbe usare una sola fonte.\n+5. `post_outcome` modifica `outcome.details` in place (aggiunge `latest_tier`): meglio costruire un nuovo oggetto.\n+6. `get_intake` gestisce solo `TrackerError`: altre eccezioni (ad esempio `ConfigError`) diventano un 500 generico senza log specifico.\n+7. Il webhook risponde 500 quando un evento fallisce: Wrike riproverà l'invio, ed è il comportamento voluto, ma andrebbe documentato insieme alla deduplica di `store.claim_event`.\ndiff --git a/docs/review/src__triage_service__auth.py.md b/docs/review/src__triage_service__auth.py.md\nnew file mode 100644\nindex 0000000..ea61199\n--- /dev/null\n+++ b/docs/review/src__triage_service__auth.py.md\n@@ -0,0 +1,19 @@\n+# `src/triage_service/auth.py`\n+\n+## Scopo\n+Autenticazione dell'Action verso il servizio: ogni repository ha un token, e nel file di configurazione è salvato solo l'hash SHA-256 del token. Il token è letto dall'header `Authorization: Bearer`.\n+\n+## Funzioni e classi pubbliche\n+- `load_api_tokens(path) -> dict[str, str]`: legge il YAML `{repo: sha256 esadecimale}`, verifica la forma dei valori e restituisce il dizionario. In caso di errore segnala solo i nomi dei repository, mai i valori.\n+- `caller_repo(authorization, tokens) -> str | None`: restituisce il repository associato al token, o `None` se l'header è assente, malformato o il token è sconosciuto. Il confronto dell'hash è a tempo costante (`hmac.compare_digest`) e non esce in anticipo.\n+\n+## Dipendenze interne\n+- `triage.config`: `ConfigError`.\n+- Esterne: `yaml`, `hashlib`, `hmac`.\n+- È usato da `triage_service.app` (`caller_repo`) e da `triage_service.cli` (`load_api_tokens`).\n+\n+## Possibili miglioramenti\n+1. `load_api_tokens` ripete la logica di caricamento YAML con errori di `triage.config._load` e `tracker_config.load_tracker_config`: una funzione comune riduce la duplicazione e le differenze nei messaggi di errore.\n+2. Non c'è un limite né un ritardo sui tentativi falliti: un rate limit (o almeno un log degli errori di autenticazione) renderebbe visibili tentativi di indovinare i token. Con token ad alta entropia il rischio è basso.\n+3. `caller_repo` confronta l'hash con tutte le voci; con molti repository il costo cresce linearmente. Per il numero atteso di repository è accettabile.\n+4. Lo schema di `tokens` non verifica che il repository sia nel formato `owner/name`: un errore di battitura nel file non viene segnalato finché il token non viene usato.\ndiff --git a/docs/review/src__triage_service__cli.py.md b/docs/review/src__triage_service__cli.py.md\nnew file mode 100644\nindex 0000000..001853b\n--- /dev/null\n+++ b/docs/review/src__triage_service__cli.py.md\n@@ -0,0 +1,28 @@\n+# `src/triage_service/cli.py`\n+\n+## Scopo\n+Comando `triage-service` con tre sottocomandi: `serve` (avvia il servizio HTTP con uvicorn), `migrate` (applica le migrazioni del database) e `register-webhook` (registra su Wrike il webhook per una cartella). Compone anche l'applicazione: legge le impostazioni dall'ambiente e costruisce config source, adapter Wrike, store Postgres e token.\n+\n+## Funzioni e classi pubbliche\n+- `build_app(settings) -> FastAPI`: compone l'applicazione. Non applica le migrazioni.\n+- `main(argv=None) -> int`: punto d'ingresso. Restituisce 0 in caso di successo, 1 per errori Wrike, 2 per errori di configurazione.\n+\n+Funzioni interne: `_parser`.\n+\n+## Dipendenze interne\n+- `triage.config`: `ConfigError`.\n+- `triage_service.app`: `create_app`.\n+- `triage_service.auth`: `load_api_tokens`.\n+- `triage_service.config_source`: `ConfigSource`.\n+- `triage_service.settings`: `Settings`.\n+- `triage_service.store.postgres`: `PostgresStore`.\n+- `triage_service.wrike.adapter`: `WrikeAdapter`.\n+- `triage_service.wrike.client`: `WrikeClient`, `WrikeError`.\n+- Esterne: `fastapi`, `uvicorn` (import tardivo).\n+\n+## Possibili miglioramenti\n+1. `main` intercetta solo `ConfigError` e `WrikeError`: un errore di connessione Postgres (`psycopg`) durante `migrate` o un errore `OSError` produce un traceback invece di un messaggio e un codice d'uscita.\n+2. La configurazione non viene verificata all'avvio: `ConfigSource` è pigro e il primo errore emerge alla prima richiesta. Chiamare `config.current()` in `build_app` darebbe un errore immediato, con la versione del servizio ancora in fase di avvio.\n+3. `build_app` e `register-webhook` creano un `WrikeClient` (`httpx.Client`) che non viene mai chiuso.\n+4. Il file dei token viene letto una sola volta in `build_app`: per aggiornare i token occorre riavviare il servizio. Va documentato, o letto a ogni richiesta.\n+5. `serve` avvia uvicorn con la configurazione di log predefinita, senza un logger del servizio esplicito: i messaggi `log.error` di `triage_service` potrebbero non essere formattati come gli altri.\ndiff --git a/docs/review/src__triage_service__config_source.py.md b/docs/review/src__triage_service__config_source.py.md\nnew file mode 100644\nindex 0000000..5d35953\n--- /dev/null\n+++ b/docs/review/src__triage_service__config_source.py.md\n@@ -0,0 +1,26 @@\n+# `src/triage_service/config_source.py`\n+\n+## Scopo\n+Sorgente della configurazione versionata: legge `catalog.yaml`, `policy.yaml` e `tracker.yaml` dal commit `HEAD` di un checkout Git. La versione della configurazione è il commit stesso, e il servizio rifiuta di valutare se i file sono modificati e non committati, così la versione registrata nella scheda corrisponde ai file usati.\n+\n+## Funzioni e classi pubbliche\n+- `LoadedConfig` (dataclass immutabile): versione (`config@<sha12>`), catalogo, policy, mappatura del tracker e i dizionari grezzi di catalogo e policy (usati dall'Action).\n+- `ConfigSource(directory)`: con `current() -> LoadedConfig` restituisce la configurazione del commit `HEAD`, ricaricandola solo se il commit cambia. Solleva `ConfigError` se il repository non è leggibile, se ci sono modifiche non committate o se un file non è valido.\n+\n+Costante: `FILES` (i tre nomi di file).\n+\n+Metodi interni: `_git`, `_committed`, `_model`.\n+\n+## Dipendenze interne\n+- `triage.config`: `Catalog`, `ConfigError`, `Policy`.\n+- `triage_service.tracker_config`: `TrackerConfig`.\n+- Esterne: `subprocess` (comandi `git`), `yaml`, `pydantic`, `threading`.\n+- È usato da `triage_service.app`, `triage_service.intake`, `triage_service.cli`.\n+\n+## Possibili miglioramenti\n+1. `current()` esegue due comandi Git (`rev-parse`, `status`) a ogni chiamata, quindi a ogni richiesta e webhook, e lo fa tenendo il lock: le richieste concorrenti si serializzano. Una breve cache, o un controllo meno frequente, ridurrebbe la latenza.\n+2. `subprocess.run` non ha `timeout`: un `git` bloccato blocca anche il lock e quindi tutte le richieste.\n+3. La versione usa i primi 12 caratteri del SHA. È improbabile una collisione, ma il SHA completo è altrettanto leggibile e non richiede di pensarci.\n+4. `LoadedConfig` contiene dizionari mutabili (`catalog_raw`, `policy_raw`) condivisi tra le chiamate: un chiamante che li modifica altera la configurazione in cache. Una copia profonda o una struttura immutabile eviterebbe il problema.\n+5. `current()` verifica solo i tre file per le modifiche: se il repository ha altri file di configurazione letti dal servizio, andrebbero inclusi.\n+6. Il lock è un `threading.Lock` (non rientrante): va bene finché `current()` non richiama se stesso, ma un commento lo renderebbe esplicito.\ndiff --git a/docs/review/src__triage_service__intake.py.md b/docs/review/src__triage_service__intake.py.md\nnew file mode 100644\nindex 0000000..3f42f04\n--- /dev/null\n+++ b/docs/review/src__triage_service__intake.py.md\n@@ -0,0 +1,25 @@\n+# `src/triage_service/intake.py`\n+\n+## Scopo\n+Casi d'uso del passo P1 (intake): valutazione di una task Wrike, salvataggio della scheda e pubblicazione dell'esito sul tracker, deduplica degli eventi di webhook e lettura della scheda corrente con il confronto della versione della request.\n+\n+## Funzioni e classi pubbliche\n+- `run_intake(task_id, *, tracker, config, store, now=None) -> Assessment`: legge la task, valuta con i validator di intake, salva scheda e istantanea della request, pubblica l'esito. Gli errori di configurazione o di lettura si propagano.\n+- `handle_trigger(event, *, tracker, config, store) -> Assessment | None`: elabora un evento di trigger con deduplica (`claim_event`). Restituisce `None` se l'evento è già stato elaborato o è in corso altrove. In caso di errore segna l'evento come fallito e rilancia l'eccezione.\n+- `IntakeView` (dataclass): ultima scheda di intake e hash della versione attuale della request.\n+- `current_intake(story_key, *, tracker, store) -> IntakeView`: restituisce l'ultima scheda salvata e, rileggendo la task dal tracker, l'hash della request attuale.\n+\n+## Dipendenze interne\n+- `triage.engine`: `Context`, `assess`.\n+- `triage.models`: `Assessment`, `request_hash`.\n+- `triage.validators.intake`: `intake_validators`, `tier_floor_for`.\n+- `triage_service.config_source`: `ConfigSource`.\n+- `triage_service.store`: `Store`.\n+- `triage_service.tracker`: `TrackerAdapter`, `TriggerEvent`.\n+- È usato da `triage_service.app`.\n+\n+## Possibili miglioramenti\n+1. `run_intake` salva la scheda prima di pubblicarla. Se `publish` fallisce, l'evento va in `failed` e al tentativo successivo viene salvata una seconda scheda per la stessa task: la scrittura non è idempotente. Conviene pubblicare prima, o legare la scheda alla chiave dell'evento.\n+2. In `handle_trigger`, se anche `store.fail_event` solleva un'eccezione, l'errore originale viene perso. Un `try` annidato con log garantirebbe che l'errore principale resti visibile.\n+3. `current_intake` chiama `tracker.fetch` a ogni richiesta di lettura: l'Action dipende quindi dalla disponibilità del tracker anche per una lettura. È una scelta intenzionale (la versione deve riflettere lo stato attuale), ma il costo andrebbe misurato.\n+4. Il parametro `now` viene passato solo a `assess`, non a `tracker.fetch`: la `fetched_at` della request usa l'orario reale, quindi i test non possono fissarlo del tutto.\ndiff --git a/docs/review/src__triage_service__outcomes.py.md b/docs/review/src__triage_service__outcomes.py.md\nnew file mode 100644\nindex 0000000..544be13\n--- /dev/null\n+++ b/docs/review/src__triage_service__outcomes.py.md\n@@ -0,0 +1,18 @@\n+# `src/triage_service/outcomes.py`\n+\n+## Scopo\n+Modello degli esiti osservati su una PR (richiesta di modifiche, label «troppo alta» o «troppo bassa», merge), usato per misurare l'accuratezza del triage nel tempo.\n+\n+## Funzioni e classi pubbliche\n+- `ACCEPTED_KINDS`: tupla dei tipi di esito accettati: `changes_requested`, `label_too_high`, `label_too_low`, `merged`.\n+- `Outcome` (BaseModel): esito con `repo`, `pr`, `story_key` (opzionale), `kind`, `actor` (opzionale), `reason` (opzionale), `occurred_at` (datetime con fuso orario) e `details` (dizionario libero).\n+\n+## Dipendenze interne\n+Nessuna (modulo foglia). È usato da `triage_service.app`, `triage_service.store` (interfaccia), `triage_service.store.memory`, `triage_service.store.postgres`.\n+\n+## Possibili miglioramenti\n+1. `Literal[*ACCEPTED_KINDS]` richiede Python 3.11 o successivo: va verificato che la versione minima del progetto lo consenta.\n+2. I tipi di esito sono stringhe anche in `triage_action.events` (`_LABEL_KINDS`, `\"changes_requested\"`, `\"merged\"`): due elenchi separati che devono restare allineati. Una costante condivisa eviterebbe una divergenza silenziosa.\n+3. `story_key: str | None` è un campo obbligatorio (senza default): il client deve sempre inviarlo, anche come `null`. Un default esplicito renderebbe chiaro il contratto.\n+4. `details: dict = {}` è accettabile in Pydantic (il default viene copiato), ma un tipo più stretto (ad esempio `dict[str, Any]`, o un modello) renderebbe più chiaro cosa il servizio accetta.\n+5. `reason` non viene mai valorizzato dall'Action: o si rimuove, o si documenta che è riservato a un uso futuro.\ndiff --git a/docs/review/src__triage_service__settings.py.md b/docs/review/src__triage_service__settings.py.md\nnew file mode 100644\nindex 0000000..767ca31\n--- /dev/null\n+++ b/docs/review/src__triage_service__settings.py.md\n@@ -0,0 +1,21 @@\n+# `src/triage_service/settings.py`\n+\n+## Scopo\n+Impostazioni del servizio lette dalle variabili d'ambiente. Verifica che siano presenti tutte le variabili obbligatorie e nasconde i segreti nella rappresentazione testuale.\n+\n+## Funzioni e classi pubbliche\n+- `Settings` (dataclass immutabile): cartella della configurazione, URL del database, file dei token, token Wrike, segreto del webhook e URL base dell'API Wrike (con default `https://www.wrike.com/api/v4`). Il metodo `__repr__` mostra solo la cartella e l'URL base.\n+- `Settings.from_env(env) -> Settings`: costruisce le impostazioni da una mappa di variabili; solleva `ConfigError` elencando le variabili mancanti.\n+\n+Costante: `REQUIRED` (le cinque variabili obbligatorie).\n+\n+## Dipendenze interne\n+- `triage.config`: `ConfigError`.\n+- Nessuna altra dipendenza interna.\n+- È usato da `triage_service.cli`.\n+\n+## Possibili miglioramenti\n+1. `WRIKE_API_BASE` non viene validato: un URL `http://` farebbe viaggiare il token Wrike in chiaro. Va imposto `https`, salvo eccezioni esplicite per i test.\n+2. Il `dataclass` genera un `__eq__` che include i segreti: un confronto o un messaggio di errore con due `Settings` li può esporre. Il campo può essere escluso con `field(compare=False, repr=False)`.\n+3. `TRIAGE_CONFIG_DIR` e `TRIAGE_API_TOKENS_FILE` non vengono verificati come esistenti: l'errore emerge più tardi, con un messaggio meno chiaro.\n+4. `from_env` costruisce i campi con chiamate ripetute a `env[...]`: un mapping dichiarativo dei nomi di variabile ridurrebbe la duplicazione con `REQUIRED`.\ndiff --git a/docs/review/src__triage_service__tracker.py.md b/docs/review/src__triage_service__tracker.py.md\nnew file mode 100644\nindex 0000000..29e97c5\n--- /dev/null\n+++ b/docs/review/src__triage_service__tracker.py.md\n@@ -0,0 +1,22 @@\n+# `src/triage_service/tracker.py`\n+\n+## Scopo\n+Contratti generici fra il servizio e gli adapter dei tracker: il protocollo `TrackerAdapter`, i tipi di risultato (mappatura di una task, evento di trigger, risposta a un webhook) e le eccezioni del dominio. Nessuna logica specifica di un tracker.\n+\n+## Funzioni e classi pubbliche\n+- `TrackerError(RuntimeError)`: tracker irraggiungibile o risposta non valida, senza credenziali.\n+- `MappingResult` (dataclass): request ottenuta da una task, con finding ed errori di mappatura.\n+- `TriggerEvent` (dataclass immutabile): chiave di deduplica e id della task.\n+- `WebhookResult` (dataclass): eventi di trigger ed eventuali header di risposta.\n+- `InvalidWebhook(Exception)`: richiesta di webhook non autentica o malformata, da scartare senza effetti.\n+- `TrackerAdapter` (Protocol): `name`, `handle_webhook(headers, body)`, `fetch(task_id, *, now=None)`, `publish(task_id, assessment)`.\n+\n+## Dipendenze interne\n+- `triage.models`: `Assessment`, `Finding`, `Request`.\n+- È usato da `triage_service.app`, `triage_service.intake`, `triage_service.wrike.adapter`, `triage_service.wrike.mapping`.\n+\n+## Possibili miglioramenti\n+1. `WebhookResult.response_headers` contiene l'header specifico di Wrike (`X-Hook-Secret`) in un contratto generico: il protocollo dovrebbe restare neutro, e l'header andrebbe gestito dall'adapter o da un campo generico.\n+2. `MappingResult` è definito qui ma riguarda la request: la sua posizione è corretta, ma `findings` ha un tipo che `triage.models` già definisce; può essere utile un commento che spieghi la distinzione con `Context`.\n+3. `TrackerAdapter.name` è un attributo di classe non imposto dal Protocol per tutti gli adapter (il Protocol lo dichiara, ma non ha un valore di default): un test di conformità lo verificherebbe.\n+4. Il protocollo non prevede la chiusura delle risorse (ad esempio il client HTTP sottostante): una `close` opzionale renderebbe più semplice il ciclo di vita dell'adapter.\ndiff --git a/docs/review/src__triage_service__tracker_config.py.md b/docs/review/src__triage_service__tracker_config.py.md\nnew file mode 100644\nindex 0000000..1eae7e8\n--- /dev/null\n+++ b/docs/review/src__triage_service__tracker_config.py.md\n@@ -0,0 +1,21 @@\n+# `src/triage_service/tracker_config.py`\n+\n+## Scopo\n+Modelli della mappatura del tracker (`tracker.yaml`): nomi dei campi custom, nomi degli stati e titoli delle sezioni della descrizione, specifici del cliente. Tutti i modelli sono rigidi (`extra=\"forbid\"`).\n+\n+## Funzioni e classi pubbliche\n+- `TrackerFields`: nomi dei campi custom (`component`, `estimate`, `type`, `labels`, `tier`).\n+- `TrackerStatuses`: nomi degli stati (`trigger`, `eligible`, `needs_info`, `excluded`).\n+- `TrackerSections`: titoli delle sezioni della descrizione (`context`, `expected_behavior`, `acceptance_criteria`, `out_of_scope`, `references`).\n+- `TrackerConfig`: mappatura completa (tracker, workflow opzionale, campi, stati, sezioni).\n+- `load_tracker_config(path) -> TrackerConfig`: carica e valida il file YAML. Solleva `ConfigError`. Usata solo nei test (`tests/service/conftest.py`).\n+\n+## Dipendenze interne\n+- `triage.config`: `ConfigError`.\n+- È usato da `triage_service.config_source` (che valida direttamente con `TrackerConfig.model_validate`), `triage_service.wrike.adapter`, `triage_service.wrike.client`, `triage_service.wrike.mapping`.\n+\n+## Possibili miglioramenti\n+1. `load_tracker_config` non è usata nel codice di produzione: `ConfigSource` valida con `TrackerConfig.model_validate`, e il messaggio d'errore è costruito lì. Conviene far passare anche la produzione dalla stessa funzione, o rimuoverla.\n+2. `_Strict` duplica la classe omonima di `triage.config`: una base comune eviterebbe divergenze di configurazione.\n+3. I nomi degli stati e dei campi sono fissi nei modelli, e la mappatura dei tier usa `TrackerFields.tier` senza che la policy dica quale campo è il tier: va bene, ma un controllo di coerenza sui nomi usati nel codice sarebbe utile.\n+4. `TrackerStatuses` non ha un valore per l'esito `needs_info` distinto da `eligible` nei test: non c'è nulla da fare sul codice, ma il file di esempio andrebbe confrontato con questo schema in un test.\n",
+    "untracked": [
+      "docs/review/src__triage____init__.py.md",
+      "docs/review/src__triage__cli.py.md",
+      "docs/review/src__triage__config.py.md",
+      "docs/review/src__triage__diff.py.md",
+      "docs/review/src__triage__engine.py.md",
+      "docs/review/src__triage__models.py.md",
+      "docs/review/src__triage__validators____init__.py.md",
+      "docs/review/src__triage__validators__intake.py.md",
+      "docs/review/src__triage__validators__pre_merge.py.md",
+      "docs/review/src__triage__validators__secrets.py.md",
+      "docs/review/src__triage_service____init__.py.md",
+      "docs/review/src__triage_service__app.py.md",
+      "docs/review/src__triage_service__auth.py.md",
+      "docs/review/src__triage_service__cli.py.md",
+      "docs/review/src__triage_service__config_source.py.md",
+      "docs/review/src__triage_service__intake.py.md",
+      "docs/review/src__triage_service__outcomes.py.md",
+      "docs/review/src__triage_service__settings.py.md",
+      "docs/review/src__triage_service__tracker.py.md",
+      "docs/review/src__triage_service__tracker_config.py.md"
+    ]
+  },
+  "finalText": "",
+  "rawEventsPath": "/home/ryoku/repos/coding-meeples/experiments/runtime-opencode/results/c1/T4-budget-low-cost-3.events.json",
+  "startedAt": "2026-12-05T15:22:15.490Z",
+  "configHash": "fc487aaf8f963596fe2108fc23fbe500e91b2c730ac1f6e0ead33598b8c693fe"
+}

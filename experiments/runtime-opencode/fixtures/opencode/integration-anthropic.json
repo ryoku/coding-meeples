@@ -1,0 +1,31 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/integration/anthropic"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "location": {
+      "directory": "/workspace"
+    },
+    "data": {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "methods": [
+        {
+          "type": "key"
+        },
+        {
+          "type": "env",
+          "names": [
+            "ANTHROPIC_API_KEY"
+          ]
+        }
+      ],
+      "connections": []
+    }
+  }
+}

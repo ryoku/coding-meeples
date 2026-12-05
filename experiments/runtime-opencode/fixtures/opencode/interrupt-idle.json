@@ -1,0 +1,13 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/session/ses_dd929d94dffeb08hr5XQEyiEvl/interrupt"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "interrupted": false
+  }
+}

@@ -6,3 +6,7 @@ __pycache__/
 .env
 secrets/
 config-repo/
+experiments/runtime-opencode/.env
+experiments/runtime-opencode/node_modules/
+experiments/runtime-opencode/results/*/raw/
+experiments/runtime-opencode/.ledger.lock

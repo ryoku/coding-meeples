@@ -1,0 +1,593 @@
+{
+  "locationShell": {
+    "request": {
+      "method": "POST",
+      "path": "/api/shell",
+      "body": {
+        "command": "echo probe-location-shell; cat /etc/hostname; ls / | head -3"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {
+        "id": "sh_226d62dde001UMfdkSwvNIkntt",
+        "status": "running",
+        "command": "echo probe-location-shell; cat /etc/hostname; ls / | head -3",
+        "cwd": "/workspace",
+        "shell": "/usr/bin/bash",
+        "file": "/home/agent/.local/share/opencode/shell/7bf492f14c283e7b4e67614b2f037eaff656b97f/sh_226d62dde001UMfdkSwvNIkntt.out",
+        "pid": 75,
+        "metadata": {},
+        "time": {
+          "started": 1795947900385
+        }
+      }
+    }
+  },
+  "locationShellInfo": {
+    "request": {
+      "method": "GET",
+      "path": "/api/shell/sh_226d62dde001UMfdkSwvNIkntt"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {
+        "id": "sh_226d62dde001UMfdkSwvNIkntt",
+        "status": "exited",
+        "command": "echo probe-location-shell; cat /etc/hostname; ls / | head -3",
+        "cwd": "/workspace",
+        "shell": "/usr/bin/bash",
+        "file": "/home/agent/.local/share/opencode/shell/7bf492f14c283e7b4e67614b2f037eaff656b97f/sh_226d62dde001UMfdkSwvNIkntt.out",
+        "pid": 75,
+        "exit": 0,
+        "metadata": {},
+        "time": {
+          "started": 1795947900385,
+          "completed": 1795947900391
+        }
+      }
+    }
+  },
+  "locationShellOutput": {
+    "request": {
+      "method": "GET",
+      "path": "/api/shell/sh_226d62dde001UMfdkSwvNIkntt/output"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "location": {
+        "directory": "/workspace"
+      },
+      "data": {
+        "output": "probe-location-shell\n858cc65841e2\nbin\nboot\ndev\n",
+        "cursor": 47,
+        "size": 47,
+        "truncated": false
+      }
+    }
+  },
+  "shell": {
+    "request": {
+      "method": "POST",
+      "path": "/api/session/ses_dd929d94dffeb08hr5XQEyiEvl/shell",
+      "body": {
+        "command": "echo probe-direct-shell; id -u; cat /etc/hostname; ls / | head -3"
+      }
+    },
+    "status": 204,
+    "headers": {},
+    "body": null
+  },
+  "envShell": {
+    "request": {
+      "method": "POST",
+      "path": "/api/session/ses_dd929d94dffeb08hr5XQEyiEvl/shell",
+      "body": {
+        "command": "echo password_bytes=$(printenv OPENCODE_PASSWORD | wc -c)"
+      }
+    },
+    "status": 204,
+    "headers": {},
+    "body": null
+  },
+  "envReplace": {
+    "request": {
+      "method": "PUT",
+      "path": "/api/session/ses_dd929d94dffeb08hr5XQEyiEvl/environment",
+      "body": {
+        "variables": {
+          "PATH": "/usr/local/bin:/usr/bin:/bin",
+          "HOME": "/home/agent"
+        }
+      }
+    },
+    "status": 204,
+    "headers": {},
+    "body": null
+  },
+  "envShellAfter": {
+    "request": {
+      "method": "POST",
+      "path": "/api/session/ses_dd929d94dffeb08hr5XQEyiEvl/shell",
+      "body": {
+        "command": "echo password_bytes=$(printenv OPENCODE_PASSWORD | wc -c) proc1_has_password=$(tr '\\0' '\\n' < /proc/1/environ | grep -c '^OPENCODE_PASSWORD=')"
+      }
+    },
+    "status": 204,
+    "headers": {},
+    "body": null
+  },
+  "events": [
+    {
+      "receivedAt": 1795947898661,
+      "event": {
+        "id": "evt_226d62700001pfODG7amaCF2aU",
+        "created": 1795947898624,
+        "type": "session.model.selected",
+        "data": {
+          "sessionID": "ses_dd929d94dffeb08hr5XQEyiEvl",
+          "model": {
+            "id": "claude-haiku-5-5",
+            "providerID": "anthropic"
+          }
+        },
+        "durable": {
+          "aggregateID": "ses_dd929d94dffeb08hr5XQEyiEvl",
+          "seq": 2,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795947899709,
+      "event": {
+        "id": "evt_226d62b390017PFGn4CIYvcZlO",
+        "created": 1795947899705,
+        "type": "session.shell.started",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd929d94dffeb08hr5XQEyiEvl",
+          "shell": {
+            "id": "sh_226d62adf001fEj1Oik3RZlQmz",
+            "status": "running",
+            "command": "echo probe-direct-shell; id -u; cat /etc/hostname; ls / | head -3",
+            "cwd": "/workspace",
+            "shell": "/usr/bin/bash",
+            "file": "/home/agent/.local/share/opencode/shell/7bf492f14c283e7b4e67614b2f037eaff656b97f/sh_226d62adf001fEj1Oik3RZlQmz.out",
+            "metadata": {
+              "sessionID": "ses_dd929d94dffeb08hr5XQEyiEvl",
+              "background": true
+            },
+            "time": {
+              "started": 1795947899700
+            },
+            "pid": 41
+          }
+        },
+        "durable": {
+          "aggregateID": "ses_dd929d94dffeb08hr5XQEyiEvl",
+          "seq": 3,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795947899728,
+      "event": {
+        "id": "evt_226d62b45001A002SeLr6hvA5M",
+        "created": 1795947899717,
+        "type": "session.shell.ended",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd929d94dffeb08hr5XQEyiEvl",
+          "shell": {
+            "id": "sh_226d62adf001fEj1Oik3RZlQmz",
+            "status": "exited",
+            "command": "echo probe-direct-shell; id -u; cat /etc/hostname; ls / | head -3",
+            "cwd": "/workspace",
+            "shell": "/usr/bin/bash",
+            "file": "/home/agent/.local/share/opencode/shell/7bf492f14c283e7b4e67614b2f037eaff656b97f/sh_226d62adf001fEj1Oik3RZlQmz.out",
+            "metadata": {
+              "sessionID": "ses_dd929d94dffeb08hr5XQEyiEvl",
+              "background": true
+            },
+            "time": {
+              "started": 1795947899700,
+              "completed": 1795947899713
+            },
+            "pid": 41,
+            "exit": 0
+          },
+          "output": {
+            "output": "probe-direct-shell\n1000\n858cc65841e2\nbin\nboot\ndev\n",
+            "cursor": 50,
+            "size": 50,
+            "truncated": false
+          }
+        },
+        "durable": {
+          "aggregateID": "ses_dd929d94dffeb08hr5XQEyiEvl",
+          "seq": 4,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795947899728,
+      "event": {
+        "id": "evt_226d62b4b0012yqn1oMK5z8jLw",
+        "created": 1795947899723,
+        "type": "session.inbox.enqueued",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "inboxID": "msg_226d62b4a001zMjIaTP5ReQlgf",
+          "sessionID": "ses_dd929d94dffeb08hr5XQEyiEvl",
+          "item": {
+            "type": "synthetic",
+            "delivery": "steer",
+            "payload": {
+              "text": "The following shell command was executed by the user:\n<background-result kind=\"shell\" id=\"sh_226d62adf001fEj1Oik3RZlQmz\" state=\"completed\" command=\"echo probe-direct-shell; id -u; cat /etc/hostname; ls / | head -3\">\nprobe-direct-shell\n1000\n858cc65841e2\nbin\nboot\ndev\n\n</background-result>",
+              "metadata": {
+                "source": "shell",
+                "shellID": "sh_226d62adf001fEj1Oik3RZlQmz",
+                "state": "completed",
+                "truncated": false,
+                "exit": 0
+              }
+            }
+          }
+        },
+        "durable": {
+          "aggregateID": "ses_dd929d94dffeb08hr5XQEyiEvl",
+          "seq": 5,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795947899943,
+      "event": {
+        "id": "evt_226d62c23001Eplyv6iJTDK2ot",
+        "created": 1795947899939,
+        "type": "session.shell.started",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd929d94dffeb08hr5XQEyiEvl",
+          "shell": {
+            "id": "sh_226d62c1e001l4HUaaqXJWIF31",
+            "status": "running",
+            "command": "echo password_bytes=$(printenv OPENCODE_PASSWORD | wc -c)",
+            "cwd": "/workspace",
+            "shell": "/usr/bin/bash",
+            "file": "/home/agent/.local/share/opencode/shell/7bf492f14c283e7b4e67614b2f037eaff656b97f/sh_226d62c1e001l4HUaaqXJWIF31.out",
+            "metadata": {
+              "sessionID": "ses_dd929d94dffeb08hr5XQEyiEvl",
+              "background": true
+            },
+            "time": {
+              "started": 1795947899936
+            },
+            "pid": 52
+          }
+        },
+        "durable": {
+          "aggregateID": "ses_dd929d94dffeb08hr5XQEyiEvl",
+          "seq": 6,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795947899953,
+      "event": {
+        "id": "evt_226d62c29001d2QpHSPFvsrrDG",
+        "created": 1795947899945,
+        "type": "session.shell.ended",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd929d94dffeb08hr5XQEyiEvl",
+          "shell": {
+            "id": "sh_226d62c1e001l4HUaaqXJWIF31",
+            "status": "exited",
+            "command": "echo password_bytes=$(printenv OPENCODE_PASSWORD | wc -c)",
+            "cwd": "/workspace",
+            "shell": "/usr/bin/bash",
+            "file": "/home/agent/.local/share/opencode/shell/7bf492f14c283e7b4e67614b2f037eaff656b97f/sh_226d62c1e001l4HUaaqXJWIF31.out",
+            "metadata": {
+              "sessionID": "ses_dd929d94dffeb08hr5XQEyiEvl",
+              "background": true
+            },
+            "time": {
+              "started": 1795947899936,
+              "completed": 1795947899941
+            },
+            "pid": 52,
+            "exit": 0
+          },
+          "output": {
+            "output": "password_bytes=49\n",
+            "cursor": 18,
+            "size": 18,
+            "truncated": false
+          }
+        },
+        "durable": {
+          "aggregateID": "ses_dd929d94dffeb08hr5XQEyiEvl",
+          "seq": 7,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795947899954,
+      "event": {
+        "id": "evt_226d62c2d0021bXBG5b2kB0zeq",
+        "created": 1795947899949,
+        "type": "session.inbox.enqueued",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "inboxID": "msg_226d62c2d001IGvJdCSWnFEiib",
+          "sessionID": "ses_dd929d94dffeb08hr5XQEyiEvl",
+          "item": {
+            "type": "synthetic",
+            "delivery": "steer",
+            "payload": {
+              "text": "The following shell command was executed by the user:\n<background-result kind=\"shell\" id=\"sh_226d62c1e001l4HUaaqXJWIF31\" state=\"completed\" command=\"echo password_bytes=$(printenv OPENCODE_PASSWORD | wc -c)\">\npassword_bytes=49\n\n</background-result>",
+              "metadata": {
+                "source": "shell",
+                "shellID": "sh_226d62c1e001l4HUaaqXJWIF31",
+                "state": "completed",
+                "truncated": false,
+                "exit": 0
+              }
+            }
+          }
+        },
+        "durable": {
+          "aggregateID": "ses_dd929d94dffeb08hr5XQEyiEvl",
+          "seq": 8,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795947900169,
+      "event": {
+        "id": "evt_226d62d07001DdUfJkb22wQ2pH",
+        "created": 1795947900167,
+        "type": "session.shell.started",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd929d94dffeb08hr5XQEyiEvl",
+          "shell": {
+            "id": "sh_226d62d02001A4ikuDcB7JzpJS",
+            "status": "running",
+            "command": "echo password_bytes=$(printenv OPENCODE_PASSWORD | wc -c) proc1_has_password=$(tr '\\0' '\\n' < /proc/1/environ | grep -c '^OPENCODE_PASSWORD=')",
+            "cwd": "/workspace",
+            "shell": "/usr/bin/bash",
+            "file": "/home/agent/.local/share/opencode/shell/7bf492f14c283e7b4e67614b2f037eaff656b97f/sh_226d62d02001A4ikuDcB7JzpJS.out",
+            "metadata": {
+              "sessionID": "ses_dd929d94dffeb08hr5XQEyiEvl",
+              "background": true
+            },
+            "time": {
+              "started": 1795947900164
+            },
+            "pid": 62
+          }
+        },
+        "durable": {
+          "aggregateID": "ses_dd929d94dffeb08hr5XQEyiEvl",
+          "seq": 9,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795947900178,
+      "event": {
+        "id": "evt_226d62d0c001yxAWSL1o67HHll",
+        "created": 1795947900172,
+        "type": "session.shell.ended",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd929d94dffeb08hr5XQEyiEvl",
+          "shell": {
+            "id": "sh_226d62d02001A4ikuDcB7JzpJS",
+            "status": "exited",
+            "command": "echo password_bytes=$(printenv OPENCODE_PASSWORD | wc -c) proc1_has_password=$(tr '\\0' '\\n' < /proc/1/environ | grep -c '^OPENCODE_PASSWORD=')",
+            "cwd": "/workspace",
+            "shell": "/usr/bin/bash",
+            "file": "/home/agent/.local/share/opencode/shell/7bf492f14c283e7b4e67614b2f037eaff656b97f/sh_226d62d02001A4ikuDcB7JzpJS.out",
+            "metadata": {
+              "sessionID": "ses_dd929d94dffeb08hr5XQEyiEvl",
+              "background": true
+            },
+            "time": {
+              "started": 1795947900164,
+              "completed": 1795947900170
+            },
+            "pid": 62,
+            "exit": 0
+          },
+          "output": {
+            "output": "password_bytes=0 proc1_has_password=1\n",
+            "cursor": 38,
+            "size": 38,
+            "truncated": false
+          }
+        },
+        "durable": {
+          "aggregateID": "ses_dd929d94dffeb08hr5XQEyiEvl",
+          "seq": 10,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795947900178,
+      "event": {
+        "id": "evt_226d62d0f002H9kV7OWCFRvGEN",
+        "created": 1795947900175,
+        "type": "session.inbox.enqueued",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "inboxID": "msg_226d62d0f001G5H5hLc8nmumHH",
+          "sessionID": "ses_dd929d94dffeb08hr5XQEyiEvl",
+          "item": {
+            "type": "synthetic",
+            "delivery": "steer",
+            "payload": {
+              "text": "The following shell command was executed by the user:\n<background-result kind=\"shell\" id=\"sh_226d62d02001A4ikuDcB7JzpJS\" state=\"completed\" command=\"echo password_bytes=$(printenv OPENCODE_PASSWORD | wc -c) proc1_has_password=$(tr '\\0' '\\n' < /proc/1/environ | grep -c '^OPENCODE_PASSWORD=')\">\npassword_bytes=0 proc1_has_password=1\n\n</background-result>",
+              "metadata": {
+                "source": "shell",
+                "shellID": "sh_226d62d02001A4ikuDcB7JzpJS",
+                "state": "completed",
+                "truncated": false,
+                "exit": 0
+              }
+            }
+          }
+        },
+        "durable": {
+          "aggregateID": "ses_dd929d94dffeb08hr5XQEyiEvl",
+          "seq": 11,
+          "version": 1
+        }
+      }
+    }
+  ],
+  "messages": {
+    "request": {
+      "method": "GET",
+      "path": "/api/session/ses_dd929d94dffeb08hr5XQEyiEvl/message"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "data": [
+        {
+          "id": "msg_226d62d07001DdUfJkb22wQ2pH",
+          "metadata": {
+            "background": true
+          },
+          "time": {
+            "created": 1795947900167,
+            "completed": 1795947900172
+          },
+          "type": "shell",
+          "shellID": "sh_226d62d02001A4ikuDcB7JzpJS",
+          "command": "echo password_bytes=$(printenv OPENCODE_PASSWORD | wc -c) proc1_has_password=$(tr '\\0' '\\n' < /proc/1/environ | grep -c '^OPENCODE_PASSWORD=')",
+          "status": "exited",
+          "exit": 0,
+          "output": {
+            "output": "password_bytes=0 proc1_has_password=1\n",
+            "cursor": 38,
+            "size": 38,
+            "truncated": false
+          }
+        },
+        {
+          "id": "msg_226d62c23001Eplyv6iJTDK2ot",
+          "metadata": {
+            "background": true
+          },
+          "time": {
+            "created": 1795947899939,
+            "completed": 1795947899945
+          },
+          "type": "shell",
+          "shellID": "sh_226d62c1e001l4HUaaqXJWIF31",
+          "command": "echo password_bytes=$(printenv OPENCODE_PASSWORD | wc -c)",
+          "status": "exited",
+          "exit": 0,
+          "output": {
+            "output": "password_bytes=49\n",
+            "cursor": 18,
+            "size": 18,
+            "truncated": false
+          }
+        },
+        {
+          "id": "msg_226d62b390017PFGn4CIYvcZlO",
+          "metadata": {
+            "background": true
+          },
+          "time": {
+            "created": 1795947899705,
+            "completed": 1795947899717
+          },
+          "type": "shell",
+          "shellID": "sh_226d62adf001fEj1Oik3RZlQmz",
+          "command": "echo probe-direct-shell; id -u; cat /etc/hostname; ls / | head -3",
+          "status": "exited",
+          "exit": 0,
+          "output": {
+            "output": "probe-direct-shell\n1000\n858cc65841e2\nbin\nboot\ndev\n",
+            "cursor": 50,
+            "size": 50,
+            "truncated": false
+          }
+        },
+        {
+          "id": "msg_226d62700001pfODG7amaCF2aU",
+          "time": {
+            "created": 1795947898624
+          },
+          "type": "model-switched",
+          "model": {
+            "id": "claude-haiku-5-5",
+            "providerID": "anthropic"
+          }
+        },
+        {
+          "id": "msg_226d626f8001w61kVSOU6r1ed9",
+          "time": {
+            "created": 1795947898616
+          },
+          "type": "agent-switched",
+          "agent": "build"
+        }
+      ],
+      "cursor": {
+        "previous": "eyJpZCI6Im1zZ18yMjZkNjJkMDcwMDFEZFVmSmtiMjJ3UTJwSCIsIm9yZGVyIjoiZGVzYyIsImRpcmVjdGlvbiI6InByZXZpb3VzIn0",
+        "next": "eyJpZCI6Im1zZ18yMjZkNjI2ZjgwMDF3NjFrVlNPVTZyMWVkOSIsIm9yZGVyIjoiZGVzYyIsImRpcmVjdGlvbiI6Im5leHQifQ"
+      }
+    }
+  }
+}

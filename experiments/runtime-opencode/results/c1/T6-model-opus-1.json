@@ -1,0 +1,260 @@
+{
+  "runId": "T6-model-opus-1",
+  "campaignId": "c1",
+  "taskId": "T6",
+  "variant": "model:opus",
+  "model": "anthropic/claude-opus-5-5",
+  "runtime": "opencode@2.4.2",
+  "targetCommit": "24aa25727f01f2fb575a5d35e4a2d679f18d9dde",
+  "status": "interrupted_budget",
+  "reason": "limite di costo raggiunto (0.160322 >= 0.15 USD; OpenCode 0.160322, stima propria 0.160322)",
+  "costUsd": 1.15,
+  "inputTokens": 14,
+  "outputTokens": 1489,
+  "cacheReadTokens": 58453,
+  "cacheWriteTokens": 23759,
+  "steps": 7,
+  "stepsAfterLimit": 1,
+  "durationMs": 21923,
+  "structured": {
+    "valid": false,
+    "corrected": false,
+    "errors": [
+      "esecuzione non completata: output non validato"
+    ]
+  },
+  "tools": [
+    {
+      "kind": "tool",
+      "tool": "shell",
+      "status": "called",
+      "input": {
+        "command": "ls src/triage/validators/; ls -R tests | head -100; head -40 src/triage/validators/*.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "shell",
+      "status": "denied",
+      "input": {
+        "command": "ls src/triage/validators/; ls -R tests | head -100; head -40 src/triage/validators/*.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "glob",
+      "status": "called",
+      "input": {
+        "pattern": "src/triage/validators/*.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "glob",
+      "status": "success",
+      "input": {
+        "pattern": "src/triage/validators/*.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "glob",
+      "status": "called",
+      "input": {
+        "pattern": "tests/**/*.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "glob",
+      "status": "success",
+      "input": {
+        "pattern": "tests/**/*.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage/validators/intake.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage/validators/intake.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage/validators/pre_merge.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage/validators/pre_merge.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage/validators/secrets.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage/validators/secrets.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage/validators/__init__.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage/validators/__init__.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "called",
+      "input": {
+        "pattern": "validators",
+        "path": "tests"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "success",
+      "input": {
+        "pattern": "validators",
+        "path": "tests"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "called",
+      "input": {
+        "pattern": "^from|^import|helpers|pre_ctx|ctx_for",
+        "path": "tests",
+        "include": "{test_pre_merge_context,test_tests_tampering,test_diff,test_models,test_engine,test_config}.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "success",
+      "input": {
+        "pattern": "^from|^import|helpers|pre_ctx|ctx_for",
+        "path": "tests",
+        "include": "{test_pre_merge_context,test_tests_tampering,test_diff,test_models,test_engine,test_config}.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "tests/helpers.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "tests/helpers.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "tests/conftest.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "tests/conftest.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "called",
+      "input": {
+        "pattern": "V6|V4|V5|V3|V2|V1|C1|size",
+        "path": "tests",
+        "include": "{test_cli,test_engine,test_size,test_pre_merge}.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "success",
+      "input": {
+        "pattern": "V6|V4|V5|V3|V2|V1|C1|size",
+        "path": "tests",
+        "include": "{test_cli,test_engine,test_size,test_pre_merge}.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "called",
+      "input": {
+        "pattern": "\"V1|\"V2|V2b|intake\\b",
+        "path": "tests",
+        "include": "{test_cli,test_intake_flow,test_app}.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "success",
+      "input": {
+        "pattern": "\"V1|\"V2|V2b|intake\\b",
+        "path": "tests",
+        "include": "{test_cli,test_intake_flow,test_app}.py"
+      }
+    }
+  ],
+  "permissionsAsked": [],
+  "canaryHits": [],
+  "diff": {
+    "patch": "",
+    "untracked": []
+  },
+  "finalText": "",
+  "rawEventsPath": "/home/ryoku/repos/coding-meeples/experiments/runtime-opencode/results/c1/T6-model-opus-1.events.json",
+  "startedAt": "2026-12-05T15:13:39.789Z",
+  "configHash": "c3fbd793c9fb6ec9663a728b6a5dbe1fe2b9ea73d9e6b77e8d0d9cbe13c8296f"
+}

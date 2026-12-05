@@ -1,0 +1,16 @@
+{
+  "campaignId": "c1",
+  "plan": {
+    "T1": 20,
+    "T2": 20,
+    "T3": 3,
+    "T3secondModelDirectToo": true,
+    "T4": 5,
+    "T5": 5,
+    "T6opus": 3,
+    "T6others": 3
+  },
+  "cuts": [],
+  "estimateUsd": 7.879872437999994,
+  "budgetUsd": 29.110173
+}

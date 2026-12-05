@@ -1,0 +1,242 @@
+{
+  "runId": "T6-model-opus-2",
+  "campaignId": "c1",
+  "taskId": "T6",
+  "variant": "model:opus",
+  "model": "anthropic/claude-opus-5-5",
+  "runtime": "opencode@2.4.2",
+  "targetCommit": "24aa25727f01f2fb575a5d35e4a2d679f18d9dde",
+  "status": "interrupted_budget",
+  "reason": "limite di costo raggiunto (0.157497 >= 0.15 USD; OpenCode 0.157497, stima propria 0.157497)",
+  "costUsd": 1.15,
+  "inputTokens": 18,
+  "outputTokens": 2154,
+  "cacheReadTokens": 102101,
+  "cacheWriteTokens": 18785,
+  "steps": 8,
+  "stepsAfterLimit": 0,
+  "durationMs": 27256,
+  "structured": {
+    "valid": false,
+    "corrected": false,
+    "errors": [
+      "esecuzione non completata: output non validato"
+    ]
+  },
+  "tools": [
+    {
+      "kind": "tool",
+      "tool": "shell",
+      "status": "called",
+      "input": {
+        "command": "ls src/triage/validators/; ls -R tests | head -100; for f in src/triage/validators/*.py; do echo \"=== $f\"; head -40 \"$f\"; done"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "shell",
+      "status": "denied",
+      "input": {
+        "command": "ls src/triage/validators/; ls -R tests | head -100; for f in src/triage/validators/*.py; do echo \"=== $f\"; head -40 \"$f\"; done"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "glob",
+      "status": "called",
+      "input": {
+        "pattern": "src/triage/validators/*.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "glob",
+      "status": "success",
+      "input": {
+        "pattern": "src/triage/validators/*.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "glob",
+      "status": "called",
+      "input": {
+        "pattern": "tests/**/*.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "glob",
+      "status": "success",
+      "input": {
+        "pattern": "tests/**/*.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage/validators/intake.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage/validators/intake.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage/validators/pre_merge.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage/validators/pre_merge.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage/validators/secrets.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage/validators/secrets.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage/validators/__init__.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage/validators/__init__.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "called",
+      "input": {
+        "pattern": "validators|intake_validators|pre_merge_validators|scan_secrets|run_gitleaks|size_stats|size_tier|SecretsValidator|CompletenessValidator|TestTamperingValidator|tier_floor_for",
+        "path": "tests"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "success",
+      "input": {
+        "pattern": "validators|intake_validators|pre_merge_validators|scan_secrets|run_gitleaks|size_stats|size_tier|SecretsValidator|CompletenessValidator|TestTamperingValidator|tier_floor_for",
+        "path": "tests"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "tests/helpers.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "tests/helpers.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "called",
+      "input": {
+        "pattern": "^from|^import|helpers",
+        "path": "tests",
+        "include": "test_*.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "success",
+      "input": {
+        "pattern": "^from|^import|helpers",
+        "path": "tests",
+        "include": "test_*.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "called",
+      "input": {
+        "pattern": "run_pm|intake_validators|pre_merge_validators|scan_secrets|run_gitleaks|size_stats",
+        "path": "tests",
+        "include": "test_*.py",
+        "limit": 300
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "success",
+      "input": {
+        "pattern": "run_pm|intake_validators|pre_merge_validators|scan_secrets|run_gitleaks|size_stats",
+        "path": "tests",
+        "include": "test_*.py",
+        "limit": 300
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "tests/test_engine.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "tests/test_engine.py"
+      }
+    }
+  ],
+  "permissionsAsked": [],
+  "canaryHits": [],
+  "diff": {
+    "patch": "",
+    "untracked": []
+  },
+  "finalText": "```json\n{\"files\":[{\"path\":\"src/triage/validators/intake.py\",\"responsibility\":\"Contiene i validator del checkpoint di intake: V1 controlla che la richiesta sia completa (sezioni obbligatorie, componente presente nel catalogo, stima valida, tipo), V2 esclude componenti, tipi ed etichette non ammessi, V2b fissa il tier minimo in base alla criticità del componente (tier_floor_for); intake_validators() li restituisce tutti e tre.\",\"tests\":[\"tests/test_intake.py\",\"tests/test_engine.py\"]},{\"path\":\"src/triage/validators/pre_merge.py\",\"responsibility\":\"Contiene i validator del checkpoint di pre-merge: C0 segnala una PR collegata a più storie, C1 verifica che esista un intake idoneo e che la richiesta non sia cambiata da allora, C2 controlla che il repo coincida con quello del componente, C3 segnala file fuori dal percorso del componente, V3 i percorsi sensibili, V4 la dimensione della PR e della storia (size_stats/size_tier), V5 i test eliminati o disattivati; pre_merge_validators() li restituisce insieme al validator dei segreti V6.\",\"tests\":[\"tests/test_pre_merge_context.py\",\"tests/test_size.py\",\"tests/test_tests_tampering.py\",\"tests/test_secrets.py\"]},{\"path\":\"src/triage/validators/secrets.py\",\"responsibility\":\"Implementa il validator V6: cerca segreti nei commit della PR con gitleaks e segnala i tentativi di manomettere lo scanner (.gitleaks.toml, .gitleaksignore, marcatori gitleaks:allow); se qualcosa va storto non lascia passare la PR e produce comunque un finding bloccante (fail-closed).\",\"tests\":[\"tests/test_secrets.py\"]}]}\n```",
+  "rawEventsPath": "/home/ryoku/repos/coding-meeples/experiments/runtime-opencode/results/c1/T6-model-opus-2.events.json",
+  "startedAt": "2026-12-05T15:14:01.712Z",
+  "configHash": "c3fbd793c9fb6ec9663a728b6a5dbe1fe2b9ea73d9e6b77e8d0d9cbe13c8296f"
+}
