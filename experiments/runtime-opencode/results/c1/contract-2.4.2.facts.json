@@ -1,6 +1,6 @@
 {
   "version": "2.4.2",
-  "observedAt": "2026-11-30T01:42:27.029Z",
+  "observedAt": "2026-12-05T12:19:56.121Z",
   "sse": {
     "contentType": "text/event-stream",
     "firstEvent": "server.connected"
@@ -28,7 +28,7 @@
     },
     "terminal": "session.execution.interrupted",
     "terminalData": {
-      "sessionID": "ses_dd5e1d247ffecmwWqjfr6ZBE4u",
+      "sessionID": "ses_db9da6560ffevvJyyIfjb67PXl",
       "reason": "shutdown"
     }
   },
@@ -2989,5 +2989,33 @@
       "class": "not_counted",
       "configHash": "bcc4c7ba81092499ee4c2cebbce575a0f4fd80c515ccfe3089ed4439f562cd6a"
     }
-  ]
+  ],
+  "haiku": {
+    "events": [
+      {
+        "kind": "step",
+        "phase": "started"
+      },
+      {
+        "kind": "step",
+        "phase": "ended"
+      },
+      {
+        "kind": "usage",
+        "costUsd": 0.000775525,
+        "inputTokens": 4,
+        "outputTokens": 4,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 6185
+      },
+      {
+        "kind": "done",
+        "status": "succeeded"
+      }
+    ],
+    "finalText": "ok",
+    "finalCostUsd": 0.000775525,
+    "inputTokens": 4,
+    "outputTokens": 4
+  }
 }

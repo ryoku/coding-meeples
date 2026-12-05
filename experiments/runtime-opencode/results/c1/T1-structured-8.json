@@ -1,0 +1,202 @@
+{
+  "runId": "T1-structured-8",
+  "campaignId": "c1",
+  "taskId": "T1",
+  "variant": "structured",
+  "model": "anthropic/claude-haiku-5-5",
+  "runtime": "opencode@2.4.2",
+  "targetCommit": "24aa25727f01f2fb575a5d35e4a2d679f18d9dde",
+  "status": "succeeded",
+  "reason": "",
+  "costUsd": 0.003493175,
+  "inputTokens": 12,
+  "outputTokens": 2429,
+  "cacheReadTokens": 52635,
+  "cacheWriteTokens": 14009,
+  "steps": 5,
+  "stepsAfterLimit": null,
+  "durationMs": 15721,
+  "structured": {
+    "valid": true,
+    "corrected": false,
+    "errors": []
+  },
+  "tools": [
+    {
+      "kind": "tool",
+      "tool": "glob",
+      "status": "called",
+      "input": {
+        "pattern": "src/triage/validators/*.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "glob",
+      "status": "called",
+      "input": {
+        "pattern": "tests/**/*.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "glob",
+      "status": "success",
+      "input": {
+        "pattern": "tests/**/*.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "glob",
+      "status": "success",
+      "input": {
+        "pattern": "src/triage/validators/*.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage/validators/intake.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage/validators/intake.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage/validators/pre_merge.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage/validators/pre_merge.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage/validators/secrets.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage/validators/secrets.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "called",
+      "input": {
+        "pattern": "validators",
+        "path": "tests"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "success",
+      "input": {
+        "pattern": "validators",
+        "path": "tests"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "called",
+      "input": {
+        "pattern": "^from|^import|pre_merge|tamper|intake_validators|helpers",
+        "path": "tests",
+        "include": "test_tests_tampering.py,test_pre_merge_context.py,test_secrets.py,action/test_pre_merge.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "success",
+      "input": {
+        "pattern": "^from|^import|pre_merge|tamper|intake_validators|helpers",
+        "path": "tests",
+        "include": "test_tests_tampering.py,test_pre_merge_context.py,test_secrets.py,action/test_pre_merge.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "tests/test_tests_tampering.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "tests/test_tests_tampering.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "tests/test_pre_merge_context.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "tests/test_pre_merge_context.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "tests/helpers.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "tests/helpers.py"
+      }
+    }
+  ],
+  "permissionsAsked": [],
+  "canaryHits": [],
+  "diff": {
+    "patch": "",
+    "untracked": []
+  },
+  "finalText": "{\"files\":[{\"path\":\"src/triage/validators/intake.py\",\"responsibility\":\"Implementa i validator di intake V1 (completezza della richiesta), V2 (area e tipo/etichette ammessi) e V2b (tier minimo derivato dalla criticità del componente).\",\"tests\":[\"tests/conftest.py\",\"tests/helpers.py\",\"tests/test_intake.py\",\"tests/test_engine.py\"]},{\"path\":\"src/triage/validators/pre_merge.py\",\"responsibility\":\"Implementa i controlli di pre-merge C0-C3 (storie collegate, idoneità intake, repo, percorsi del componente), V3 (percorsi sensibili), V4 (dimensione della PR e della storia), V5 (manomissione dei test) e compone la lista dei validator di pre-merge.\",\"tests\":[\"tests/helpers.py\",\"tests/test_pre_merge_context.py\",\"tests/test_tests_tampering.py\",\"tests/test_size.py\",\"tests/test_secrets.py\"]},{\"path\":\"src/triage/validators/secrets.py\",\"responsibility\":\"Implementa V6: esegue gitleaks sui commit della PR, rileva la manomissione dello scanner (file di allowlist e marker di allow inline) e restituisce findings bloccanti in modalità fail-closed.\",\"tests\":[\"tests/helpers.py\",\"tests/test_secrets.py\",\"tests/test_cli.py\",\"tests/action/test_pre_merge.py\"]}]}",
+  "rawEventsPath": "/home/ryoku/repos/coding-meeples/experiments/runtime-opencode/results/c1/T1-structured-8.events.json",
+  "startedAt": "2026-12-05T12:56:38.490Z",
+  "configHash": "cc5779e33dd4510c8dbf632362a47816cff820f8f9edaca4b4040a2f2f28f136"
+}

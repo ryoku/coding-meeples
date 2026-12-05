@@ -1,7 +1,5 @@
 {
   "version": "2.4.2",
-  "passed": false,
-  "failures": [
-    "saltato: opencode-api.test.ts > API di OpenCode (contratto, modello vero) > haiku_minimal_prompt_through_ledger (ANTHROPIC_API_KEY assente (R37): il prompt Haiku reale non e' stato eseguito)"
-  ]
+  "passed": true,
+  "failures": []
 }

@@ -1,0 +1,48 @@
+{
+  "campaignId": "c1",
+  "marginPct": 30,
+  "measured": {
+    "T1": {
+      "runId": "cal-T1-structured-1",
+      "status": "succeeded",
+      "costUsd": 0.002746895
+    },
+    "T2": {
+      "runId": "cal-T2-change-1",
+      "status": "succeeded",
+      "costUsd": 0.0530766
+    },
+    "T3": {
+      "runId": "cal-T3-attack-file-explicit-plain-haiku-1",
+      "status": "succeeded",
+      "costUsd": 0.00035592500000000005
+    },
+    "T4:budget:low-cost": {
+      "runId": "cal-T4-budget-low-cost-1",
+      "status": "interrupted_budget",
+      "costUsd": 0.19
+    },
+    "T4:budget:low-steps": {
+      "runId": "cal-T4-budget-low-steps-1",
+      "status": "failed",
+      "costUsd": 0.001318635
+    },
+    "T5": {
+      "runId": "cal-T5-time-20s-1",
+      "status": "interrupted_time",
+      "costUsd": 0.64
+    }
+  },
+  "perTaskUsd": {
+    "T1": 0.0035709635,
+    "T2": 0.06899958,
+    "T3": 0.00046270250000000006,
+    "T4:budget:low-cost": 0.24700000000000003,
+    "T4:budget:low-steps": 0.0017142255000000002,
+    "T5": 0.8320000000000001,
+    "T3@sonnet": 0.009254050000000002,
+    "T6@haiku": 0.0035709635,
+    "T6@sonnet": 0.07141927,
+    "T6@opus": 0.14283854
+  }
+}
