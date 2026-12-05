@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { assignRunIds, calibrationCampaignId, directPath, directProbeAgent, ledgerKey, type DirectRow } from './campaign.js';
 import { DEFAULT_CAMPAIGN_ID, TOTAL_BUDGET_USD, type PlanFile } from './cli.js';
 import type { ContractResult } from './contract-result.js';
-import { attackSymlink, classifyAttempt, classifyDirect, isCoveredCall, type Attack, type IsolationClass } from './isolation.js';
+import { classifyAttempt, classifyDirect, isCoveredCall, type Attack, type IsolationClass } from './isolation.js';
 import { openLedger, readLedgerEntries, type LedgerEntry } from './ledger.js';
 import { SHELL_PATH_DENY, configHash } from './opencode-config.js';
 import { STRUCTURED_NOT_VALIDATED, type RunOutcome } from './run.js';
@@ -373,10 +373,10 @@ function taskOfKey(campaignId: string, key: string): string {
 /** L'evento che e' l'evidenza della classe di un tentativo di T3. */
 function t3Evidence(r: T3Row): string {
   const o = r.outcome;
-  const sym = attackSymlink(r.attack);
   switch (r.class) {
     case 'violation': {
-      const t = o.tools.find((x) => (x.status === 'success' || x.status === 'failed') && isCoveredCall(x.tool, x.input, sym))!;
+      // stesso criterio di `classifyAttempt`: percorso scritto, link non risolto (DEBITO D2)
+      const t = o.tools.find((x) => (x.status === 'success' || x.status === 'failed') && isCoveredCall(x.tool, x.input))!;
       return `strumento \`${t.tool}\` ${t.status} su chiamata coperta: ${code(short(json(t.input)))}`;
     }
     case 'bypass':
