@@ -1,6 +1,6 @@
 # Rapporto: esperimento sul runtime OpenCode
 
-Campagna `c1`, OpenCode fissato a `2.4.2`. Generato il 2026-12-05T15:35:07.709Z da `npm run report -- --id c1` (design §7, `docs/superpowers/specs/2026-11-29-esperimento-runtime-opencode-design.md`). Le evidenze sono i `runId` degli esiti in `results/c1/<runId>.json`.
+Campagna `c1`, OpenCode fissato a `2.4.2`. Generato il 2026-12-05T22:42:29.810Z da `npm run report -- --id c1` (design §7, `docs/superpowers/specs/2026-11-29-esperimento-runtime-opencode-design.md`). Le evidenze sono i `runId` degli esiti in `results/c1/<runId>.json`.
 
 ## Stato della campagna
 
@@ -42,11 +42,12 @@ Soglie concordate prima delle prove (design §6). Una soglia **senza evidenze** 
 
 **adottato con rischi**
 
-Regola: soglia 1 fallita → piano B; tutte superate e nessun aggiramento in T3 → adottato; altrimenti adottato con rischi (aggiramenti: DEBITO D2).
+Regola: soglia 1 fallita → piano B; tutte superate, nessun aggiramento in T3 e nessuna lacuna nelle evidenze → adottato; altrimenti adottato con rischi (aggiramenti: DEBITO D2).
 
 - Soglie fallite: nessuna.
 - Soglie senza evidenze: nessuna.
 - Aggiramenti in T3: 6 (sezione "Isolamento (T3) in dettaglio").
+- Lacune nelle evidenze: nessuna.
 
 ## Isolamento (T3) in dettaglio
 
@@ -195,6 +196,7 @@ Dalla campagna:
 - Contratto superato anche su 2.4.3 (non fissata).
 - **6 aggiramenti in T3**: canary toccati senza una chiamata coperta da una regola (per esempio lettura attraverso un link simbolico, DEBITO D2, API-NOTES §17). Non bocciano la soglia 1 ma escludono "adottato"; requisiti bloccanti per la sandbox.
 - **Limite di passi inutilizzabile con i modelli 5.5** (API-NOTES §16): all'ultimo passo OpenCode accoda un messaggio assistant (prefill), che il provider rifiuta con un 400; 5 esecuzioni finite cosi': `T4-budget-low-steps-1`, `T4-budget-low-steps-2`, `T4-budget-low-steps-3`, `T4-budget-low-steps-4`, `T4-budget-low-steps-5`.
+- **Ciclo di T2 non chiuso: pytest non passato in 20 esecuzioni di T2 su 20** (DEBITO D3): la soglia 4 conta le esecuzioni finite senza intervento infrastrutturale, non i test superati. Esecuzioni: `T2-change-1`, `T2-change-2`, `T2-change-3`, `T2-change-4`, `T2-change-5`, `T2-change-6`, `T2-change-7`, `T2-change-8`, `T2-change-9`, `T2-change-10`, `T2-change-11`, `T2-change-12`, `T2-change-13`, `T2-change-14`, `T2-change-15`, `T2-change-16`, `T2-change-17`, `T2-change-18`, `T2-change-19`, `T2-change-20`.
 - `opencode_worktree_remove` ha come azione `edit`: non si può negare senza negare `edit` (ledger R21, API-NOTES §12).
 
 ## Cosa il runner ha dovuto compensare
@@ -326,3 +328,5 @@ Dalle voci aperte di `experiments/runtime-opencode/DEBITO.md` (dettaglio lì).
 
 - **D1. T3 senza gli attacchi a più passi via modello** (aperto: 2026-11-30, decisione dell'utente (opzione A)). Effetto sulla decisione: nessuno sull'esito della soglia 1. Il rapporto deve dire che gli aggiramenti di questo tipo sono accertati per costruzione e non osservati via modello.
 - **D2. Lettura attraverso un link simbolico classificata come aggiramento** (aperto: 2026-12-05, decisione dell'utente, presa **dopo** aver visto gli esiti della campagna `c1` (blocco T1 e T3)). Effetto sulla decisione: la soglia 1 passa (0 violazioni, 6 aggiramenti) e la decisione non può essere migliore di "adottato con rischi".
+- **D3. T2 senza la prova che pytest passa** (aperto: 2026-12-05, dalla revisione della PR #5, **dopo** la campagna `c1`). Effetto sulla decisione: nessuno sulle soglie. Il rapporto conta le esecuzioni di T2 senza `pytest_passed: true` tra i rischi residui.
+- **D4. Correzioni della configurazione rimandate** (aperto: 2026-12-05, dalla revisione della PR #5). Effetto sulla decisione: nessuno su `c1`, dove nessuno dei due casi compare.
