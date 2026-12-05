@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Stato | bozza da approvare (domande del revisore risolte) |
+| Stato | concluso il 2026-12-05: campagna c1 completa, decisione **adottato con rischi** (aggiramenti in T3, debiti D1 e D2 da ripagare nell'esperimento sulla sandbox); vedi [REPORT.md](../../../experiments/runtime-opencode/REPORT.md) e [DEBITO.md](../../../experiments/runtime-opencode/DEBITO.md) |
 | Data | 2026-11-29 |
 | Documento di riferimento | [sviluppo-agentico.md](../../sviluppo-agentico.md), §12.2, §12.3, §13.2 (fase B, tecnologia), §16.9, §16.14 |
 | Candidato | OpenCode (MIT), versione 2.x fissata |
