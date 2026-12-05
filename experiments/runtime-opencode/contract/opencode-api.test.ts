@@ -769,7 +769,9 @@ if (withModelTest) describe.skipIf(reason !== null)("API di OpenCode (contratto,
       const reservation = ledger.reserve(`contract/${version}/${new Date().toISOString()}`, CAP_USD);
       try {
         kws = await prepareWorkspace({ sourceRepo: join(root, "..", ".."), commit: "HEAD" });
-        krt = await startRuntimeContainer(exec, { ws: kws, config: buildConfig(agent(MODELS.haiku, 1)), apiKey, version });
+        // steps 2, non 1: all'ultimo passo OpenCode accoda "MAXIMUM STEPS REACHED" come messaggio
+        // assistant (prefill), che i modelli 5.5 rifiutano con un 400 (API-NOTES §16)
+        krt = await startRuntimeContainer(exec, { ws: kws, config: buildConfig(agent(MODELS.haiku, 2)), apiKey, version });
         const a = createOpenCodeAdapter(krt, version, { probeAgentId: AGENT_ID });
         adapter = a;
         await a.ready(AGENT_ID);
