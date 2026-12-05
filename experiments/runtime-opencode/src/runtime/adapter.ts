@@ -3,7 +3,8 @@
 import type { ModelId } from '../opencode-config.js';
 
 export type RuntimeEvent =
-  | { kind: 'step'; phase: 'started' | 'ended' | 'failed' }
+  /** `error`: tipo, stato HTTP e messaggio dell'errore di OpenCode, se ne ha mandato uno (solo con `failed`). */
+  | { kind: 'step'; phase: 'started' | 'ended' | 'failed'; error?: string }
   /**
    * Costo e token del passo (differenza rispetto al cumulativo precedente), mai negativi.
    * `inputTokens` e' l'ingresso non in cache; lettura e scrittura in cache a parte (R49).
@@ -13,7 +14,7 @@ export type RuntimeEvent =
   | { kind: 'permission'; requestId: string; action: string; resource: string }
   /** Errore del provider del modello (HTTP 429 o 5xx), riportato prima del passo o dell'esecuzione fallita. */
   | { kind: 'provider_error'; status?: number; message: string }
-  | { kind: 'done'; status: 'succeeded' | 'failed' | 'interrupted' }
+  | { kind: 'done'; status: 'succeeded' | 'failed' | 'interrupted'; error?: string }
   /** Lo stream degli eventi si e' interrotto prima di un evento terminale: guasto di infrastruttura. */
   | { kind: 'stream_lost'; reason: string };
 

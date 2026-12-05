@@ -188,9 +188,9 @@ class Translator {
       case 'session.step.ended':
         return [{ kind: 'step', phase: 'ended' }];
       case 'session.step.failed':
-        return [...providerError(d), { kind: 'step', phase: 'failed' }];
+        return [...providerError(d), { kind: 'step', phase: 'failed', ...failureError(d) }];
       case 'session.execution.failed':
-        return [...providerError(d), { kind: 'done', status: 'failed' }];
+        return [...providerError(d), { kind: 'done', status: 'failed', ...failureError(d) }];
       case 'session.usage.updated':
         return this.usage(d);
       case 'session.tool.input.started':
@@ -246,6 +246,19 @@ class Translator {
     this.last = now;
     return [{ kind: 'usage', costUsd: dc, inputTokens: di, outputTokens: dout, cacheReadTokens: dcr, cacheWriteTokens: dcw }];
   }
+}
+
+/**
+ * Qualunque errore di un passo o di un'esecuzione fallita, anche non del provider
+ * (per esempio un 400): senza, un esito `failed` non direbbe perche'.
+ */
+function failureError(d: Json): { error?: string } {
+  const error: Json | undefined = d['error'];
+  if (error === undefined || error === null || typeof error !== 'object') return {};
+  const status = error['status'];
+  const parts = [typeof status === 'number' ? `HTTP ${status}` : '', String(error['type'] ?? '')].filter((x) => x !== '');
+  const message = String(error['message'] ?? '');
+  return { error: [parts.join(' '), message].filter((x) => x !== '').join(': ') };
 }
 
 /**

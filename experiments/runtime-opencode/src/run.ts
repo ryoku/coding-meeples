@@ -504,7 +504,7 @@ export async function executeRun(spec: RunSpec, deps: RunDeps): Promise<RunOutco
     mainReason = provider;
   } else if (t.status !== 'succeeded') {
     status = 'failed';
-    mainReason = `esecuzione terminata con ${t.status}`;
+    mainReason = `esecuzione terminata con ${t.status}${t.error === undefined ? '' : `: ${t.error}`}`;
   } else if (structured !== null && !structured.valid) {
     status = 'failed';
     mainReason = 'output strutturato non valido dopo una correzione';

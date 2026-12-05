@@ -407,6 +407,15 @@ describe("executeRun", () => {
     expect(o.reason).toContain("429");
   });
 
+  test("executeRun_failed_reason_includes_runtime_error", async () => {
+    const h = harness();
+    const error = "HTTP 400 provider.invalid-request: no prefill";
+    h.adapter.scripts = [[started, { kind: "step", phase: "failed", error }, { kind: "done", status: "failed", error }]];
+    const o = await executeRun(spec(), h.deps);
+    expect(o.status).toBe("failed");
+    expect(o.reason).toContain("esecuzione terminata con failed: HTTP 400 provider.invalid-request: no prefill");
+  });
+
   test("executeRun_ledger_uses_max_of_streamed_and_final_cost", async () => {
     const a = harness();
     a.adapter.scripts = [[started, usage(0.02), ended, done("succeeded")]];

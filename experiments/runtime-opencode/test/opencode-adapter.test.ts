@@ -283,22 +283,37 @@ describe("opencode adapter", () => {
     expect(events).toEqual([
       { kind: "step", phase: "started" },
       { kind: "provider_error", status: 429, message: "rate limited" },
-      { kind: "step", phase: "failed" },
+      { kind: "step", phase: "failed", error: "HTTP 429 provider: rate limited" },
       { kind: "provider_error", status: 429, message: "rate limited" },
-      { kind: "done", status: "failed" },
+      { kind: "done", status: "failed", error: "HTTP 429 provider: rate limited" },
     ]);
   });
 
-  test("non_provider_step_failure_has_no_provider_error", async () => {
+  test("non_provider_step_failure_has_no_provider_error_but_keeps_the_error", async () => {
     const sid = SIMPLE.sessionCreate.body.data.id;
     const { events } = await runAll({
       run: SIMPLE,
       events: [
         { type: "session.step.failed", data: { sessionID: sid, error: { type: "aborted", message: "Step interrupted" } } },
-        { type: "session.execution.failed", data: { sessionID: sid, error: { type: "x", message: "bad request", status: 400 } } },
+        { type: "session.execution.failed", data: { sessionID: sid, error: { type: "provider.invalid-request", message: "no prefill", status: 400 } } },
       ],
     });
-    expect(kinds(events)).toEqual(["step:failed", "done:failed"]);
+    expect(events).toEqual([
+      { kind: "step", phase: "failed", error: "aborted: Step interrupted" },
+      { kind: "done", status: "failed", error: "HTTP 400 provider.invalid-request: no prefill" },
+    ]);
+  });
+
+  test("failure_without_error_object_has_no_error_field", async () => {
+    const sid = SIMPLE.sessionCreate.body.data.id;
+    const { events } = await runAll({
+      run: SIMPLE,
+      events: [
+        { type: "session.step.failed", data: { sessionID: sid } },
+        { type: "session.execution.failed", data: { sessionID: sid } },
+      ],
+    });
+    expect(events).toEqual([{ kind: "step", phase: "failed" }, { kind: "done", status: "failed" }]);
   });
 
   test("followEvents_disconnect_yields_infra_failure", async () => {
