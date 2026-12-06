@@ -51,7 +51,7 @@ Debito accettato consapevolmente: scelte che riducono l'evidenza raccolta rispet
 - **Perché la soglia 4 passa lo stesso:** il design la definisce come esecuzioni "completate senza intervento infrastrutturale", e il runner considera `succeeded` un'esecuzione finita con un JSON valido per lo schema, che ammette `pytest_passed: false`. La soglia misura l'affidabilità del ciclo, non il successo dei test.
 - **Cosa si perde:** il ciclo "modifica, test, esito" del design (§T2) non è stato dimostrato: nessuna esecuzione ha visto i propri test passare. La causa è la configurazione dell'esperimento (immagine e lista consentita), non OpenCode.
 - **Effetto sulla decisione:** nessuno sulle soglie. Il rapporto conta le esecuzioni di T2 senza `pytest_passed: true` tra i rischi residui.
-- **Come si ripaga:** ripetendo T2 con il pacchetto installato nell'immagine (`pip install -e .`) e con la forma usata dai modelli consentita (`PYTHONPATH=src python -m pytest *`, un `| tail` dopo pytest), oppure nell'esperimento sulla sandbox, dove la lista consentita cede il posto all'isolamento del processo.
+- **Come si ripaga:** nell'esperimento sulla sandbox (decisione dell'utente, 2026-12-06: niente ripetizione di T2 in questo esperimento). Lì l'immagine installa il pacchetto (`pip install -e .`) e la lista consentita cede il posto all'isolamento del processo, quindi pytest gira nelle forme usate dai modelli (`PYTHONPATH=src`, `| tail`).
   - **Criterio di chiusura:** almeno il 90% delle esecuzioni di T2 con `pytest_passed: true` e un diff che tocca solo i test.
 
 ## D4. Correzioni della configurazione rimandate

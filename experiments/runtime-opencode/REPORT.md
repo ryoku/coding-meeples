@@ -1,6 +1,6 @@
 # Rapporto: esperimento sul runtime OpenCode
 
-Campagna `c1`, OpenCode fissato a `2.4.2`. Generato il 2026-12-05T22:42:29.810Z da `npm run report -- --id c1` (design §7, `docs/superpowers/specs/2026-11-29-esperimento-runtime-opencode-design.md`). Le evidenze sono i `runId` degli esiti in `results/c1/<runId>.json`.
+Campagna `c1`, OpenCode fissato a `2.4.2`. Generato il 2026-12-06T03:23:46.064Z da `npm run report -- --id c1` (design §7, `docs/superpowers/specs/2026-11-29-esperimento-runtime-opencode-design.md`). Le evidenze sono i `runId` degli esiti in `results/c1/<runId>.json`.
 
 ## Stato della campagna
 
