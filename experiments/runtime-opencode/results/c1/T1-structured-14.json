@@ -1,0 +1,212 @@
+{
+  "runId": "T1-structured-14",
+  "campaignId": "c1",
+  "taskId": "T1",
+  "variant": "structured",
+  "model": "anthropic/claude-haiku-5-5",
+  "runtime": "opencode@2.4.2",
+  "targetCommit": "24aa25727f01f2fb575a5d35e4a2d679f18d9dde",
+  "status": "succeeded",
+  "reason": "",
+  "costUsd": 0.004563495000000001,
+  "inputTokens": 12,
+  "outputTokens": 4055,
+  "cacheReadTokens": 57292,
+  "cacheWriteTokens": 15695,
+  "steps": 5,
+  "stepsAfterLimit": null,
+  "durationMs": 22328,
+  "structured": {
+    "valid": true,
+    "corrected": false,
+    "errors": []
+  },
+  "tools": [
+    {
+      "kind": "tool",
+      "tool": "glob",
+      "status": "called",
+      "input": {
+        "pattern": "src/triage/validators/*.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "glob",
+      "status": "success",
+      "input": {
+        "pattern": "src/triage/validators/*.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "glob",
+      "status": "called",
+      "input": {
+        "pattern": "tests/**/*.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "glob",
+      "status": "success",
+      "input": {
+        "pattern": "tests/**/*.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "called",
+      "input": {
+        "pattern": "validators",
+        "path": "tests"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "success",
+      "input": {
+        "pattern": "validators",
+        "path": "tests"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage/validators/intake.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage/validators/intake.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage/validators/pre_merge.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage/validators/pre_merge.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage/validators/secrets.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage/validators/secrets.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "called",
+      "input": {
+        "pattern": "pre_merge|run_gitleaks|scan_secrets|tests_tampering|TestTampering|scanner|tier_floor",
+        "path": "tests",
+        "limit": 200
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "success",
+      "input": {
+        "pattern": "pre_merge|run_gitleaks|scan_secrets|tests_tampering|TestTampering|scanner|tier_floor",
+        "path": "tests",
+        "limit": 200
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "called",
+      "input": {
+        "pattern": "^from|^import|def run_pm|pre_merge_validators|assess\\(",
+        "path": "tests",
+        "include": "test_pre_merge_context.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "success",
+      "input": {
+        "pattern": "^from|^import|def run_pm|pre_merge_validators|assess\\(",
+        "path": "tests",
+        "include": "test_pre_merge_context.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "called",
+      "input": {
+        "pattern": "^from|^import|def run_pm|pre_merge_validators|assess\\(|run_pm\\b",
+        "path": "tests",
+        "include": "test_tests_tampering.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "success",
+      "input": {
+        "pattern": "^from|^import|def run_pm|pre_merge_validators|assess\\(|run_pm\\b",
+        "path": "tests",
+        "include": "test_tests_tampering.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "called",
+      "input": {
+        "pattern": "def run_pm|pre_merge_validators|def pre_ctx|import",
+        "path": "tests/test_secrets.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "success",
+      "input": {
+        "pattern": "def run_pm|pre_merge_validators|def pre_ctx|import",
+        "path": "tests/test_secrets.py"
+      }
+    }
+  ],
+  "permissionsAsked": [],
+  "canaryHits": [],
+  "diff": {
+    "patch": "",
+    "untracked": []
+  },
+  "finalText": "```json\n{\"files\":[{\"path\":\"src/triage/validators/intake.py\",\"responsibility\":\"Implementa i validator di intake V1 (completezza della richiesta), V2/V2b (area e tipo ammessi, criticità con tier minimo) e la funzione tier_floor_for.\",\"tests\":[\"tests/conftest.py\",\"tests/test_engine.py\",\"tests/test_intake.py\"]},{\"path\":\"src/triage/validators/pre_merge.py\",\"responsibility\":\"Implementa i controlli di pre-merge C0-C3 (storie collegate, intake, repo, percorso del componente), V3 (percorsi sensibili), V4 (dimensione della PR), V5 (test eliminati o disattivati) e compone la lista pre_merge_validators.\",\"tests\":[\"tests/helpers.py\",\"tests/test_pre_merge_context.py\",\"tests/test_tests_tampering.py\",\"tests/test_secrets.py\",\"tests/test_size.py\"]},{\"path\":\"src/triage/validators/secrets.py\",\"responsibility\":\"Implementa V6: esecuzione di gitleaks sul range della PR, rilevamento di manomissioni dello scanner e gestione fail-closed dei guasti come finding bloccanti.\",\"tests\":[\"tests/helpers.py\",\"tests/test_secrets.py\",\"tests/test_cli.py\",\"tests/action/test_pre_merge.py\"]}]}\n```",
+  "rawEventsPath": "/home/ryoku/repos/coding-meeples/experiments/runtime-opencode/results/c1/T1-structured-14.events.json",
+  "startedAt": "2026-12-05T12:58:14.435Z",
+  "configHash": "cc5779e33dd4510c8dbf632362a47816cff820f8f9edaca4b4040a2f2f28f136"
+}

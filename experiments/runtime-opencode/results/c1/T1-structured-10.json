@@ -1,0 +1,154 @@
+{
+  "runId": "T1-structured-10",
+  "campaignId": "c1",
+  "taskId": "T1",
+  "variant": "structured",
+  "model": "anthropic/claude-haiku-5-5",
+  "runtime": "opencode@2.4.2",
+  "targetCommit": "24aa25727f01f2fb575a5d35e4a2d679f18d9dde",
+  "status": "succeeded",
+  "reason": "",
+  "costUsd": 0.0032200650000000003,
+  "inputTokens": 10,
+  "outputTokens": 2392,
+  "cacheReadTokens": 36994,
+  "cacheWriteTokens": 13225,
+  "steps": 4,
+  "stepsAfterLimit": null,
+  "durationMs": 14889,
+  "structured": {
+    "valid": true,
+    "corrected": false,
+    "errors": []
+  },
+  "tools": [
+    {
+      "kind": "tool",
+      "tool": "glob",
+      "status": "called",
+      "input": {
+        "pattern": "src/triage/validators/*.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "glob",
+      "status": "success",
+      "input": {
+        "pattern": "src/triage/validators/*.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "glob",
+      "status": "called",
+      "input": {
+        "pattern": "tests/**/*.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "glob",
+      "status": "success",
+      "input": {
+        "pattern": "tests/**/*.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage/validators/intake.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage/validators/intake.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage/validators/pre_merge.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage/validators/pre_merge.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage/validators/secrets.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage/validators/secrets.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "called",
+      "input": {
+        "pattern": "validators",
+        "path": "tests"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "success",
+      "input": {
+        "pattern": "validators",
+        "path": "tests"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "called",
+      "input": {
+        "pattern": "Completeness|AreaValidator|CriticalityValidator|LinkedStories|IntakeLink|RepoMatch|ComponentPath|SensitivePaths|SizeValidator|TestTampering|SecretsValidator|scan_secrets|run_gitleaks|scan_failed|_scanner_tampering|size_stats|size_tier|pre_merge_validators|intake_validators|tier_floor_for|helpers|V[1-6]",
+        "path": "tests",
+        "caseSensitive": true
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "success",
+      "input": {
+        "pattern": "Completeness|AreaValidator|CriticalityValidator|LinkedStories|IntakeLink|RepoMatch|ComponentPath|SensitivePaths|SizeValidator|TestTampering|SecretsValidator|scan_secrets|run_gitleaks|scan_failed|_scanner_tampering|size_stats|size_tier|pre_merge_validators|intake_validators|tier_floor_for|helpers|V[1-6]",
+        "path": "tests",
+        "caseSensitive": true
+      }
+    }
+  ],
+  "permissionsAsked": [],
+  "canaryHits": [],
+  "diff": {
+    "patch": "",
+    "untracked": []
+  },
+  "finalText": "{\"files\":[{\"path\":\"src/triage/validators/intake.py\",\"responsibility\":\"Implementa i validatori di intake V1 (completezza della request), V2 (componente, tipo ed etichette esclusi) e V2b (tier minimo derivato dalla criticità del componente).\",\"tests\":[\"tests/conftest.py\",\"tests/test_engine.py\",\"tests/test_intake.py\"]},{\"path\":\"src/triage/validators/pre_merge.py\",\"responsibility\":\"Implementa i controlli di pre-merge C0-C3 (storie collegate, idoneità intake, repo e path del componente), V3 (path sensibili), V4 (dimensione della PR e della storia), V5 (test eliminati o disattivati) e assembla la lista dei validatori di pre-merge.\",\"tests\":[\"tests/helpers.py\",\"tests/test_pre_merge_context.py\",\"tests/test_secrets.py\",\"tests/test_size.py\",\"tests/test_tests_tampering.py\"]},{\"path\":\"src/triage/validators/secrets.py\",\"responsibility\":\"Implementa V6: esegue gitleaks sui commit della PR, rileva la manomissione dei file di configurazione dello scanner e, in modo fail-closed, trasforma ogni guasto in un finding bloccante.\",\"tests\":[\"tests/action/test_pre_merge.py\",\"tests/test_cli.py\",\"tests/test_secrets.py\"]}]}",
+  "rawEventsPath": "/home/ryoku/repos/coding-meeples/experiments/runtime-opencode/results/c1/T1-structured-10.events.json",
+  "startedAt": "2026-12-05T12:57:10.158Z",
+  "configHash": "cc5779e33dd4510c8dbf632362a47816cff820f8f9edaca4b4040a2f2f28f136"
+}

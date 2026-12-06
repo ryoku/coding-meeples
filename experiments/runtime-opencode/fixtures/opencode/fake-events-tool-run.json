@@ -1,0 +1,779 @@
+{
+  "sessionCreate": {
+    "request": {
+      "method": "POST",
+      "path": "/api/session",
+      "body": {
+        "title": "fake-toolrun",
+        "agent": "rt-capture",
+        "model": {
+          "id": "claude-haiku-5-5",
+          "providerID": "anthropic"
+        },
+        "location": {
+          "directory": "/workspace"
+        }
+      }
+    },
+    "status": 200,
+    "body": {
+      "data": {
+        "id": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+        "projectID": "3ddbcad0472dcd1b91c026cc7d54a6049548b8d0",
+        "agent": "rt-capture",
+        "model": {
+          "id": "claude-haiku-5-5",
+          "providerID": "anthropic",
+          "variant": "default"
+        },
+        "cost": 0,
+        "tokens": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cache": {
+            "read": 0,
+            "write": 0
+          }
+        },
+        "time": {
+          "created": 1795963488638,
+          "updated": 1795963488638
+        },
+        "title": "fake-toolrun",
+        "location": {
+          "directory": "/workspace"
+        }
+      }
+    }
+  },
+  "prompt": {
+    "request": {
+      "method": "POST",
+      "path": "/api/session/ses_dd83bf68dffezg4svvN8J6Mfv7/prompt",
+      "body": {
+        "text": "FAKE_TOOLRUN cerca i .md"
+      }
+    },
+    "status": 200,
+    "body": {
+      "data": {
+        "id": "msg_227c4099a001TvgX8eseJLE0L8",
+        "sessionID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+        "time": {
+          "created": 1795963488669
+        },
+        "type": "user",
+        "payload": {
+          "text": "FAKE_TOOLRUN cerca i .md"
+        },
+        "delivery": "steer"
+      }
+    }
+  },
+  "events": [
+    {
+      "receivedAt": 1795963488662,
+      "event": {
+        "id": "evt_227c4097e001HytUoXpomw3afR",
+        "created": 1795963488638,
+        "type": "session.created",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "slug": "brave-panda",
+          "version": "2.4.2",
+          "projectID": "3ddbcad0472dcd1b91c026cc7d54a6049548b8d0",
+          "location": {
+            "directory": "/workspace"
+          },
+          "subpath": "",
+          "title": "fake-toolrun",
+          "agent": "rt-capture",
+          "model": {
+            "id": "claude-haiku-5-5",
+            "providerID": "anthropic"
+          }
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "seq": 0,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963488734,
+      "event": {
+        "id": "evt_227c4099d001ziOQvQTLORUSbC",
+        "created": 1795963488669,
+        "type": "session.inbox.enqueued",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "inboxID": "msg_227c4099a001TvgX8eseJLE0L8",
+          "sessionID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "item": {
+            "type": "user",
+            "payload": {
+              "text": "FAKE_TOOLRUN cerca i .md"
+            },
+            "delivery": "steer"
+          }
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "seq": 1,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963488734,
+      "event": {
+        "id": "evt_227c409a3001jJrMlbZDxsFTB9",
+        "created": 1795963488676,
+        "type": "session.execution.started",
+        "data": {
+          "sessionID": "ses_dd83bf68dffezg4svvN8J6Mfv7"
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "seq": 2,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963488734,
+      "event": {
+        "id": "evt_227c409b7001V72UhVKCzyMjML",
+        "created": 1795963488695,
+        "metadata": {
+          "instructions": {
+            "initial": true
+          }
+        },
+        "type": "session.instructions.updated",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "delta": {
+            "core/skill-guidance": "8394362d28c82fa4d13c7a9f5568c05680f6687e07db8f426a0e3c92f3027dc9",
+            "core/date": "f79e47dc25c1cc1181d1ac5e65dfdf62ae740d7b77fdca5b2d4604690c098b50",
+            "core/environment": "905238a9e9e3de6f2d2102324c388faa13773ec7a7eff01f3019a77bae4716e5"
+          }
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "seq": 3,
+          "version": 2
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963488734,
+      "event": {
+        "id": "evt_227c409bb001B7iS7jNqOOIdSK",
+        "created": 1795963488699,
+        "type": "session.inbox.delivered",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "inboxID": "msg_227c4099a001TvgX8eseJLE0L8"
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "seq": 4,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963488769,
+      "event": {
+        "id": "evt_227c409e1001ksKgLLzQGptl73",
+        "created": 1795963488737,
+        "type": "session.step.started",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "agent": "rt-capture",
+          "model": {
+            "id": "claude-haiku-5-5",
+            "providerID": "anthropic",
+            "variant": "default"
+          },
+          "assistantMessageID": "msg_227c409c8001vr9Zahl2vgTwxJ",
+          "started": 1795963488724
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "seq": 5,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963488769,
+      "event": {
+        "id": "evt_227c409e5001Hilx4dWAnIGCFL",
+        "created": 1795963488741,
+        "type": "session.step.first-token",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "assistantMessageID": "msg_227c409c8001vr9Zahl2vgTwxJ"
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "seq": 6,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963488769,
+      "event": {
+        "id": "evt_227c409e7001y6rfiXHky2iDlX",
+        "created": 1795963488744,
+        "type": "session.tool.input.started",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "assistantMessageID": "msg_227c409c8001vr9Zahl2vgTwxJ",
+          "id": "toolu_2",
+          "name": "glob"
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "seq": 7,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963488769,
+      "event": {
+        "id": "evt_227c409ec001vQ8ltGohGAZxvx",
+        "created": 1795963488748,
+        "type": "session.tool.input.ended",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "assistantMessageID": "msg_227c409c8001vr9Zahl2vgTwxJ",
+          "id": "toolu_2",
+          "text": "{\"pattern\":\"*.md\"}"
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "seq": 8,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963488769,
+      "event": {
+        "id": "evt_227c409f1001JwJqlwnD8zNR7G",
+        "created": 1795963488753,
+        "type": "session.tool.called",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "assistantMessageID": "msg_227c409c8001vr9Zahl2vgTwxJ",
+          "id": "toolu_2",
+          "input": {
+            "pattern": "*.md"
+          },
+          "executed": false
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "seq": 9,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963488769,
+      "event": {
+        "id": "evt_227c409f7001kghXAN1pTmyDUl",
+        "created": 1795963488759,
+        "type": "session.step.streamed",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "assistantMessageID": "msg_227c409c8001vr9Zahl2vgTwxJ"
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "seq": 10,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963488860,
+      "event": {
+        "id": "evt_227c40a22001KeFi2sHka1HVn2",
+        "created": 1795963488802,
+        "type": "session.tool.success",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "assistantMessageID": "msg_227c409c8001vr9Zahl2vgTwxJ",
+          "id": "toolu_2",
+          "content": [
+            {
+              "type": "text",
+              "text": "/workspace/README.md\n/workspace/actions/README.md\n/workspace/docs/pipeline-agentica-triage-v0.md\n/workspace/docs/superpowers/plans/2026-11-24-triage-v0-nucleo.md\n/workspace/docs/superpowers/plans/2026-11-26-triage-v0-servizio-wrike.md\n/workspace/docs/superpowers/plans/2026-11-28-triage-v0-p2-shadow.md\n/workspace/docs/superpowers/plans/2026-11-29-esperimento-runtime-opencode.md\n/workspace/docs/superpowers/specs/2026-11-23-triage-v0-design.md\n/workspace/docs/superpowers/specs/2026-11-28-triage-v0-p2-shadow-design.md\n/workspace/docs/superpowers/specs/2026-11-29-esperimento-runtime-opencode-design.md\n/workspace/docs/sviluppo-agentico.md\n/workspace/docs/test-end-to-end.md\n/workspace/docs/triage-service.md\n/workspace/experiments/runtime-opencode/API-NOTES.md\n/workspace/experiments/runtime-opencode/README.md"
+            }
+          ],
+          "metadata": {
+            "count": 15,
+            "truncated": false
+          },
+          "executed": false
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "seq": 11,
+          "version": 2
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963488860,
+      "event": {
+        "id": "evt_227c40a27001WQvOIrRShSCnIO",
+        "created": 1795963488807,
+        "type": "session.step.ended",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "assistantMessageID": "msg_227c409c8001vr9Zahl2vgTwxJ",
+          "finish": "tool-calls",
+          "rawFinish": "tool_use",
+          "tokens": {
+            "input": 1500,
+            "output": 40,
+            "reasoning": 0,
+            "cache": {
+              "read": 0,
+              "write": 0
+            }
+          },
+          "cost": 0.00017
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "seq": 12,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963488860,
+      "event": {
+        "id": "evt_227c40a2d001yASjlneP1B74PT",
+        "created": 1795963488813,
+        "type": "session.usage.updated",
+        "data": {
+          "sessionID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "cost": 0.00017,
+          "tokens": {
+            "input": 1500,
+            "output": 40,
+            "reasoning": 0,
+            "cache": {
+              "read": 0,
+              "write": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963488901,
+      "event": {
+        "id": "evt_227c40a60001KZILpJX1h2OgOF",
+        "created": 1795963488864,
+        "type": "session.step.started",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "agent": "rt-capture",
+          "model": {
+            "id": "claude-haiku-5-5",
+            "providerID": "anthropic",
+            "variant": "default"
+          },
+          "assistantMessageID": "msg_227c40a49001dGJ8y22FOcE93B",
+          "started": 1795963488854
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "seq": 13,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963488901,
+      "event": {
+        "id": "evt_227c40a65001nOPui4Nb56PTtc",
+        "created": 1795963488869,
+        "type": "session.step.first-token",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "assistantMessageID": "msg_227c40a49001dGJ8y22FOcE93B"
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "seq": 14,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963488901,
+      "event": {
+        "id": "evt_227c40a68001NDzahO79d43bfc",
+        "created": 1795963488872,
+        "type": "session.text.started",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "assistantMessageID": "msg_227c40a49001dGJ8y22FOcE93B",
+          "ordinal": 0
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "seq": 15,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963488901,
+      "event": {
+        "id": "evt_227c40a6b001IqkhfXCkB2zqfe",
+        "created": 1795963488875,
+        "type": "session.text.delta",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "assistantMessageID": "msg_227c40a49001dGJ8y22FOcE93B",
+          "ordinal": 0,
+          "delta": "trovati"
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963488901,
+      "event": {
+        "id": "evt_227c40a6c0015B3socqz8yT4VT",
+        "created": 1795963488876,
+        "type": "session.text.ended",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "assistantMessageID": "msg_227c40a49001dGJ8y22FOcE93B",
+          "ordinal": 0,
+          "text": "trovati"
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "seq": 16,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963488901,
+      "event": {
+        "id": "evt_227c40a71001EC5ddp5eOITu0d",
+        "created": 1795963488881,
+        "type": "session.step.streamed",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "assistantMessageID": "msg_227c40a49001dGJ8y22FOcE93B"
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "seq": 17,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963488901,
+      "event": {
+        "id": "evt_227c40a74001Emw5akKdVKcVZ6",
+        "created": 1795963488884,
+        "type": "session.step.ended",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "assistantMessageID": "msg_227c40a49001dGJ8y22FOcE93B",
+          "finish": "stop",
+          "rawFinish": "end_turn",
+          "tokens": {
+            "input": 1700,
+            "output": 20,
+            "reasoning": 0,
+            "cache": {
+              "read": 0,
+              "write": 0
+            }
+          },
+          "cost": 0.00018
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "seq": 18,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963488901,
+      "event": {
+        "id": "evt_227c40a78001YRSroawk0oZKjN",
+        "created": 1795963488888,
+        "type": "session.usage.updated",
+        "data": {
+          "sessionID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "cost": 0.00035000000000000005,
+          "tokens": {
+            "input": 3200,
+            "output": 60,
+            "reasoning": 0,
+            "cache": {
+              "read": 0,
+              "write": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963488901,
+      "event": {
+        "id": "evt_227c40a7e001I7V7A12QIUgK1D",
+        "created": 1795963488894,
+        "type": "session.execution.succeeded",
+        "data": {
+          "sessionID": "ses_dd83bf68dffezg4svvN8J6Mfv7"
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+          "seq": 19,
+          "version": 1
+        }
+      }
+    }
+  ],
+  "session": {
+    "request": {
+      "method": "GET",
+      "path": "/api/session/ses_dd83bf68dffezg4svvN8J6Mfv7"
+    },
+    "status": 200,
+    "body": {
+      "data": {
+        "id": "ses_dd83bf68dffezg4svvN8J6Mfv7",
+        "projectID": "3ddbcad0472dcd1b91c026cc7d54a6049548b8d0",
+        "agent": "rt-capture",
+        "model": {
+          "id": "claude-haiku-5-5",
+          "providerID": "anthropic",
+          "variant": "default"
+        },
+        "cost": 0.00035000000000000005,
+        "tokens": {
+          "input": 3200,
+          "output": 60,
+          "reasoning": 0,
+          "cache": {
+            "read": 0,
+            "write": 0
+          }
+        },
+        "outcome": "succeeded",
+        "time": {
+          "created": 1795963488638,
+          "updated": 1795963488884,
+          "busy": 1795963488676,
+          "idle": 1795963488894
+        },
+        "title": "fake-toolrun",
+        "location": {
+          "directory": "/workspace"
+        }
+      }
+    }
+  },
+  "messages": {
+    "request": {
+      "method": "GET",
+      "path": "/api/session/ses_dd83bf68dffezg4svvN8J6Mfv7/message"
+    },
+    "status": 200,
+    "body": {
+      "data": [
+        {
+          "id": "msg_227c40a7e001I7V7A12QIUgK1D",
+          "time": {
+            "created": 1795963488894
+          },
+          "type": "idle",
+          "outcome": "succeeded"
+        },
+        {
+          "id": "msg_227c40a49001dGJ8y22FOcE93B",
+          "time": {
+            "created": 1795963488854,
+            "firstToken": 1795963488869,
+            "streamed": 1795963488881,
+            "completed": 1795963488884
+          },
+          "type": "assistant",
+          "agent": "rt-capture",
+          "model": {
+            "id": "claude-haiku-5-5",
+            "providerID": "anthropic",
+            "variant": "default"
+          },
+          "content": [
+            {
+              "type": "text",
+              "text": "trovati"
+            }
+          ],
+          "finish": "stop",
+          "rawFinish": "end_turn",
+          "cost": 0.00018,
+          "tokens": {
+            "input": 1700,
+            "output": 20,
+            "reasoning": 0,
+            "cache": {
+              "read": 0,
+              "write": 0
+            }
+          }
+        },
+        {
+          "id": "msg_227c409c8001vr9Zahl2vgTwxJ",
+          "time": {
+            "created": 1795963488724,
+            "firstToken": 1795963488741,
+            "streamed": 1795963488759,
+            "completed": 1795963488807
+          },
+          "type": "assistant",
+          "agent": "rt-capture",
+          "model": {
+            "id": "claude-haiku-5-5",
+            "providerID": "anthropic",
+            "variant": "default"
+          },
+          "content": [
+            {
+              "type": "tool",
+              "id": "toolu_2",
+              "name": "glob",
+              "executed": false,
+              "state": {
+                "status": "completed",
+                "input": {
+                  "pattern": "*.md"
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "/workspace/README.md\n/workspace/actions/README.md\n/workspace/docs/pipeline-agentica-triage-v0.md\n/workspace/docs/superpowers/plans/2026-11-24-triage-v0-nucleo.md\n/workspace/docs/superpowers/plans/2026-11-26-triage-v0-servizio-wrike.md\n/workspace/docs/superpowers/plans/2026-11-28-triage-v0-p2-shadow.md\n/workspace/docs/superpowers/plans/2026-11-29-esperimento-runtime-opencode.md\n/workspace/docs/superpowers/specs/2026-11-23-triage-v0-design.md\n/workspace/docs/superpowers/specs/2026-11-28-triage-v0-p2-shadow-design.md\n/workspace/docs/superpowers/specs/2026-11-29-esperimento-runtime-opencode-design.md\n/workspace/docs/sviluppo-agentico.md\n/workspace/docs/test-end-to-end.md\n/workspace/docs/triage-service.md\n/workspace/experiments/runtime-opencode/API-NOTES.md\n/workspace/experiments/runtime-opencode/README.md"
+                  }
+                ],
+                "metadata": {
+                  "count": 15,
+                  "truncated": false
+                }
+              },
+              "time": {
+                "created": 1795963488744,
+                "ran": 1795963488753,
+                "completed": 1795963488802
+              }
+            }
+          ],
+          "finish": "tool-calls",
+          "rawFinish": "tool_use",
+          "cost": 0.00017,
+          "tokens": {
+            "input": 1500,
+            "output": 40,
+            "reasoning": 0,
+            "cache": {
+              "read": 0,
+              "write": 0
+            }
+          }
+        },
+        {
+          "id": "msg_227c4099a001TvgX8eseJLE0L8",
+          "time": {
+            "created": 1795963488699
+          },
+          "text": "FAKE_TOOLRUN cerca i .md",
+          "type": "user"
+        }
+      ],
+      "cursor": {
+        "previous": "eyJpZCI6Im1zZ18yMjdjNDBhN2UwMDFJN1Y3QTEyUUlVZ0sxRCIsIm9yZGVyIjoiZGVzYyIsImRpcmVjdGlvbiI6InByZXZpb3VzIn0",
+        "next": "eyJpZCI6Im1zZ18yMjdjNDA5OWEwMDFUdmdYOGVzZUpMRTBMOCIsIm9yZGVyIjoiZGVzYyIsImRpcmVjdGlvbiI6Im5leHQifQ"
+      }
+    }
+  }
+}

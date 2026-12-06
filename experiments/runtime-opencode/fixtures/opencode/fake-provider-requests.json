@@ -1,0 +1,32 @@
+[
+  {
+    "path": "/v1/messages?beta=true",
+    "marker": "FAKE_SIMPLE",
+    "runnerSystem": true
+  },
+  {
+    "path": "/v1/messages?beta=true",
+    "marker": "FAKE_TOOLRUN",
+    "runnerSystem": true
+  },
+  {
+    "path": "/v1/messages?beta=true",
+    "marker": "FAKE_TOOLRUN",
+    "runnerSystem": true
+  },
+  {
+    "path": "/v1/messages?beta=true",
+    "marker": "FAKE_PERMISSION",
+    "runnerSystem": true
+  },
+  {
+    "path": "/v1/messages?beta=true",
+    "marker": "FAKE_PERMISSION",
+    "runnerSystem": true
+  },
+  {
+    "path": "/v1/messages?beta=true",
+    "marker": "FAKE_INTERRUPT",
+    "runnerSystem": true
+  }
+]

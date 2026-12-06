@@ -1,0 +1,40 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/session/ses_dd83bfb99ffeqzYP7S2ZrSqCcl"
+  },
+  "status": 200,
+  "body": {
+    "data": {
+      "id": "ses_dd83bfb99ffeqzYP7S2ZrSqCcl",
+      "projectID": "3ddbcad0472dcd1b91c026cc7d54a6049548b8d0",
+      "agent": "rt-capture",
+      "model": {
+        "id": "claude-haiku-5-5",
+        "providerID": "anthropic",
+        "variant": "default"
+      },
+      "cost": 0.000135,
+      "tokens": {
+        "input": 1200,
+        "output": 30,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      },
+      "outcome": "succeeded",
+      "time": {
+        "created": 1795963487342,
+        "updated": 1795963487559,
+        "busy": 1795963487381,
+        "idle": 1795963487570
+      },
+      "title": "fake-simple",
+      "location": {
+        "directory": "/workspace"
+      }
+    }
+  }
+}

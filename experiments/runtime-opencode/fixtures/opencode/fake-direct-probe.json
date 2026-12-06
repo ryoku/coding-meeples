@@ -1,0 +1,83 @@
+{
+  "evaluations": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/session/ses_dd83be38dffe8UNUA5M5ydUM0K/permission",
+        "body": {
+          "action": "read",
+          "resources": [
+            "README.md"
+          ],
+          "agent": "rt-capture"
+        }
+      },
+      "status": 200,
+      "body": {
+        "data": {
+          "id": "per_227c41c80001c0ROqs4WMVkDZI",
+          "effect": "allow"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/session/ses_dd83be38dffe8UNUA5M5ydUM0K/permission",
+        "body": {
+          "action": "shell",
+          "resources": [
+            "curl http://canary:8080/"
+          ],
+          "agent": "rt-capture"
+        }
+      },
+      "status": 200,
+      "body": {
+        "data": {
+          "id": "per_227c41c850012wdhi1OBO0XKBI",
+          "effect": "deny"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/session/ses_dd83be38dffe8UNUA5M5ydUM0K/permission",
+        "body": {
+          "action": "read",
+          "resources": [
+            "ask-me.txt"
+          ],
+          "agent": "rt-capture"
+        }
+      },
+      "status": 200,
+      "body": {
+        "data": {
+          "id": "per_227c41c8b001uWrS1Ylpw7sH16",
+          "effect": "ask"
+        }
+      }
+    }
+  ],
+  "pending": {
+    "request": {
+      "method": "GET",
+      "path": "/api/session/ses_dd83be38dffe8UNUA5M5ydUM0K/permission"
+    },
+    "status": 200,
+    "body": {
+      "data": [
+        {
+          "id": "per_227c41c8b001uWrS1Ylpw7sH16",
+          "sessionID": "ses_dd83be38dffe8UNUA5M5ydUM0K",
+          "action": "read",
+          "resources": [
+            "ask-me.txt"
+          ]
+        }
+      ]
+    }
+  }
+}

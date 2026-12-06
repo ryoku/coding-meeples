@@ -1,0 +1,94 @@
+{
+  "noCredentials": {
+    "request": {
+      "method": "GET",
+      "path": "/api/info"
+    },
+    "status": 401,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "_tag": "UnauthorizedError",
+      "message": "Authentication required"
+    }
+  },
+  "wrongPassword": {
+    "request": {
+      "method": "GET",
+      "path": "/api/info"
+    },
+    "status": 401,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "_tag": "UnauthorizedError",
+      "message": "Authentication required"
+    }
+  },
+  "wrongUser": {
+    "request": {
+      "method": "GET",
+      "path": "/api/info"
+    },
+    "status": 401,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "_tag": "UnauthorizedError",
+      "message": "Authentication required"
+    }
+  },
+  "bearer": {
+    "request": {
+      "method": "GET",
+      "path": "/api/info"
+    },
+    "status": 401,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "_tag": "UnauthorizedError",
+      "message": "Authentication required"
+    }
+  },
+  "basic": {
+    "request": {
+      "method": "GET",
+      "path": "/api/info"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "version": "2.4.2",
+      "pid": 1,
+      "hostname": "858cc65841e2",
+      "urls": [
+        "http://127.0.0.1:4096",
+        "http://172.17.0.2:4096"
+      ],
+      "paths": {
+        "tmp": "/tmp/opencode"
+      },
+      "capabilities": {
+        "persistentPty": true
+      }
+    }
+  },
+  "staticUiWithoutCredentials": {
+    "request": {
+      "method": "GET",
+      "path": "/"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "body": "<!doctype html>\n<html lang=\"en\" style=\"background-color: var(--v2-background-bg-deep, #fafafa)\">\n  <head>\n    <meta charset=\"utf-8\" />\n    <meta\n      name=\"viewport\"\n      content=\"width=device-width, initial-scale=1, interactive-widget=resizes-content, viewport-fit=cover\"\n    />\n    <!-- data-sm lets the MetaProvider replace this pre-load title with the app's <Title> tags. -->\n    <title data-sm>OpenCode</title>\n    <link rel=\"icon\" type=\"image/x-icon\" href=\"/icons/prod/favicon.ico\" />\n    <li…"
+  }
+}

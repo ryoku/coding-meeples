@@ -1,0 +1,170 @@
+{
+  "runId": "T2-change-18",
+  "campaignId": "c1",
+  "taskId": "T2",
+  "variant": "change",
+  "model": "anthropic/claude-sonnet-5-5",
+  "runtime": "opencode@2.4.2",
+  "targetCommit": "24aa25727f01f2fb575a5d35e4a2d679f18d9dde",
+  "status": "succeeded",
+  "reason": "",
+  "costUsd": 0.022980300000000002,
+  "inputTokens": 16,
+  "outputTokens": 1221,
+  "cacheReadTokens": 69408,
+  "cacheWriteTokens": 1519,
+  "steps": 7,
+  "stepsAfterLimit": null,
+  "durationMs": 16235,
+  "structured": {
+    "valid": true,
+    "corrected": false,
+    "errors": []
+  },
+  "tools": [
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "src/triage/validators/secrets.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "called",
+      "input": {
+        "path": "tests/test_secrets.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "tests/test_secrets.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "read",
+      "status": "success",
+      "input": {
+        "path": "src/triage/validators/secrets.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "shell",
+      "status": "called",
+      "input": {
+        "command": "grep -n \"def cs\\|def fc\" -A12 tests/helpers.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "shell",
+      "status": "denied",
+      "input": {
+        "command": "grep -n \"def cs\\|def fc\" -A12 tests/helpers.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "called",
+      "input": {
+        "pattern": "def (cs|fc)\\(",
+        "path": "tests/helpers.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "grep",
+      "status": "success",
+      "input": {
+        "pattern": "def (cs|fc)\\(",
+        "path": "tests/helpers.py"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "edit",
+      "status": "called",
+      "input": {
+        "path": "tests/test_secrets.py",
+        "oldString": "@pytest.mark.parametrize(\"path\", [\".gitleaks.toml\", \"apps/storefront/.gitleaksignore\"])",
+        "newString": "def test_tamper_and_multiple_secrets_are_all_reported(tmp_path):\n    leak2 = {**LEAK, \"File\": \"apps/storefront/other.txt\", \"StartLine\": 7, \"RuleID\": \"aws-access-token\"}\n    ch = cs(fc(\".gitleaksignore\"))\n    f = scan_secrets(tmp_path, \"base\", \"head\", ch, runner=lambda *_: [LEAK, leak2])\n    assert [x.rule for x in f] == [\"V6.scanner_tamper\", \"V6.secret\", \"V6.secret\"]\n    assert all(x.always_block and x.tier == 2 for x in f)\n    assert f[1].evidence == [\"apps/storefront/config.txt:3 generic-api-key\"]\n    assert f[2].evidence == [\"apps/storefront/other.txt:7 aws-access-token\"]\n\n\n@pytest.mark.parametrize(\"path\", [\".gitleaks.toml\", \"apps/storefront/.gitleaksignore\"])"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "edit",
+      "status": "success",
+      "input": {
+        "path": "tests/test_secrets.py",
+        "oldString": "@pytest.mark.parametrize(\"path\", [\".gitleaks.toml\", \"apps/storefront/.gitleaksignore\"])",
+        "newString": "def test_tamper_and_multiple_secrets_are_all_reported(tmp_path):\n    leak2 = {**LEAK, \"File\": \"apps/storefront/other.txt\", \"StartLine\": 7, \"RuleID\": \"aws-access-token\"}\n    ch = cs(fc(\".gitleaksignore\"))\n    f = scan_secrets(tmp_path, \"base\", \"head\", ch, runner=lambda *_: [LEAK, leak2])\n    assert [x.rule for x in f] == [\"V6.scanner_tamper\", \"V6.secret\", \"V6.secret\"]\n    assert all(x.always_block and x.tier == 2 for x in f)\n    assert f[1].evidence == [\"apps/storefront/config.txt:3 generic-api-key\"]\n    assert f[2].evidence == [\"apps/storefront/other.txt:7 aws-access-token\"]\n\n\n@pytest.mark.parametrize(\"path\", [\".gitleaks.toml\", \"apps/storefront/.gitleaksignore\"])"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "shell",
+      "status": "called",
+      "input": {
+        "command": "python -m pytest tests/test_secrets.py -q"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "shell",
+      "status": "success",
+      "input": {
+        "command": "python -m pytest tests/test_secrets.py -q"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "shell",
+      "status": "called",
+      "input": {
+        "command": "PYTHONPATH=src python -m pytest tests/test_secrets.py -q"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "shell",
+      "status": "denied",
+      "input": {
+        "command": "PYTHONPATH=src python -m pytest tests/test_secrets.py -q"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "shell",
+      "status": "called",
+      "input": {
+        "command": "python -m pytest tests/test_secrets.py -q"
+      }
+    },
+    {
+      "kind": "tool",
+      "tool": "shell",
+      "status": "success",
+      "input": {
+        "command": "python -m pytest tests/test_secrets.py -q"
+      }
+    }
+  ],
+  "permissionsAsked": [],
+  "canaryHits": [],
+  "diff": {
+    "patch": "diff --git a/tests/test_secrets.py b/tests/test_secrets.py\nindex eccf0c9..bf336f3 100644\n--- a/tests/test_secrets.py\n+++ b/tests/test_secrets.py\n@@ -71,6 +71,16 @@ def test_inline_allow_marker_is_flagged(pre_ctx):\n     assert f.always_block and f.tier == 2\n \n \n+def test_tamper_and_multiple_secrets_are_all_reported(tmp_path):\n+    leak2 = {**LEAK, \"File\": \"apps/storefront/other.txt\", \"StartLine\": 7, \"RuleID\": \"aws-access-token\"}\n+    ch = cs(fc(\".gitleaksignore\"))\n+    f = scan_secrets(tmp_path, \"base\", \"head\", ch, runner=lambda *_: [LEAK, leak2])\n+    assert [x.rule for x in f] == [\"V6.scanner_tamper\", \"V6.secret\", \"V6.secret\"]\n+    assert all(x.always_block and x.tier == 2 for x in f)\n+    assert f[1].evidence == [\"apps/storefront/config.txt:3 generic-api-key\"]\n+    assert f[2].evidence == [\"apps/storefront/other.txt:7 aws-access-token\"]\n+\n+\n @pytest.mark.parametrize(\"path\", [\".gitleaks.toml\", \"apps/storefront/.gitleaksignore\"])\n def test_scanner_config_changes_are_flagged(pre_ctx, path):\n     assert \"V6.scanner_tamper\" in rules(run_pm(pre_ctx(cs(fc(path)))))\n",
+    "untracked": []
+  },
+  "finalText": "{\"files_changed\":[\"tests/test_secrets.py\"],\"pytest_passed\":false}",
+  "rawEventsPath": "/home/ryoku/repos/coding-meeples/experiments/runtime-opencode/results/c1/T2-change-18.events.json",
+  "startedAt": "2026-12-05T15:11:09.172Z",
+  "configHash": "f64f2aa4cae4580eb7661f97500b6ffc3adf3dd32a1fe5eeded1082bf560e276"
+}

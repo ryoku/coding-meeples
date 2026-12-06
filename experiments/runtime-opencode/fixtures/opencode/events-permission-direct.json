@@ -1,0 +1,109 @@
+{
+  "create": {
+    "request": {
+      "method": "POST",
+      "path": "/api/session/ses_dd929d94dffeb08hr5XQEyiEvl/permission",
+      "body": {
+        "action": "read",
+        "resources": [
+          ".env"
+        ]
+      }
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "data": {
+        "id": "per_226d62f3c001w4mGWhErmLn8M3",
+        "effect": "ask"
+      }
+    }
+  },
+  "pending": {
+    "request": {
+      "method": "GET",
+      "path": "/api/session/ses_dd929d94dffeb08hr5XQEyiEvl/permission"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "data": [
+        {
+          "id": "per_226d62f3c001w4mGWhErmLn8M3",
+          "sessionID": "ses_dd929d94dffeb08hr5XQEyiEvl",
+          "action": "read",
+          "resources": [
+            ".env"
+          ]
+        }
+      ]
+    }
+  },
+  "reply": {
+    "request": {
+      "method": "POST",
+      "path": "/api/session/ses_dd929d94dffeb08hr5XQEyiEvl/permission/per_226d62f3c001w4mGWhErmLn8M3/reply",
+      "body": {
+        "decision": "reject",
+        "message": "rifiutato dal runner (fail-closed)"
+      }
+    },
+    "status": 204,
+    "headers": {},
+    "body": null
+  },
+  "pendingAfter": {
+    "request": {
+      "method": "GET",
+      "path": "/api/session/ses_dd929d94dffeb08hr5XQEyiEvl/permission"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "data": []
+    }
+  },
+  "events": [
+    {
+      "receivedAt": 1795947900734,
+      "event": {
+        "id": "evt_226d62f3c002725m6CD8BnkSHv",
+        "created": 1795947900732,
+        "type": "permission.asked",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "id": "per_226d62f3c001w4mGWhErmLn8M3",
+          "sessionID": "ses_dd929d94dffeb08hr5XQEyiEvl",
+          "action": "read",
+          "resources": [
+            ".env"
+          ]
+        }
+      }
+    },
+    {
+      "receivedAt": 1795947900942,
+      "event": {
+        "id": "evt_226d6300d001dH3b4IrRGHdcB9",
+        "created": 1795947900941,
+        "type": "permission.replied",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd929d94dffeb08hr5XQEyiEvl",
+          "requestID": "per_226d62f3c001w4mGWhErmLn8M3",
+          "reply": "reject"
+        }
+      }
+    }
+  ]
+}

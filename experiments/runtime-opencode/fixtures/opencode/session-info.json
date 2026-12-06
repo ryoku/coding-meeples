@@ -1,0 +1,52 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/session/ses_dd929d94dffeb08hr5XQEyiEvl"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "data": {
+      "id": "ses_dd929d94dffeb08hr5XQEyiEvl",
+      "projectID": "7bf492f14c283e7b4e67614b2f037eaff656b97f",
+      "agent": "plan",
+      "model": {
+        "id": "claude-haiku-5-5",
+        "providerID": "anthropic",
+        "variant": "default"
+      },
+      "cost": 0,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      },
+      "time": {
+        "created": 1795947898572,
+        "updated": 1795947902158
+      },
+      "title": "probe",
+      "permissions": [
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "external_directory",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ],
+      "location": {
+        "directory": "/workspace"
+      }
+    }
+  }
+}

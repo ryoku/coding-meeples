@@ -1,0 +1,24 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/session/ses_dd83bfb99ffeqzYP7S2ZrSqCcl/prompt",
+    "body": {
+      "text": "FAKE_SIMPLE rispondi ok"
+    }
+  },
+  "status": 200,
+  "body": {
+    "data": {
+      "id": "msg_227c40486001h8QKw3NqQzsEV2",
+      "sessionID": "ses_dd83bfb99ffeqzYP7S2ZrSqCcl",
+      "time": {
+        "created": 1795963487370
+      },
+      "type": "user",
+      "payload": {
+        "text": "FAKE_SIMPLE rispondi ok"
+      },
+      "delivery": "steer"
+    }
+  }
+}

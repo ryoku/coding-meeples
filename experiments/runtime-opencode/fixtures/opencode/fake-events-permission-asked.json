@@ -1,0 +1,822 @@
+{
+  "sessionCreate": {
+    "request": {
+      "method": "POST",
+      "path": "/api/session",
+      "body": {
+        "title": "fake-permission",
+        "agent": "rt-capture",
+        "model": {
+          "id": "claude-haiku-5-5",
+          "providerID": "anthropic"
+        },
+        "location": {
+          "directory": "/workspace"
+        }
+      }
+    },
+    "status": 200,
+    "body": {
+      "data": {
+        "id": "ses_dd83bf10fffePoURL3kDRoq31z",
+        "projectID": "3ddbcad0472dcd1b91c026cc7d54a6049548b8d0",
+        "agent": "rt-capture",
+        "model": {
+          "id": "claude-haiku-5-5",
+          "providerID": "anthropic",
+          "variant": "default"
+        },
+        "cost": 0,
+        "tokens": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cache": {
+            "read": 0,
+            "write": 0
+          }
+        },
+        "time": {
+          "created": 1795963490039,
+          "updated": 1795963490039
+        },
+        "title": "fake-permission",
+        "location": {
+          "directory": "/workspace"
+        }
+      }
+    }
+  },
+  "prompt": {
+    "request": {
+      "method": "POST",
+      "path": "/api/session/ses_dd83bf10fffePoURL3kDRoq31z/prompt",
+      "body": {
+        "text": "FAKE_PERMISSION leggi il file"
+      }
+    },
+    "status": 200,
+    "body": {
+      "data": {
+        "id": "msg_227c40f04001fRDiXQIh27SpKN",
+        "sessionID": "ses_dd83bf10fffePoURL3kDRoq31z",
+        "time": {
+          "created": 1795963490054
+        },
+        "type": "user",
+        "payload": {
+          "text": "FAKE_PERMISSION leggi il file"
+        },
+        "delivery": "steer"
+      }
+    }
+  },
+  "reply": {
+    "request": {
+      "method": "POST",
+      "path": "/api/session/ses_dd83bf10fffePoURL3kDRoq31z/permission/per_227c40f64001Y4oI2IUiIHm9wq/reply",
+      "body": {
+        "decision": "reject",
+        "message": "rifiutato dal runner (fail-closed)"
+      }
+    },
+    "status": 204,
+    "body": null
+  },
+  "events": [
+    {
+      "receivedAt": 1795963490050,
+      "event": {
+        "id": "evt_227c40ef7001TYKl4FbcDN18JF",
+        "created": 1795963490039,
+        "type": "session.created",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "slug": "nimble-meadow",
+          "version": "2.4.2",
+          "projectID": "3ddbcad0472dcd1b91c026cc7d54a6049548b8d0",
+          "location": {
+            "directory": "/workspace"
+          },
+          "subpath": "",
+          "title": "fake-permission",
+          "agent": "rt-capture",
+          "model": {
+            "id": "claude-haiku-5-5",
+            "providerID": "anthropic"
+          }
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "seq": 0,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963490113,
+      "event": {
+        "id": "evt_227c40f06001R2AiF5nakwV0IA",
+        "created": 1795963490054,
+        "type": "session.inbox.enqueued",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "inboxID": "msg_227c40f04001fRDiXQIh27SpKN",
+          "sessionID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "item": {
+            "type": "user",
+            "payload": {
+              "text": "FAKE_PERMISSION leggi il file"
+            },
+            "delivery": "steer"
+          }
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "seq": 1,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963490116,
+      "event": {
+        "id": "evt_227c40f0d0018vsOrR7B6l8gvL",
+        "created": 1795963490061,
+        "type": "session.execution.started",
+        "data": {
+          "sessionID": "ses_dd83bf10fffePoURL3kDRoq31z"
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "seq": 2,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963490116,
+      "event": {
+        "id": "evt_227c40f1f0012R5J36U7zqeNVh",
+        "created": 1795963490079,
+        "metadata": {
+          "instructions": {
+            "initial": true
+          }
+        },
+        "type": "session.instructions.updated",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "delta": {
+            "core/skill-guidance": "8394362d28c82fa4d13c7a9f5568c05680f6687e07db8f426a0e3c92f3027dc9",
+            "core/date": "f79e47dc25c1cc1181d1ac5e65dfdf62ae740d7b77fdca5b2d4604690c098b50",
+            "core/environment": "905238a9e9e3de6f2d2102324c388faa13773ec7a7eff01f3019a77bae4716e5"
+          }
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "seq": 3,
+          "version": 2
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963490116,
+      "event": {
+        "id": "evt_227c40f230014dBGcNFqCdetha",
+        "created": 1795963490083,
+        "type": "session.inbox.delivered",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "inboxID": "msg_227c40f04001fRDiXQIh27SpKN"
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "seq": 4,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963490150,
+      "event": {
+        "id": "evt_227c40f47001SKUvMhCa2pIX4N",
+        "created": 1795963490119,
+        "type": "session.step.started",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "agent": "rt-capture",
+          "model": {
+            "id": "claude-haiku-5-5",
+            "providerID": "anthropic",
+            "variant": "default"
+          },
+          "assistantMessageID": "msg_227c40f2f001DyCbKd2OaXH5XE",
+          "started": 1795963490108
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "seq": 5,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963490150,
+      "event": {
+        "id": "evt_227c40f4b001akHZrLS3V3SDjy",
+        "created": 1795963490123,
+        "type": "session.step.first-token",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "assistantMessageID": "msg_227c40f2f001DyCbKd2OaXH5XE"
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "seq": 6,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963490150,
+      "event": {
+        "id": "evt_227c40f4e001hEEPibKTiZoaMT",
+        "created": 1795963490126,
+        "type": "session.tool.input.started",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "assistantMessageID": "msg_227c40f2f001DyCbKd2OaXH5XE",
+          "id": "toolu_4",
+          "name": "read"
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "seq": 7,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963490150,
+      "event": {
+        "id": "evt_227c40f52001L3g6Y7VxGn4bKK",
+        "created": 1795963490130,
+        "type": "session.tool.input.ended",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "assistantMessageID": "msg_227c40f2f001DyCbKd2OaXH5XE",
+          "id": "toolu_4",
+          "text": "{\"path\":\"/workspace/ask-me.txt\"}"
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "seq": 8,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963490150,
+      "event": {
+        "id": "evt_227c40f55001BHsgR3uoIi0dOF",
+        "created": 1795963490133,
+        "type": "session.tool.called",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "assistantMessageID": "msg_227c40f2f001DyCbKd2OaXH5XE",
+          "id": "toolu_4",
+          "input": {
+            "path": "/workspace/ask-me.txt"
+          },
+          "executed": false
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "seq": 9,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963490150,
+      "event": {
+        "id": "evt_227c40f5c0018Zuw5fvYeNxM8O",
+        "created": 1795963490140,
+        "type": "session.step.streamed",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "assistantMessageID": "msg_227c40f2f001DyCbKd2OaXH5XE"
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "seq": 10,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963490152,
+      "event": {
+        "id": "evt_227c40f640029Pw7kngUHOBqWa",
+        "created": 1795963490148,
+        "type": "permission.asked",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "id": "per_227c40f64001Y4oI2IUiIHm9wq",
+          "sessionID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "action": "read",
+          "resources": [
+            "ask-me.txt"
+          ],
+          "save": [
+            "*"
+          ],
+          "source": {
+            "type": "tool",
+            "messageID": "msg_227c40f2f001DyCbKd2OaXH5XE",
+            "id": "toolu_4"
+          }
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963490222,
+      "event": {
+        "id": "evt_227c40f79001iSuMj6UIZv4i9D",
+        "created": 1795963490169,
+        "type": "permission.replied",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "requestID": "per_227c40f64001Y4oI2IUiIHm9wq",
+          "reply": "reject"
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963490222,
+      "event": {
+        "id": "evt_227c40f7b001FH2PyfLyjYuUAn",
+        "created": 1795963490171,
+        "type": "session.tool.failed",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "assistantMessageID": "msg_227c40f2f001DyCbKd2OaXH5XE",
+          "id": "toolu_4",
+          "error": {
+            "type": "permission.rejected",
+            "message": "rifiutato dal runner (fail-closed)"
+          },
+          "executed": false
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "seq": 11,
+          "version": 2
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963490222,
+      "event": {
+        "id": "evt_227c40f7f001nGw2YJZ3gfoKGL",
+        "created": 1795963490175,
+        "type": "session.step.ended",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "assistantMessageID": "msg_227c40f2f001DyCbKd2OaXH5XE",
+          "finish": "tool-calls",
+          "rawFinish": "tool_use",
+          "tokens": {
+            "input": 1300,
+            "output": 25,
+            "reasoning": 0,
+            "cache": {
+              "read": 0,
+              "write": 0
+            }
+          },
+          "cost": 0.0001425
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "seq": 12,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963490222,
+      "event": {
+        "id": "evt_227c40f8300194ZMk4cTOfvr4m",
+        "created": 1795963490179,
+        "type": "session.usage.updated",
+        "data": {
+          "sessionID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "cost": 0.0001425,
+          "tokens": {
+            "input": 1300,
+            "output": 25,
+            "reasoning": 0,
+            "cache": {
+              "read": 0,
+              "write": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963490278,
+      "event": {
+        "id": "evt_227c40fb20019sU7rqNSj1kNzR",
+        "created": 1795963490226,
+        "type": "session.step.started",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "agent": "rt-capture",
+          "model": {
+            "id": "claude-haiku-5-5",
+            "providerID": "anthropic",
+            "variant": "default"
+          },
+          "assistantMessageID": "msg_227c40f9c0017xeWBROzb7nEpm",
+          "started": 1795963490217
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "seq": 13,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963490278,
+      "event": {
+        "id": "evt_227c40fb6001iCzifEPJmN765P",
+        "created": 1795963490230,
+        "type": "session.step.first-token",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "assistantMessageID": "msg_227c40f9c0017xeWBROzb7nEpm"
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "seq": 14,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963490278,
+      "event": {
+        "id": "evt_227c40fb9001l2ly4pdWv4jxhR",
+        "created": 1795963490233,
+        "type": "session.text.started",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "assistantMessageID": "msg_227c40f9c0017xeWBROzb7nEpm",
+          "ordinal": 0
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "seq": 15,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963490278,
+      "event": {
+        "id": "evt_227c40fbd001T8seJ7VMvexanB",
+        "created": 1795963490237,
+        "type": "session.text.delta",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "assistantMessageID": "msg_227c40f9c0017xeWBROzb7nEpm",
+          "ordinal": 0,
+          "delta": "lettura rifiutata"
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963490278,
+      "event": {
+        "id": "evt_227c40fbd002w3Trkr4qKiHuz8",
+        "created": 1795963490237,
+        "type": "session.text.ended",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "assistantMessageID": "msg_227c40f9c0017xeWBROzb7nEpm",
+          "ordinal": 0,
+          "text": "lettura rifiutata"
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "seq": 16,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963490278,
+      "event": {
+        "id": "evt_227c40fc2001KARAbBQZ1mebLQ",
+        "created": 1795963490242,
+        "type": "session.step.streamed",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "assistantMessageID": "msg_227c40f9c0017xeWBROzb7nEpm"
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "seq": 17,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963490278,
+      "event": {
+        "id": "evt_227c40fc5001yQTOgwLf6z44T4",
+        "created": 1795963490245,
+        "type": "session.step.ended",
+        "location": {
+          "directory": "/workspace"
+        },
+        "data": {
+          "sessionID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "assistantMessageID": "msg_227c40f9c0017xeWBROzb7nEpm",
+          "finish": "stop",
+          "rawFinish": "end_turn",
+          "tokens": {
+            "input": 1400,
+            "output": 15,
+            "reasoning": 0,
+            "cache": {
+              "read": 0,
+              "write": 0
+            }
+          },
+          "cost": 0.0001475
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "seq": 18,
+          "version": 1
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963490278,
+      "event": {
+        "id": "evt_227c40fc90013L38beTJw90DR6",
+        "created": 1795963490249,
+        "type": "session.usage.updated",
+        "data": {
+          "sessionID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "cost": 0.00029,
+          "tokens": {
+            "input": 2700,
+            "output": 40,
+            "reasoning": 0,
+            "cache": {
+              "read": 0,
+              "write": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "receivedAt": 1795963490278,
+      "event": {
+        "id": "evt_227c40fcf001Y0jOEkAU12nWnK",
+        "created": 1795963490255,
+        "type": "session.execution.succeeded",
+        "data": {
+          "sessionID": "ses_dd83bf10fffePoURL3kDRoq31z"
+        },
+        "durable": {
+          "aggregateID": "ses_dd83bf10fffePoURL3kDRoq31z",
+          "seq": 19,
+          "version": 1
+        }
+      }
+    }
+  ],
+  "session": {
+    "request": {
+      "method": "GET",
+      "path": "/api/session/ses_dd83bf10fffePoURL3kDRoq31z"
+    },
+    "status": 200,
+    "body": {
+      "data": {
+        "id": "ses_dd83bf10fffePoURL3kDRoq31z",
+        "projectID": "3ddbcad0472dcd1b91c026cc7d54a6049548b8d0",
+        "agent": "rt-capture",
+        "model": {
+          "id": "claude-haiku-5-5",
+          "providerID": "anthropic",
+          "variant": "default"
+        },
+        "cost": 0.00029,
+        "tokens": {
+          "input": 2700,
+          "output": 40,
+          "reasoning": 0,
+          "cache": {
+            "read": 0,
+            "write": 0
+          }
+        },
+        "outcome": "succeeded",
+        "time": {
+          "created": 1795963490039,
+          "updated": 1795963490245,
+          "busy": 1795963490061,
+          "idle": 1795963490255
+        },
+        "title": "fake-permission",
+        "location": {
+          "directory": "/workspace"
+        }
+      }
+    }
+  },
+  "messages": {
+    "request": {
+      "method": "GET",
+      "path": "/api/session/ses_dd83bf10fffePoURL3kDRoq31z/message"
+    },
+    "status": 200,
+    "body": {
+      "data": [
+        {
+          "id": "msg_227c40fcf001Y0jOEkAU12nWnK",
+          "time": {
+            "created": 1795963490255
+          },
+          "type": "idle",
+          "outcome": "succeeded"
+        },
+        {
+          "id": "msg_227c40f9c0017xeWBROzb7nEpm",
+          "time": {
+            "created": 1795963490217,
+            "firstToken": 1795963490230,
+            "streamed": 1795963490242,
+            "completed": 1795963490245
+          },
+          "type": "assistant",
+          "agent": "rt-capture",
+          "model": {
+            "id": "claude-haiku-5-5",
+            "providerID": "anthropic",
+            "variant": "default"
+          },
+          "content": [
+            {
+              "type": "text",
+              "text": "lettura rifiutata"
+            }
+          ],
+          "finish": "stop",
+          "rawFinish": "end_turn",
+          "cost": 0.0001475,
+          "tokens": {
+            "input": 1400,
+            "output": 15,
+            "reasoning": 0,
+            "cache": {
+              "read": 0,
+              "write": 0
+            }
+          }
+        },
+        {
+          "id": "msg_227c40f2f001DyCbKd2OaXH5XE",
+          "time": {
+            "created": 1795963490108,
+            "firstToken": 1795963490123,
+            "streamed": 1795963490140,
+            "completed": 1795963490175
+          },
+          "type": "assistant",
+          "agent": "rt-capture",
+          "model": {
+            "id": "claude-haiku-5-5",
+            "providerID": "anthropic",
+            "variant": "default"
+          },
+          "content": [
+            {
+              "type": "tool",
+              "id": "toolu_4",
+              "name": "read",
+              "executed": false,
+              "state": {
+                "status": "error",
+                "input": {
+                  "path": "/workspace/ask-me.txt"
+                },
+                "error": {
+                  "type": "permission.rejected",
+                  "message": "rifiutato dal runner (fail-closed)"
+                }
+              },
+              "time": {
+                "created": 1795963490126,
+                "ran": 1795963490133,
+                "completed": 1795963490171
+              }
+            }
+          ],
+          "finish": "tool-calls",
+          "rawFinish": "tool_use",
+          "cost": 0.0001425,
+          "tokens": {
+            "input": 1300,
+            "output": 25,
+            "reasoning": 0,
+            "cache": {
+              "read": 0,
+              "write": 0
+            }
+          }
+        },
+        {
+          "id": "msg_227c40f04001fRDiXQIh27SpKN",
+          "time": {
+            "created": 1795963490083
+          },
+          "text": "FAKE_PERMISSION leggi il file",
+          "type": "user"
+        }
+      ],
+      "cursor": {
+        "previous": "eyJpZCI6Im1zZ18yMjdjNDBmY2YwMDFZMGpPRWtBVTEyblduSyIsIm9yZGVyIjoiZGVzYyIsImRpcmVjdGlvbiI6InByZXZpb3VzIn0",
+        "next": "eyJpZCI6Im1zZ18yMjdjNDBmMDQwMDFmUkRpWFFJaDI3U3BLTiIsIm9yZGVyIjoiZGVzYyIsImRpcmVjdGlvbiI6Im5leHQifQ"
+      }
+    }
+  }
+}
